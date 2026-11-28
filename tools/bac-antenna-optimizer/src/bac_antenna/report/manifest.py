@@ -360,13 +360,13 @@ def run_report(manifest_path: Path, skip: set[str] = frozenset(), allow_missing:
         "Everything in this tree is produced by `bac-antenna report antenna.toml`; edit `design/`, `templates/` or "
         "`sim/runs/` and rerun.",
         "",
-        "## What was produced",
+        "## What Was Produced",
         *status,
         "",
     ]
     if missing_cmds:
         lines += [
-            "## Missing – run on the simulation machine, from the tool checkout, with `ANT` = this folder",
+            "## Missing – Run on the Simulation Machine, From the Tool Checkout, With `ANT` = This Folder",
             "",
             "```bash",
             *missing_cmds,
@@ -374,7 +374,7 @@ def run_report(manifest_path: Path, skip: set[str] = frozenset(), allow_missing:
             "",
         ]
     lines += [
-        "## To update",
+        "## To Update",
         "",
         "```bash",
         "# 1. new or changed runs: copy the run directories into sim/runs/ (the .gitignore drops the field data)",

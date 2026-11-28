@@ -103,7 +103,7 @@ def test_flight_freeze_writes_the_fields_and_the_dnp(synth: Path, catalog):
         ]
     note = (target / "FROZEN.md").read_text()
     assert note.startswith("# Frozen flight build\n") and "| Source | `bac-synth-v2/kicad10/` at abc1234 |" in note
-    assert "## Not fitted in flight (DNP by the Build field)\n\nJ401" in note and "| U9 | NOPE is not in" in note
+    assert "## Not Fitted in flight (DNP by the Build Field)\n\nJ401" in note and "| U9 | NOPE is not in" in note
     # the source project is untouched
     assert "LCSC" not in (synth / "power.kicad_sch").read_text()
 
@@ -151,7 +151,7 @@ def test_board_attr_gains_dnp_and_title_block_without_free_slots_is_left_alone(s
     pcb.write_text(text[:end] + comments + text[end:])
     target, frozen = _freeze(synth, catalog, "flight")
     assert frozen.titleblocks == 2 and frozen.without_titleblock == ["bac-synth-v2.kicad_pcb"]  # the two sheets
-    assert "## Title blocks without the two comment lines" in (target / "FROZEN.md").read_text()
+    assert "## Title Blocks Without the Two Comment Lines" in (target / "FROZEN.md").read_text()
     _, root = sexp.parse_file(target / "bac-synth-v2.kicad_pcb")
     assert len(root.child("title_block").children("comment")) == 9
     assert [a.value for a in _footprints(target / "bac-synth-v2.kicad_pcb")["J401"].child("attr").atoms()[1:]] == [

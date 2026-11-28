@@ -596,7 +596,7 @@ def check(catalog: Catalog) -> list[Finding]:
 
 SLOTS_HEADING = "## 3. Slots"
 CATALOG_HEADING = "## 4. Catalog"
-COLUMNS_HEADING = "## 5. Column reference"
+COLUMNS_HEADING = "## 5. Column Reference"
 
 
 def _qualification(r: dict[str, str]) -> str:
@@ -665,9 +665,13 @@ def catalog_section(rows: list[dict[str, str]], intro: str) -> str:
 
 
 def regenerate_readme(text: str, rows: list[dict[str, str]]) -> str | None:
-    """``text`` with its slots and catalog sections rebuilt from ``rows``; ``None`` without the three headings."""
+    """``text`` with its slots and catalog sections rebuilt from ``rows``; ``None`` without the three headings.
+
+    The headings are found in any letter case, so a README from before the Title Case pass is still rebuilt.
+    """
+    lowered = text.lower()
     try:
-        s3, s4, s5 = text.index(SLOTS_HEADING), text.index(CATALOG_HEADING), text.index(COLUMNS_HEADING)
+        s3, s4, s5 = (lowered.index(h.lower()) for h in (SLOTS_HEADING, CATALOG_HEADING, COLUMNS_HEADING))
     except ValueError:
         return None
     if not s3 < s4 < s5:

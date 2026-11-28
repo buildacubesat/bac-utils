@@ -32,7 +32,7 @@ Every slot, one table each.
 
 stale
 
-## 5. Column reference
+## 5. Column Reference
 
 | a |
 
