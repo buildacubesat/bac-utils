@@ -290,7 +290,7 @@ def _model_extras(config: Config, extent_xy: float) -> dict:
         "refine": (r_out + 2.0, cell),
         "grid_lines": {"z": tuple(float(v) for v in grid_z)},
         "bounds": (-half, half, -half, half, -sleeve, z_patch),
-        "phase_centre": (0.0, 0.0, z_patch),
+        "phase_center": (0.0, 0.0, z_patch),
         "edge_props": ("patch",),
         "field_planes": (
             FieldPlane("E_gap", (-big, -big, gap / 2), (big, big, gap / 2)),

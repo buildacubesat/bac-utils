@@ -47,8 +47,8 @@ class ManifestTests(unittest.TestCase):
             json.dumps(
                 {
                     "probe_resonance_hz": 2.2468e9,
-                    "hybrid_load_fraction_at_primary_centre": 0.032,
-                    "per_port_at_primary_centre": {"s11_db": -15.0},
+                    "hybrid_load_fraction_at_primary_center": 0.032,
+                    "per_port_at_primary_center": {"s11_db": -15.0},
                 }
             )
         )

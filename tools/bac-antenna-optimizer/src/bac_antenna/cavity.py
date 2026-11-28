@@ -73,7 +73,7 @@ class Grid:
     pec: np.ndarray  # shorting tube cells
 
 
-def rasterise(shape: Shape, d_mm: float, extension_mm: float) -> Grid:
+def rasterize(shape: Shape, d_mm: float, extension_mm: float) -> Grid:
     poly = np.asarray(shape.outline, dtype=float)
     pad = extension_mm + 3 * d_mm
     xs = np.arange(poly[:, 0].min() - pad + d_mm / 2, poly[:, 0].max() + pad, d_mm)
@@ -90,7 +90,7 @@ def rasterise(shape: Shape, d_mm: float, extension_mm: float) -> Grid:
     return Grid(xs, ys, d_mm, mask, pec)
 
 
-def _neighbour(a: np.ndarray, di: int, dj: int) -> np.ndarray:
+def _neighbor(a: np.ndarray, di: int, dj: int) -> np.ndarray:
     out = np.zeros_like(a)
     src = a[max(di, 0) : a.shape[0] + min(di, 0), max(dj, 0) : a.shape[1] + min(dj, 0)]
     out[max(-di, 0) : a.shape[0] + min(-di, 0), max(-dj, 0) : a.shape[1] + min(-dj, 0)] = src
@@ -139,9 +139,9 @@ def eigenmodes(grid: Grid, count: int = 12) -> Modes:
     face_pos, face_dir, face_cell = [], [], []
     X, Y = np.meshgrid(grid.xs, grid.ys, indexing="ij")
     for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        nb_mask = _neighbour(mask, di, dj)
-        nb_pec = _neighbour(pec, di, dj)
-        nb_index = _neighbour(index, di, dj)
+        nb_mask = _neighbor(mask, di, dj)
+        nb_pec = _neighbor(pec, di, dj)
+        nb_index = _neighbor(index, di, dj)
         both = mask & nb_mask
         rows.append(index[both])
         cols.append(nb_index[both])
@@ -234,7 +234,7 @@ class Cavity:
         ee = eps_eff(eq, h, shape.fringe_width_mm)
         ext = edge_extension_mm(h, shape.fringe_width_mm, ee) * float(cav.get("extension_scale", 1.0))
         d = grid_mm or float(cav.get("grid_mm", 0.5))
-        modes = eigenmodes(rasterise(shape, d, ext), count or int(cav.get("modes", 12)))
+        modes = eigenmodes(rasterize(shape, d, ext), count or int(cav.get("modes", 12)))
         f_modes = C0 * np.sqrt(modes.lam) / (2 * math.pi * math.sqrt(ee))
         psi = np.array([modes.psi_at(x, y) for x, y in shape.feeds])
         h_m = h * 1e-3
@@ -393,7 +393,7 @@ def evaluate_cavity(cav: Cavity, config: Config) -> Metrics:
     a = options[0]
     if len(options) > 1:
         key = "g_rhcp" if wanted == "rhcp" else "g_lhcp"
-        a = max(options, key=lambda x: cav.radiation(primary.centre_hz, x, lxly(primary.centre_hz))[key])
+        a = max(options, key=lambda x: cav.radiation(primary.center_hz, x, lxly(primary.center_hz))[key])
 
     lo = min(b.low_hz for b in bands) - 0.1e9
     hi = max(b.high_hz for b in bands) + 0.1e9
@@ -403,24 +403,24 @@ def evaluate_cavity(cav: Cavity, config: Config) -> Metrics:
     out = {}
     for band in bands:
         sel = (sweep >= band.low_hz) & (sweep <= band.high_hz)
-        c = band.centre_hz
+        c = band.center_hz
         samples = np.linspace(band.low_hz, band.high_hz, 5)
         cp = np.linspace(c - band.cp_span_hz / 2, c + band.cp_span_hz / 2, 5)
         rad = {f: cav.radiation(f, a, lxly(c)) for f in sorted(set(samples) | set(cp))}
         key = "g_rhcp" if wanted == "rhcp" else "g_lhcp"
-        centre = cav.radiation(c, a, lxly(c))
-        if centre["ar_db"] > 20:
+        center = cav.radiation(c, a, lxly(c))
+        if center["ar_db"] > 20:
             hand = "linear"
         else:
-            hand = "rhcp" if centre["g_rhcp"] > centre["g_lhcp"] else "lhcp"
+            hand = "rhcp" if center["g_rhcp"] > center["g_lhcp"] else "lhcp"
         out[band.name] = BandMetrics(
             s11_worst_db=float(s11_db[sel].max()),
             gain_min_dbic=float(10 * math.log10(max(1e-6, min(rad[f][key] for f in samples)))),
             ar_worst_db=float(max(rad[f]["ar_db"] for f in cp)),
-            efficiency_percent=100 * centre["e_rad"],
+            efficiency_percent=100 * center["e_rad"],
             hand=hand,
         )
-    modes = tuple(cav.mode_table(2 * math.pi * primary.centre_hz / C0))
+    modes = tuple(cav.mode_table(2 * math.pi * primary.center_hz / C0))
     note = f"cavity model; edge extension {cav.extension_mm:.2f} mm, eps_eff {cav.ee:.3f}"
     return Metrics(out, float(sweep[int(np.argmin(s11))]), modes, note)
 

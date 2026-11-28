@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..compat import read_diagnostics
 from ..pattern import read_cuts_csv, signed_cut
 
 BAND_COLORS = {"tx": "#1f77b4", "rx": "#2ca02c", "s2400": "#ff7f0e"}
@@ -145,7 +146,7 @@ def chart_smith(case, out, bands, primary, plt):
             continue
         for fm, mk, lab in (
             (b["low"], "s", "band low"),
-            ((b["low"] + b["high"]) / 2, "o", "centre"),
+            ((b["low"] + b["high"]) / 2, "o", "center"),
             (b["high"], "^", "band high"),
         ):
             i = int(np.argmin(np.abs(f[sel] - fm)))
@@ -351,11 +352,7 @@ def chart_efield(case, out, plt, diag):
 
 def summary_table(case: Path, label: str) -> str:
     res = json.loads((case / "result.json").read_text()) if (case / "result.json").exists() else {}
-    diag = (
-        json.loads((case / "openems_diagnostics.json").read_text())
-        if (case / "openems_diagnostics.json").exists()
-        else {}
-    )
+    diag = read_diagnostics(case / "openems_diagnostics.json")
     params = json.loads((case / "parameters.json").read_text()) if (case / "parameters.json").exists() else {}
     bands = res.get("metrics", {}).get("bands", {})
     pat = diag.get("pattern") or {}
@@ -379,8 +376,8 @@ def summary_table(case: Path, label: str) -> str:
         )
     if "probe_resonance_hz" in diag:
         rows.append(("Probe S11 minimum", f"{diag['probe_resonance_hz'] / 1e9:.4f} GHz"))
-    if "hybrid_load_fraction_at_primary_centre" in diag:
-        lf = diag["hybrid_load_fraction_at_primary_centre"]
+    if "hybrid_load_fraction_at_primary_center" in diag:
+        lf = diag["hybrid_load_fraction_at_primary_center"]
         rows.append(("Hybrid load at band center", f"{100 * lf:.1f} % ({-10 * math.log10(1 - lf):.2f} dB)"))
     if w:
         rows.append(
@@ -443,11 +440,7 @@ def make_charts(case: Path, out: Path, label: str = "", png: bool = False, copy_
     plt.rcParams.update({"font.size": 9, "font.family": "sans-serif", "svg.hashsalt": "bac-antenna-optimizer"})
     case, out = Path(case), Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    diag = (
-        json.loads((case / "openems_diagnostics.json").read_text())
-        if (case / "openems_diagnostics.json").exists()
-        else {}
-    )
+    diag = read_diagnostics(case / "openems_diagnostics.json")
     bands = bands_from(case)
     primary = None
     if bands:

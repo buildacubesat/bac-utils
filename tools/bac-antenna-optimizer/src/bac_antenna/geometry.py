@@ -9,6 +9,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from .compat import note
+
 PRIORITY_DIELECTRIC = 0
 PRIORITY_PORT = 5  # below the metals, as in the upstream patch tutorial
 PRIORITY_METAL = 10
@@ -61,7 +63,8 @@ class Model:
         but with lower priority (dropped near a fixed line).
     refine: (half-extent, cell) of a fine uniform grid around the origin (0 = none).
     bounds: (xmin, xmax, ymin, ymax, zmin, zmax) of the structure; the backend adds the air margin.
-    phase_centre: far-field phase center.
+    phase_center: far-field phase center. An antenna type written for 0.7 may still pass it under the old
+        spelling; that is read once more (see :mod:`bac_antenna.compat`).
     edge_props: property names whose edges get metal-edge refinement.
     field_planes: planes for E-field dumps when [dump] efield is on.
     """
@@ -73,9 +76,16 @@ class Model:
     notes: tuple[str, ...] = field(default_factory=tuple)
     grid_lines: dict[str, tuple[float, ...]] = field(default_factory=dict)
     bounds: tuple[float, float, float, float, float, float] | None = None
-    phase_centre: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    phase_center: tuple[float, float, float] = (0.0, 0.0, 0.0)
     edge_props: tuple[str, ...] = ()
     field_planes: tuple[FieldPlane, ...] = ()
+    phase_centre: tuple[float, float, float] | None = None  # convention-check: allow S2
+
+    def __post_init__(self) -> None:
+        if self.phase_centre is not None:  # convention-check: allow S2
+            note("phase_centre", "phase_center", "an antenna type")  # convention-check: allow S2
+            object.__setattr__(self, "phase_center", self.phase_centre)  # convention-check: allow S2
+            object.__setattr__(self, "phase_centre", None)  # convention-check: allow S2
 
     def extent(self) -> tuple[float, float, float, float, float, float]:
         """bounds, or the bounding box of the primitives when none was given."""

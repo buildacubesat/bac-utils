@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from antenna_testkit import config
-from bac_antenna.core import MockBackend, optimise, score
+from bac_antenna.core import MockBackend, optimize, score
 from bac_antenna.metrics import BandMetrics, Metrics
 from bac_antenna.rf import axial_ratio_db, circular_components, rotation_sense
 
@@ -18,7 +18,7 @@ class CoreTests(unittest.TestCase):
     def test_score_zero_when_targets_met(self):
         self.assertEqual(score(metrics(BandMetrics(-15, 7, 2, 90, "rhcp")), config()), 0.0)
 
-    def test_score_penalises_each_shortfall(self):
+    def test_score_penalizes_each_shortfall(self):
         c = config()
         base = score(metrics(BandMetrics(-15, 7, 2, 90, "rhcp")), c)
         for bad in (
@@ -54,9 +54,9 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(c.primary_band.cp_span_hz, 10e6)
         self.assertEqual(c.feed["mode"], "dual")
 
-    def test_mock_optimiser_writes_outputs(self):
+    def test_mock_optimizer_writes_outputs(self):
         with tempfile.TemporaryDirectory() as temp:
-            results = optimise(config(), MockBackend(), Path(temp), runs=8)
+            results = optimize(config(), MockBackend(), Path(temp), runs=8)
             self.assertEqual(len(results), 8)
             self.assertTrue((Path(temp) / "summary.csv").exists())
             self.assertTrue((results[0].directory / "geometry.vtp").exists())

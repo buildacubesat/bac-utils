@@ -135,7 +135,7 @@ class OpenEMSBackend:
         f_lo, f_hi = float(m["excitation_low_hz"]), float(m["excitation_high_hz"])
         f0, fc = (f_lo + f_hi) / 2, (f_hi - f_lo) / 2
         freqs = np.linspace(f_lo, f_hi, int(m["frequency_points"]))
-        f_ref = config.primary_band.centre_hz
+        f_ref = config.primary_band.center_hz
         z0s = {float(q.impedance_ohm) for q in model.ports}
         if len(z0s) != 1:
             raise RuntimeError("all ports must share one reference impedance")
@@ -208,7 +208,7 @@ class OpenEMSBackend:
                         else:
                             start[d], stop[d] = max(start[d], dom[ax][0]), min(stop[d], dom[ax][1])
                     d_ = csx.AddDump(
-                        fp.name, dump_type=10, dump_mode=1, file_type=1, frequency=[config.primary_band.centre_hz]
+                        fp.name, dump_type=10, dump_mode=1, file_type=1, frequency=[config.primary_band.center_hz]
                     )
                     d_.AddBox(start, stop)
             if reuse and (sim / "port_ut_1").exists():
@@ -243,15 +243,15 @@ class OpenEMSBackend:
                 for b in config.bands
                 for f in (
                     b.low_hz,
-                    b.centre_hz,
+                    b.center_hz,
                     b.high_hz,
-                    b.centre_hz - b.cp_span_hz / 2,
-                    b.centre_hz + b.cp_span_hz / 2,
+                    b.center_hz - b.cp_span_hz / 2,
+                    b.center_hz + b.cp_span_hz / 2,
                 )
             }
         )
         ff = [
-            runs[k][1].CalcNF2FF(str(runs[k][0]), sample_f, theta, phi, center=list(model.phase_centre))
+            runs[k][1].CalcNF2FF(str(runs[k][0]), sample_f, theta, phi, center=list(model.phase_center))
             for k in range(n)
         ]
         sense = int(config.polarization.get("openems_rhcp_sense", 0))
@@ -281,9 +281,9 @@ class OpenEMSBackend:
                 g_r, g_l = g_l, g_r
             co = max(g_r, g_l) if sense == 0 else (g_r if wanted == "rhcp" else g_l)
             gamma = complex(np.dot(a, b)) if n > 1 else complex(b[0] / a[0])
-            if fi == centre_probe[0]:
+            if fi == center_probe[0]:
                 # power balance: far-field P_rad vs port P_acc (P_rad > P_acc means the far field is wrong)
-                centre_probe.append(
+                center_probe.append(
                     {
                         "p_rad_w": p_rad,
                         "p_acc_w": p_acc,
@@ -300,9 +300,9 @@ class OpenEMSBackend:
                 "p_rad": p_rad,
             }
 
-        centre_i = sample_f.index(config.primary_band.centre_hz)
-        centre_probe = [centre_i]
-        a = max(weights_options, key=lambda x: combine(x, centre_i)["g_co"])
+        center_i = sample_f.index(config.primary_band.center_hz)
+        center_probe = [center_i]
+        a = max(weights_options, key=lambda x: combine(x, center_i)["g_co"])
         gam = np.array([complex(np.dot(a, S[:, :, i] @ a)) if n > 1 else S[0, 0, i] for i in range(len(freqs))])
         s11_db = 20 * np.log10(np.maximum(np.abs(gam), 1e-15))
         with (directory / "s11_sweep.csv").open("w", newline="") as fh:
@@ -333,13 +333,13 @@ class OpenEMSBackend:
                         + [f"{20 * math.log10(max(1e-15, abs(S[j, k, i]))):.2f}" for j in range(n) for k in range(n)]
                     )
             i0 = int(np.argmin(abs(freqs - f_ref)))
-            diag["per_port_at_primary_centre"] = {
+            diag["per_port_at_primary_center"] = {
                 f"s{j + 1}{k + 1}_db": round(20 * math.log10(max(1e-15, abs(S[j, k, i0]))), 2)
                 for j in range(n)
                 for k in range(n)
             }
             b0 = S[:, :, i0] @ a
-            diag["hybrid_load_fraction_at_primary_centre"] = float(np.sum(np.abs(b0) ** 2) / np.sum(np.abs(a) ** 2))
+            diag["hybrid_load_fraction_at_primary_center"] = float(np.sum(np.abs(b0) ** 2) / np.sum(np.abs(a) ** 2))
         # where each probe's own match is centered; for a dual feed this, not the hybrid-input minimum,
         # sets the load fraction across the band
         # searched within the primary band +/-200 MHz: near the excitation edges the port spectra are noise
@@ -351,13 +351,13 @@ class OpenEMSBackend:
         # far field over angle for the primary band: gain and AR versus theta in four planes, front-to-back
         pat = config.raw.get("pattern", {})
         pb = config.primary_band
-        cut_f = [pb.low_hz, pb.centre_hz, pb.high_hz]
+        cut_f = [pb.low_hz, pb.center_hz, pb.high_hz]
         cut_theta = np.arange(0.0, 180.0 + 1e-9, float(pat.get("cut_step_deg", 1.0)))
         cut_phi = np.array([float(x) for x in pat.get("cut_phi_deg", CUT_PHI_DEG)])
         angles = tuple(float(x) for x in pat.get("angles_deg", (45.0, 60.0)))
         ffc = [
             runs[k][1].CalcNF2FF(
-                str(runs[k][0]), cut_f, cut_theta, cut_phi, center=list(model.phase_centre), outfile="nf2ff_cuts.h5"
+                str(runs[k][0]), cut_f, cut_theta, cut_phi, center=list(model.phase_center), outfile="nf2ff_cuts.h5"
             )
             for k in range(n)
         ]
@@ -378,10 +378,10 @@ class OpenEMSBackend:
             if k != "theta_180_reached"
         }
         # rear-hemisphere share from the full-sphere grid at band center
-        idx_c = int(np.argmin(abs(freqs - pb.centre_hz)))
+        idx_c = int(np.argmin(abs(freqs - pb.center_hz)))
         wc = [a[k] / runs[k][2][k].uf_inc[idx_c] for k in range(n)]
-        et_c = sum(wc[k] * np.asarray(ff[k].E_theta[centre_i]) for k in range(n))
-        ep_c = sum(wc[k] * np.asarray(ff[k].E_phi[centre_i]) for k in range(n))
+        et_c = sum(wc[k] * np.asarray(ff[k].E_theta[center_i]) for k in range(n))
+        ep_c = sum(wc[k] * np.asarray(ff[k].E_phi[center_i]) for k in range(n))
         worst["back_fraction"] = back_fraction(et_c, ep_c, theta, phi)
         sphere = angular_metrics(et_c, ep_c, p_inc, sense, wanted)
         with (directory / "farfield_sphere.csv").open("w", newline="") as fh:
@@ -401,7 +401,7 @@ class OpenEMSBackend:
                     )
         if bool(config.raw.get("dump", {}).get("efield", False)):
             diag["efield_dump"] = {
-                "frequency_hz": pb.centre_hz,
+                "frequency_hz": pb.center_hz,
                 "files": [f"{fp.name}.h5" for fp in model.field_planes],
                 "port_dirs": [f"simulation_port{k + 1}" for k in range(n)],
                 "weights": [[float(wc[k].real), float(wc[k].imag)] for k in range(n)],
@@ -434,13 +434,13 @@ class OpenEMSBackend:
         out = {}
         for band in config.bands:
             sel = (freqs >= band.low_hz) & (freqs <= band.high_hz)
-            pts = [sample_f.index(f) for f in (band.low_hz, band.centre_hz, band.high_hz)]
+            pts = [sample_f.index(f) for f in (band.low_hz, band.center_hz, band.high_hz)]
             cps = [
                 sample_f.index(f)
-                for f in (band.centre_hz - band.cp_span_hz / 2, band.centre_hz, band.centre_hz + band.cp_span_hz / 2)
+                for f in (band.center_hz - band.cp_span_hz / 2, band.center_hz, band.center_hz + band.cp_span_hz / 2)
             ]
             r = {i: combine(a, i) for i in set(pts) | set(cps)}
-            c = r[sample_f.index(band.centre_hz)]
+            c = r[sample_f.index(band.center_hz)]
             out[band.name] = BandMetrics(
                 float(s11_db[sel].max()),
                 float(10 * math.log10(max(1e-9, min(r[i]["g_co"] for i in pts)))),
@@ -449,7 +449,7 @@ class OpenEMSBackend:
                 c["hand"],
             )
             diag[band.name] = {"efficiency_raw": c["eff"], "p_rad_w": c["p_rad"]}
-        diag["power_cross_check_primary_centre"] = centre_probe[1] if len(centre_probe) > 1 else None
+        diag["power_cross_check_primary_center"] = center_probe[1] if len(center_probe) > 1 else None
         diag.update(
             {
                 "note": "Validate against HANDOFF §8 before trusting any of these numbers.",

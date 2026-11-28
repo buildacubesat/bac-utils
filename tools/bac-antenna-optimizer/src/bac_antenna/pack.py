@@ -52,6 +52,7 @@ import tomllib
 from pathlib import Path
 
 from .antennas import get_antenna
+from .compat import read_diagnostics
 from .config import load_config
 from .core import full_params
 
@@ -360,11 +361,7 @@ def build_pack(sens_path: Path, public: Path | None = None, make_zip: bool = Fal
     for cid, rec in matched.items():
         d = rec["dir"]
         res = json.loads((d / "result.json").read_text())
-        diag = (
-            json.loads((d / "openems_diagnostics.json").read_text())
-            if (d / "openems_diagnostics.json").exists()
-            else {}
-        )
+        diag = read_diagnostics(d / "openems_diagnostics.json")
         state, cfg_case = effective_state(config_path, rec["design"], rec["overrides"])
         row = {
             "case": cid,
@@ -382,7 +379,7 @@ def build_pack(sens_path: Path, public: Path | None = None, make_zip: bool = Fal
                 row[f"{bname}_{k}"] = v
         row["resonance_hz"] = res["metrics"].get("resonance_hz")
         row["probe_res_hz"] = diag.get("probe_resonance_hz")
-        row["load_fraction"] = diag.get("hybrid_load_fraction_at_primary_centre")
+        row["load_fraction"] = diag.get("hybrid_load_fraction_at_primary_center")
         w = (diag.get("pattern") or {}).get("worst") or {}
         for k in (
             "gain_co_min_45",

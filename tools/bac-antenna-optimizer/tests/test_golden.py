@@ -40,7 +40,7 @@ class GoldenModelTests(unittest.TestCase):
             )
         self.assertEqual({k: list(v) for k, v in model.fixed_lines.items()}, golden["fixed_lines"])
         self.assertEqual(list(model.refine), golden["refine"])
-        self.assertEqual(model.phase_centre[2], golden["z_patch"])
+        self.assertEqual(model.phase_center[2], golden["z_patch"])
         m = config.mesh
         margin = float(m["air_margin_mm"])
         xmin, xmax, ymin, ymax, zmin, zmax = model.extent()

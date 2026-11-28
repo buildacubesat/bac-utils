@@ -42,9 +42,9 @@ config/annular_2200.toml      Annular-ring baseline
 src/bac_antenna/config.py     Schema, bands, stack, overrides
 src/bac_antenna/geometry.py   Primitives, outlines, Shape, model checks
 src/bac_antenna/topologies.py CrossPatch, AnnularRing: params -> Shape and Model
-src/bac_antenna/cavity.py     Cavity model: rasterise, eigenmodes, impedance, radiation
+src/bac_antenna/cavity.py     Cavity model: rasterize, eigenmodes, impedance, radiation
 src/bac_antenna/openems_backend.py  Model -> CSXCAD, per-port runs, superposition
-src/bac_antenna/core.py       Optimiser, multi-band score, mock backend, reports
+src/bac_antenna/core.py       Optimizer, multi-band score, mock backend, reports
 src/bac_antenna/rf.py         Axial ratio, RHCP/LHCP components (IEEE, +z)
 src/bac_antenna/vtk.py        ParaView preview of the metal parts
 tests/                        Unit tests

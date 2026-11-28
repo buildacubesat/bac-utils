@@ -87,7 +87,7 @@ class Turnstile(AntennaType):
             {"x": tuple(sorted(xs)), "y": tuple(sorted(ys)), "z": (-bz, 0.0, h - t / 2, h + t / 2)},
             notes=("turnstile, four tape elements in the face plane",),
             bounds=(-reach, reach, -reach, reach, -bz, h + t / 2),
-            phase_centre=(0.0, 0.0, 0.0),
+            phase_center=(0.0, 0.0, 0.0),
             edge_props=("element",),
             field_planes=(
                 FieldPlane("E_face", (-big, -big, h), (big, big, h)),

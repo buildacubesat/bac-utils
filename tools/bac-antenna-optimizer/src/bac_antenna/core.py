@@ -53,7 +53,7 @@ class MockBackend:
             for i, b in enumerate(config.bands)
         }
         return Metrics(
-            bands, config.primary_band.centre_hz * (0.95 + 0.1 * u[31]), (), "mock backend – synthetic values"
+            bands, config.primary_band.center_hz * (0.95 + 0.1 * u[31]), (), "mock backend – synthetic values"
         )
 
 
@@ -82,7 +82,7 @@ def score(metrics: Metrics, config: Config) -> float:
     )
     if not primary.low_hz <= metrics.resonance_hz <= primary.high_hz:
         half = (primary.high_hz - primary.low_hz) / 2
-        total += float(w["frequency"]) * ((metrics.resonance_hz - primary.centre_hz) / half) ** 2
+        total += float(w["frequency"]) * ((metrics.resonance_hz - primary.center_hz) / half) ** 2
     return total
 
 
@@ -110,7 +110,7 @@ def _mutate(parent: Params, rng: random.Random, config: Config, topology, sigma:
     return _random(rng, config, topology)
 
 
-def optimise(config: Config, backend: Backend, output: Path, runs: int | None = None) -> list[Evaluation]:
+def optimize(config: Config, backend: Backend, output: Path, runs: int | None = None) -> list[Evaluation]:
     topology = get_topology(config)
     missing = set(topology.params) - set(config.search) - set(config.fixed)
     if missing:

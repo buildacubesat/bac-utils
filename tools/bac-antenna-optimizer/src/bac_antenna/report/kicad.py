@@ -425,7 +425,7 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
     N1, N2, X4, X3 = P(ex, HYB["dy"]), P(-ex, HYB["dy"]), P(ex, -HYB["dy"]), P(-ex, -HYB["dy"])
     PX, PY = (feed, 0.0), (0.0, feed)
 
-    def mitre(corner, d_in, d_out, k=1.0):
+    def miter(corner, d_in, d_out, k=1.0):
         return [add(corner, d_in, -k), add(corner, d_out, k)]
 
     dir_x4 = ((PX[0] - X4[0]), (PX[1] - X4[1]))
@@ -434,8 +434,8 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
     dir_x3 = ((PY[0] - X3[0]), (PY[1] - X3[1]))
     length = math.hypot(*dir_x3)
     dir_x3 = (dir_x3[0] / length, dir_x3[1] / length)
-    b.track([pins[4], *mitre(X4, u, dir_x4), PX], W, "HYB4")
-    b.track([pins[3], *mitre(X3, (-u[0], -u[1]), dir_x3), PY], W, "HYB3")
+    b.track([pins[4], *miter(X4, u, dir_x4), PX], W, "HYB4")
+    b.track([pins[3], *miter(X3, (-u[0], -u[1]), dir_x3), PY], W, "HYB3")
     # pin 1 -> R1 (R_in1) -> N1 -> SMP
     r1 = ((pins[1][0] + N1[0]) / 2, (pins[1][1] + N1[1]) / 2)
     b.footprint(
@@ -501,7 +501,7 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
     )
     b.track([N1, add(r2, v, -0.8)], W, "RF_IN")
     b.track(
-        [add(r2, v, 0.8), *mitre(sw1, v, (-u[0], -u[1])), *mitre(sw2, (-u[0], -u[1]), (-v[0], -v[1])), N2, pins[2]],
+        [add(r2, v, 0.8), *miter(sw1, v, (-u[0], -u[1])), *miter(sw2, (-u[0], -u[1]), (-v[0], -v[1])), N2, pins[2]],
         W,
         "HYB2",
     )
@@ -510,19 +510,19 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
         ("R3", N2, -1, "50R 1W 1206 (R_L2, populated for RHCP)", "HYB2"),
         ("R4", N1, 1, "50R 1W 1206 (R_L1, DNP – populate for LHCP)", "RF_IN"),
     ):
-        centre = add(node, u, sgn * 2.5)
-        pa, pb_ = add(centre, u, -sgn * 1.475), add(centre, u, sgn * 1.475)
+        center = add(node, u, sgn * 2.5)
+        pa, pb_ = add(center, u, -sgn * 1.475), add(center, u, sgn * 1.475)
         b.footprint(
             "Resistor_SMD:R_1206",
             ref,
             value,
-            centre,
+            center,
             "B.Cu",
             [
                 {
                     "kind": "smd",
                     "shape": "rect",
-                    "at": (pa[0] - centre[0], pa[1] - centre[1]),
+                    "at": (pa[0] - center[0], pa[1] - center[1]),
                     "size": 1.6,
                     "layers": ["B.Cu", "B.Paste", "B.Mask"],
                     "net": net_a,
@@ -531,7 +531,7 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
                 {
                     "kind": "smd",
                     "shape": "rect",
-                    "at": (pb_[0] - centre[0], pb_[1] - centre[1]),
+                    "at": (pb_[0] - center[0], pb_[1] - center[1]),
                     "size": 1.6,
                     "layers": ["B.Cu", "B.Paste", "B.Mask"],
                     "net": "GND",
@@ -542,7 +542,7 @@ def ground_board(cfg: dict, design: dict, stack: str) -> Board:
         )
         b.track([node, pa], W, net_a)
         for off in (-0.9, 0.9):
-            via_p = add(add(centre, u, sgn * 3.6), v, off)
+            via_p = add(add(center, u, sgn * 3.6), v, off)
             b.track([pb_, via_p], 0.6, "GND")
             b.via(via_p, "GND")
 
