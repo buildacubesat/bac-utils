@@ -329,7 +329,7 @@ def badge_outline(
     o = BADGE_OFFSET
     if stacked:  # up to the hexagon's lower side corners, so the two meet on its vertical sides
         rect = box(x - o, hexagon[2][1], x + w + o, y + h + o)
-    else:  # left to the cube's centre line, so the two meet on the hexagon's diagonals
+    else:  # left to the cube's center line, so the two meet on the hexagon's diagonals
         rect = box(cx, y - o, x + w + o, y + h + o)
     merged = unary_union([Polygon(hexagon), rect])
     outline = [(px, py) for px, py in merged.exterior.coords[:-1]]
@@ -344,7 +344,7 @@ def badge_path(
     """The badge: the cube's hexagon grown by BADGE_OFFSET, corners rounded.
 
     With ``text_box`` (x, y, width, height of the wordmark) the hexagon is merged with a rectangle
-    grown by the same offset around the text. Beside the cube it reaches left to the cube's centre
+    grown by the same offset around the text. Beside the cube it reaches left to the cube's center
     line, so the two meet on the hexagon's diagonals; under the cube (``stacked``) it reaches up to
     the hexagon's lower side corners, so the two meet on its vertical sides with a wide join rather
     than a neck at the lowest point. The merged outline is rounded, the concave corners where the

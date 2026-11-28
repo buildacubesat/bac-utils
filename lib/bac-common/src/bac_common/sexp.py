@@ -2,7 +2,7 @@
 """A span-recording reader for KiCad s-expression files.
 
 KiCad writes symbol libraries, footprints, schematics and boards as
-s-expressions. Tools that edit them must not re-serialise the tree: KiCad's
+s-expressions. Tools that edit them must not re-serialize the tree: KiCad's
 own formatting (tabs, one child per line, number precision) would be lost
 and every save would be a whole-file diff. So :func:`parse` returns
 :class:`Node` and :class:`Atom` objects that remember the ``(start, end)``

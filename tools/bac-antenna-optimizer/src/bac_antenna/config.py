@@ -24,7 +24,7 @@ class Band:
     max_s11_db: float
     min_gain_dbic: float  # realized gain in the wanted hand
     max_ar_db: float
-    cp_span_hz: float  # AR must hold over this width, centred in the band
+    cp_span_hz: float  # AR must hold over this width, centered in the band
 
     @property
     def centre_hz(self) -> float:

@@ -57,7 +57,7 @@ def subtitle(
     color: str,
     rule_em: float = 0.086,
 ) -> tuple[str, float]:
-    """``text`` centred on ``cx`` with a rule either side filling out to ``fill_width``.
+    """``text`` centered on ``cx`` with a rule either side filling out to ``fill_width``.
 
     Returns (SVG fragment, width). The rules sit at half the cap height, ``gap`` (the tracking)
     away from the text, ``rule_em`` of the size thick; when the text is wider than ``fill_width``

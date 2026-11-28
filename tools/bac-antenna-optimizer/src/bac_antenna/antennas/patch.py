@@ -322,7 +322,7 @@ def _validate_patch_config(config: Config) -> list[str]:
 
 
 class CrossPatch(AntennaType):
-    """Plus-shaped patch; x and y arms carry the two orthogonal modes. Bore at the centre."""
+    """Plus-shaped patch; x and y arms carry the two orthogonal modes. Bore at the center."""
 
     name = "cross_patch"
     params = ("arm_x_mm", "arm_y_mm", "arm_width_mm", "feed_offset_mm", "pad_radius_mm")

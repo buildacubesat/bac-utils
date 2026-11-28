@@ -38,7 +38,7 @@ def test_pan_is_clamped_to_the_image():
 
 def test_zoom_in_keeps_the_point_under_the_cursor_and_respects_the_minimum():
     s = CropState.initial(2000, 2000, 1.0)
-    s.zoom(1)  # 5 % in, about the centre
+    s.zoom(1)  # 5 % in, about the center
     assert s.cw == pytest.approx(1900)
     assert (s.cx, s.cy) == (1000, 1000)
     assert s.zoom_percent == 105

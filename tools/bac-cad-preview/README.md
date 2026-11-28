@@ -33,19 +33,19 @@ Exit codes: `0` every file rendered or skipped, `1` at least one file failed, `2
 
 ## 3. How the View Is Built
 
-The view is "one model face toward the viewer, then the kicad-cli oblique". `--face` names the model axis that faces the viewer, in the project's axis letters: `xp`, `xm`, `yp`, `ym`, `zp`, `zm`. Z stays up on screen for the X and Y faces, and Y is up for `zp` and `zm` (the KiCad board frame). The signed spellings (`x`, `-x`, `+y` …) and kicad-cli's side names (`top` = `zp`, `front` = `ym`, `bottom` = `zm` …) are accepted as aliases; the log line always shows the letter form. On top of that base frame the oblique rotation Rx(x) · Ry(y) · Rz(z) is applied exactly as `kicad-cli pcb render --rotate` does it (glm::rotate chain in KiCad's `CAMERA::updateRotationMatrix`), default `22.5,-22.5,0`, orthographic projection, model centred on its bounding box.
+The view is "one model face toward the viewer, then the kicad-cli oblique". `--face` names the model axis that faces the viewer, in the project's axis letters: `xp`, `xm`, `yp`, `ym`, `zp`, `zm`. Z stays up on screen for the X and Y faces, and Y is up for `zp` and `zm` (the KiCad board frame). The signed spellings (`x`, `-x`, `+y` …) and kicad-cli's side names (`top` = `zp`, `front` = `ym`, `bottom` = `zm` …) are accepted as aliases; the log line always shows the letter form. On top of that base frame the oblique rotation Rx(x) · Ry(y) · Rz(z) is applied exactly as `kicad-cli pcb render --rotate` does it (glm::rotate chain in KiCad's `CAMERA::updateRotationMatrix`), default `22.5,-22.5,0`, orthographic projection, model centered on its bounding box.
 
-- `--face auto` (default): `ym`, i.e. Z up with the camera front right at 22.5° azimuth and 22.5° elevation – the orientation FreeCAD parts are modelled in. For a flat part the thin axis faces the viewer instead, so an 81 × 81 × 6 mm end piece or a populated board shows its large face rather than its edge. A part counts as flat when both other extents are at least `--flat-ratio` (default 3) times the thinnest one; a rail with two small extents is not flat and stays Z up. The log line says which face was chosen.
+- `--face auto` (default): `ym`, i.e. Z up with the camera front right at 22.5° azimuth and 22.5° elevation – the orientation FreeCAD parts are modeled in. For a flat part the thin axis faces the viewer instead, so an 81 × 81 × 6 mm end piece or a populated board shows its large face rather than its edge. A part counts as flat when both other extents are at least `--flat-ratio` (default 3) times the thinnest one; a rail with two small extents is not flat and stays Z up. The log line says which face was chosen.
 - `--face zp`: the `bac-kicad-generate-artifacts` render view. A KiCad STEP export has its front copper toward Zp and the board top edge toward Yp, so a board STEP comes out in the same orientation as the artifacts render (and `auto` picks `zp` for most boards on its own).
 - `--rotate X,Y,Z`: other oblique angles, same meaning as in kicad-cli.
 
-Framing is the artifacts pipeline: render at 2160 × 2160 px, crop to the content, pad by 10 % of the content size per side, centre on a square canvas, resize to 720 px, save as lossless WebP (Pillow's libwebp at method 6, as `cwebp -z 9` did).
+Framing is the artifacts pipeline: render at 2160 × 2160 px, crop to the content, pad by 10 % of the content size per side, center on a square canvas, resize to 720 px, save as lossless WebP (Pillow's libwebp at method 6, as `cwebp -z 9` did).
 
-## 4. Colours and Materials
+## 4. Colors and Materials
 
-STEP files carry colours per solid and per face (XCAF). KiCad's and FreeCAD's exporters write them, so a board renders with its mask, pads and the component models' own colours. A face without a colour inherits its solid's, then the assembly instance's, then `--color`. STEP has no material model beyond colour and transparency; transparency is ignored and everything renders opaque.
+STEP files carry colors per solid and per face (XCAF). KiCad's and FreeCAD's exporters write them, so a board renders with its mask, pads and the component models' own colors. A face without a color inherits its solid's, then the assembly instance's, then `--color`. STEP has no material model beyond color and transparency; transparency is ignored and everything renders opaque.
 
-STL has no colour at all, and 3MF, OBJ and PLY usually none either, so mesh files render in RBF red (`#DA291C`): parts that exist as STL or 3MF are prints and jigs, not flight hardware, and the colour says so at a glance. STEP faces without a colour get a neutral grey (`#A9ADB2`) instead. `--color HEX` replaces both. Per-face or per-vertex colours in OBJ, PLY and 3MF files are used when present.
+STL has no color at all, and 3MF, OBJ and PLY usually none either, so mesh files render in RBF red (`#DA291C`): parts that exist as STL or 3MF are prints and jigs, not flight hardware, and the color says so at a glance. STEP faces without a color get a neutral gray (`#A9ADB2`) instead. `--color HEX` replaces both. Per-face or per-vertex colors in OBJ, PLY and 3MF files are used when present.
 
 Shading is two-sided Lambert with an ambient floor, a camera headlight, a key light from the upper left and a light along the model's Zp axis, which stands in for KiCad's side lights at elevation 90. Thin dark lines mark silhouettes and creases so flat-shaded geometry stays readable (`--no-edges` turns them off). KiCad's raytraced shadows and ambient occlusion are not reproduced.
 
@@ -57,14 +57,14 @@ The gizmo text uses Nunito or IBM Plex Sans when one of them is installed, other
 
 ## 6. Examples
 
-`examples/` holds three small models to try the tool on: `bracket.stl` (an L bracket with a boss, 40 × 25 × 20 mm, not flat), `demo-board.step` (a 22 × 17.5 mm board with coloured parts) and `assembly-board.step` (a 100 × 80 mm board with 34 instanced parts). `examples/make_examples.py` regenerates them; it needs the `step` extra.
+`examples/` holds three small models to try the tool on: `bracket.stl` (an L bracket with a boss, 40 × 25 × 20 mm, not flat), `demo-board.step` (a 22 × 17.5 mm board with colored parts) and `assembly-board.step` (a 100 × 80 mm board with 34 instanced parts). `examples/make_examples.py` regenerates them; it needs the `step` extra.
 
 ## 7. Limitations
 
-- STL, OBJ and PLY carry no unit; the tool assumes millimetres. 3MF declares its unit and is converted to millimetres.
+- STL, OBJ and PLY carry no unit; the tool assumes millimeters. 3MF declares its unit and is converted to millimeters.
 - Tessellation tolerance for STEP is derived from the model size (`--deflection` overrides it). Very large assemblies take a while; a part used many times in an assembly is tessellated once.
 - Memory grows with triangle count: about 1.2 GB peak for 1.3 million triangles.
-- The `--face zp` view was checked against `kicad-cli pcb render` on 2026-10-02: on the ADCS placeholder board the two 720 px silhouettes agree to an IoU of 0.996 with identical bounding boxes and edge slopes, so camera and framing match. Lighting is not KiCad's, and a board's solder-mask colour is not in the STEP export, so a KiCad board body renders in the exporter's green rather than the mask colour.
+- The `--face zp` view was checked against `kicad-cli pcb render` on 2026-10-02: on the ADCS placeholder board the two 720 px silhouettes agree to an IoU of 0.996 with identical bounding boxes and edge slopes, so camera and framing match. Lighting is not KiCad's, and a board's solder-mask color is not in the STEP export, so a KiCad board body renders in the exporter's green rather than the mask color.
 
 ## 8. Development
 
@@ -88,8 +88,8 @@ MIT – see the BAC licensing conventions (software: MIT, hardware: CERN OHL-S 2
 | 0.5.1 | 2026-10-27 | The axis gizmo takes the 1.0 palette: X `#E94538`, Y `#3FB950`, Z `#4C9AFF` (were `#CE6C63`, `#84C45A`, `#6C9BCE`). |
 | 0.5.0 | 2026-10-02 | Joins bac-utils on `bac-common` (`make_parser`, `run`, `ui`; the mirrored `ui.py` is gone). Faces are named with the project's axis letters `xp`, `xm`, `yp`, `ym`, `zp`, `zm`; the signed spellings and kicad-cli side names stay as aliases and the log prints the letter form. `-o/--out` becomes `--out-dir DIR` as in the other batch tools. Two inputs that would write the same preview are refused before any work, and so is an `--out-dir` that is not a directory. One bad file no longer ends the batch: every failure inside the render of a file prints its ✗ line and the run continues (0.4.1 caught only load and I/O errors). `samples/` becomes `examples/`; the font lookup for the gizmo runs once per size. Tests on `bac_common.testing`; 43 tests. |
 | 0.4.1 | 2026-10-01 | Gizmo letters sit a little further from the end bars. |
-| 0.4.0 | 2026-10-01 | Mesh files (STL, 3MF, OBJ, PLY) render in RBF red by default; STEP keeps the neutral grey for uncoloured faces; `--color` overrides both. |
+| 0.4.0 | 2026-10-01 | Mesh files (STL, 3MF, OBJ, PLY) render in RBF red by default; STEP keeps the neutral gray for uncolored faces; `--color` overrides both. |
 | 0.3.1 | 2026-10-01 | Gizmo: half-unit tick removed. |
 | 0.3.0 | 2026-10-01 | `--view`/`--side` replaced by `--face AXIS` (auto, x, y, z, -x, -y, -z, kicad-cli side names as aliases); `auto` keeps Z up and turns the thin axis of a flat part toward the viewer, threshold `--flat-ratio`. Gizmo letters are Xp/Yp/Zp; the unit text follows the most horizontal axis. |
 | 0.2.0 | 2026-10-01 | Default view is now `part` (Z up, FreeCAD orientation); the KiCad render view is `--view board`, `--side`/`--rotate` override either. Gizmo moved bottom left and redrawn as origin dot, end bar, half tick and the unit text under the X span. 3MF support (networkx, lxml). Roadmap note on `bac-freecad-generate-artifacts`. |
-| 0.1.0 | 2026-10-01 | Initial release: STEP (with XCAF colours, assemblies and instancing) and STL/OBJ/PLY/3MF input, numpy z-buffer renderer with kicad-cli camera conventions, artifacts-tool framing, scale gizmo, edge lines, house CLI with `--dry-run`, `--side`, `--rotate`, `--color`, `--gizmo-unit`, `--no-gizmo`, `--no-edges`, `--deflection`. |
+| 0.1.0 | 2026-10-01 | Initial release: STEP (with XCAF colors, assemblies and instancing) and STL/OBJ/PLY/3MF input, numpy z-buffer renderer with kicad-cli camera conventions, artifacts-tool framing, scale gizmo, edge lines, house CLI with `--dry-run`, `--side`, `--rotate`, `--color`, `--gizmo-unit`, `--no-gizmo`, `--no-edges`, `--deflection`. |

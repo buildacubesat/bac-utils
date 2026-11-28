@@ -45,7 +45,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", type=Path, default=None, help="output directory (default: runs/)")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    opt = sub.add_parser("optimize", help="run the adaptive optimiser")
+    opt = sub.add_parser("optimize", help="run the adaptive optimizer")
     opt.add_argument("-c", "--config", type=Path, required=True)
     opt.add_argument("--backend", choices=("mock", "cavity", "coarse", "openems"), default="cavity")
     opt.add_argument("--runs", type=int)

@@ -21,7 +21,7 @@ dev = [
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-# honour excludes even when a file is named explicitly (editors, pre-commit)
+# honor excludes even when a file is named explicitly (editors, pre-commit)
 force-exclude = true
 
 [tool.ruff.lint]

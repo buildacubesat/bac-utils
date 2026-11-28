@@ -38,7 +38,7 @@ def test_render_fills_canvas_fraction(box_mesh):
     cols = np.nonzero(alpha.any(axis=0))[0]
     extent = max(rows[-1] - rows[0], cols[-1] - cols[0]) + 1
     assert extent == pytest.approx(RENDER_SIZE * RENDER_FILL, rel=0.01)
-    # centred
+    # centered
     assert (rows[0] + rows[-1]) / 2 == pytest.approx(RENDER_SIZE / 2, abs=2)
     assert (cols[0] + cols[-1]) / 2 == pytest.approx(RENDER_SIZE / 2, abs=2)
 
@@ -49,7 +49,7 @@ def test_depth_test_keeps_nearer_quad():
     m = _mesh(far, near)
     r = render(m, np.eye(3), edges=False)
     c = r.image[RENDER_SIZE // 2, RENDER_SIZE // 2]
-    assert c[2] > c[0] and c[3] == 255  # blue (near) wins at the centre
+    assert c[2] > c[0] and c[3] == 255  # blue (near) wins at the center
     corner = r.image[int(RENDER_SIZE * 0.15), int(RENDER_SIZE * 0.15)]
     assert corner[0] > corner[2]  # red (far) visible where the near quad does not cover
 

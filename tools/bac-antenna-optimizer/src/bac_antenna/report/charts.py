@@ -5,8 +5,8 @@ Writes into the output directory (SVG for the line charts, lossless WebP for the
   s11.svg            hybrid-input S11, per-probe S11 and probe-to-probe coupling vs frequency, bands shaded
   smith.svg          per-probe S11 on a Smith chart across the excitation band (sparams_complex.csv)
   gain_ar_vs_f.svg   broadside RHCP realized gain and axial ratio vs frequency (farfield_samples.csv)
-  pattern_cuts.svg   RHCP/LHCP realized gain and AR vs angle, four planes, at the band centre (farfield_cuts.csv)
-  pattern_3d.webp    3D realized-gain surface at the band centre (farfield_sphere.csv)
+  pattern_cuts.svg   RHCP/LHCP realized gain and AR vs angle, four planes, at the band center (farfield_cuts.csv)
+  pattern_3d.webp    3D realized-gain surface at the band center (farfield_sphere.csv)
   efield_*.webp      |E| on the dumped planes, per-port dumps combined with the hybrid weights (needs h5py)
   summary.md         the numbers, as a markdown table
   data/              the CSV/JSON inputs the charts were drawn from (for notebooks; --no-data to skip)
@@ -291,7 +291,7 @@ def read_fd_dump(path: Path):
             if raw.dtype.names and set(raw.dtype.names) >= {"r", "i"}:  # compound not auto-mapped by h5py
                 raw = raw["r"] + 1j * raw["i"]
             E = np.asarray(raw, dtype=complex)  # (N, X, Y, Z)
-    scale = 1e3 if max(np.max(np.abs(v)) for v in mesh.values()) < 1.0 else 1.0  # metres -> mm
+    scale = 1e3 if max(np.max(np.abs(v)) for v in mesh.values()) < 1.0 else 1.0  # meters -> mm
     mesh = {k: v * scale for k, v in mesh.items()}
     # tolerate a dump whose axes come in a different order than the mesh lengths suggest
     want = (3, len(mesh["x"]), len(mesh["y"]), len(mesh["z"]))
@@ -381,7 +381,7 @@ def summary_table(case: Path, label: str) -> str:
         rows.append(("Probe S11 minimum", f"{diag['probe_resonance_hz'] / 1e9:.4f} GHz"))
     if "hybrid_load_fraction_at_primary_centre" in diag:
         lf = diag["hybrid_load_fraction_at_primary_centre"]
-        rows.append(("Hybrid load at band centre", f"{100 * lf:.1f} % ({-10 * math.log10(1 - lf):.2f} dB)"))
+        rows.append(("Hybrid load at band center", f"{100 * lf:.1f} % ({-10 * math.log10(1 - lf):.2f} dB)"))
     if w:
         rows.append(
             (

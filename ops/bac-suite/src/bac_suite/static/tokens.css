@@ -2,15 +2,15 @@
 /* tokens.css – Build a CubeSat design tokens as CSS custom properties.
 
    Written by bac-design-tokens from tools/bac-design-tokens/src/bac_design_tokens/tokens.json,
-   the canonical copy of the BAC Identity Guide 1.0 tokens (§3 typography, §4 colour, §5 form,
+   the canonical copy of the BAC Identity Guide 1.0 tokens (§3 typography, §4 color, §5 form,
    §7 Mission surfaces) and the state, hero and chart tokens of the BAC Interface Design
    Guide 1.0. Change tokens.json and run `uv run --no-sync bac-design-tokens`; edits made here
    are overwritten. The bac-suite index page serves an identical copy, and the marimo style
-   cells and the Rich colours in bac-common are written from the same file.
+   cells and the Rich colors in bac-common are written from the same file.
 
    Light and dark: the semantic tokens follow prefers-color-scheme, and a
    data-theme="light" or data-theme="dark" attribute on any element pins its
-   subtree to one mode, text colour included (Interface Design Guide §3). */
+   subtree to one mode, text color included (Interface Design Guide §3). */
 
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,500;0,6..12,600;0,6..12,700;1,6..12,400&display=swap');
@@ -56,7 +56,7 @@
   --bac-blue: #004C8B; /* info; the hero card's fill */
   --bac-blue-press: #0B5CAD;
 
-  /* Nebula triad – Identity Guide §4.2; Mission and marketing only, never next to status colours */
+  /* Nebula triad – Identity Guide §4.2; Mission and marketing only, never next to status colors */
   --nebula-teal: #0E9594; /* Orbital Teal */
   --nebula-violet: #7A5AF8; /* Ion Violet */
   --nebula-rose: #C64677; /* Plasma Rose – also Mission draft labels and ornamental bars */
@@ -280,7 +280,7 @@
   --chart-6: #6B6B6B;
 }
 
-/* 4. A pinned subtree sets its own text colour: color is inherited as a
+/* 4. A pinned subtree sets its own text color: color is inherited as a
    computed value, so without this a data-theme="light" area inside a dark
    page would keep the page's light text. */
 [data-theme] { color: var(--text); }

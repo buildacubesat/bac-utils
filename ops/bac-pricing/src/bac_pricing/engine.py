@@ -16,7 +16,7 @@ fallback bug corrected):
     + duties    = base × ship × bank × (duties_factor – 1)
     = landed materials
     + consumables (per edge, per parent instance, per unit of root)
-    + production labour (minutes → person-days → base currency via salary)
+    + production labor (minutes → person-days → base currency via salary)
     = direct cost
     × expense_safety × overhead_safety
     = total recoverable cost
@@ -55,7 +55,7 @@ LEAF_TYPES = ("part", "service")
 @dataclass
 class Model:
     items: dict[str, dict]  # item_id -> row
-    edges: list[dict]  # parent_id/child_id/qty/labour/consumables
+    edges: list[dict]  # parent_id/child_id/qty/labor/consumables
     breaks: dict[str, list[tuple]]  # item_id -> sorted [(min_qty, unit_price)]
     overrides: dict[str, dict]  # item_id -> override row
     cfg: dict  # parsed TOML
@@ -73,7 +73,7 @@ class Model:
 def _require_ccy_col(rows, base: str, stem: str, filename: str) -> None:
     """Cost columns in the hand-edited CSVs must carry the base-currency suffix
     (e.g. consumables_chf when base_currency = CHF). Validate the header exists
-    and normalise it to a suffix-less internal key, so the rest of the engine is
+    and normalize it to a suffix-less internal key, so the rest of the engine is
     currency-agnostic. Errors loudly if the expected column is absent – a silent
     fallback here would let a currency mismatch through unnoticed."""
     src = f"{stem}_{base}"
@@ -166,7 +166,7 @@ def effective_leaf_qty(model: Model, root: str, batch: float) -> dict[str, float
 
 
 def parent_instances(model: Model, root: str) -> dict[str, float]:
-    """Instances of each composed node per single unit of root (for labour
+    """Instances of each composed node per single unit of root (for labor
     and consumables, which attach to edges per parent instance)."""
     inst = {root: 1.0}
 
@@ -182,7 +182,7 @@ def parent_instances(model: Model, root: str) -> dict[str, float]:
 
 
 def labour_minutes_per_unit(model: Model, root: str) -> float:
-    """Total labour minutes (assy+qc+pack+ship) for ONE unit of root."""
+    """Total labor minutes (assy+qc+pack+ship) for ONE unit of root."""
     inst = parent_instances(model, root)
     total = 0.0
     for e in model.edges:
@@ -269,7 +269,7 @@ class CostRollup:
     contingency: float
     total: float  # total recoverable cost (batch)
     cost_per_unit: float  # fully loaded
-    material_per_unit: float  # excl. labour, incl. safety
+    material_per_unit: float  # excl. labor, incl. safety
     leaves: list[LeafCost]
     missing: list[str]  # item_ids without any quote
     fallback: list[str]  # item_ids priced via higher bracket
@@ -578,7 +578,7 @@ def validate_model(model: Model) -> list[str]:
     """Structural checks on a loaded model; returns problems, one line each.
 
     Referential integrity (every edge resolves, every vendor key resolves),
-    no negative quantities or labour, an acyclic BOM, and the SKU scheme on
+    no negative quantities or labor, an acyclic BOM, and the SKU scheme on
     every item that carries a SKU. Missing quotes are not a problem here –
     the rollup reports them as pending.
     """
@@ -714,7 +714,7 @@ def sync_fx(base: str, symbols: tuple, timeout: float = 5.0) -> tuple[dict | Non
 
 
 def dump_config(cfg: dict) -> str:
-    """Serialise the pricing config back to TOML in the canonical BAC layout,
+    """Serialize the pricing config back to TOML in the canonical BAC layout,
     preserving the comment header and section structure. Used by the notebook's
     save feature. Mirrors bac-pricing-config.toml."""
     import datetime as _dt

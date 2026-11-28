@@ -188,7 +188,7 @@ def board_items(root: Node) -> Iterator[Node]:
 
 
 def normalize_text(item: Node, patches: Patches, settings: Settings) -> bool:
-    """Font size, stroke, centring and keep-upright on one text item. True when something changed."""
+    """Font size, stroke, centering and keep-upright on one text item. True when something changed."""
     before = patches.count
     effects = _one(item, "effects")
     if effects is None:
@@ -218,7 +218,7 @@ def normalize_text(item: Node, patches: Patches, settings: Settings) -> bool:
                 patches.remove(atom)
         for unlocked in item.children("unlocked"):
             patches.remove(unlocked)
-        # Board text has no serialised keep-upright flag; its rotation stays as it is.
+        # Board text has no serialized keep-upright flag; its rotation stays as it is.
     changed = patches.count != before
     if changed:
         for cache in item.children("render_cache"):

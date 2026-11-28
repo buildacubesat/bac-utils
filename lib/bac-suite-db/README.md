@@ -2,7 +2,7 @@
 
 Build a CubeSat – the PostgreSQL layer the business operations suite shares: the `bac.items` and `bac.catalog` tables every engine keys on, the bootstrap configuration (backend, data directory, connection string), the SKU scheme as a parser, an in-memory stand-in connection for tests, and the `bac-db` command that creates the schema and moves an engine's data between its files and the database.
 
-The suite concept (2026-07-06) puts Postgres at the centre: one store, several engines – pricing today, inventory, quality control and fulfilment to come – and files only as imports and exports. This library is what the engines build on; `bac-pricing` is the first.
+The suite concept (2026-07-06) puts Postgres at the center: one store, several engines – pricing today, inventory, quality control and fulfillment to come – and files only as imports and exports. This library is what the engines build on; `bac-pricing` is the first.
 
 ## 1. Install
 
@@ -65,7 +65,7 @@ The shared tables are `bac.items` (one row per BOM node: id, SKU, name, type, ca
 
 ## 5. SKUs
 
-The scheme is the Project & Tooling Guide's §2.9: `bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]`, every field lowercase, hyphens between fields and inside a name, the hardware version string `v<N>r<N>[.<N>]` as the anchor and an optional store variant after it (`-b` for B-stock, `-hdr`, `-eu`). A name may carry dots for legibility (`1.5u`). Shopify accepts dots in a SKU; some fulfilment partners' warehouse systems allow only letters, digits, `/`, `\`, `-` and `_`, so a third-party logistics onboarding may one day ask for `1-5u`. A SKU outside the scheme is an error, never a warning, wherever the suite writes one: `bac-db import` refuses the files and the shared-layer upserts raise; the pricing notebook shows the problem in its Checks callout.
+The scheme is the Project & Tooling Guide's §2.9: `bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]`, every field lowercase, hyphens between fields and inside a name, the hardware version string `v<N>r<N>[.<N>]` as the anchor and an optional store variant after it (`-b` for B-stock, `-hdr`, `-eu`). A name may carry dots for legibility (`1.5u`). Shopify accepts dots in a SKU; some fulfillment partners' warehouse systems allow only letters, digits, `/`, `\`, `-` and `_`, so a third-party logistics onboarding may one day ask for `1-5u`. A SKU outside the scheme is an error, never a warning, wherever the suite writes one: `bac-db import` refuses the files and the shared-layer upserts raise; the pricing notebook shows the problem in its Checks callout.
 
 ## 6. Tests
 

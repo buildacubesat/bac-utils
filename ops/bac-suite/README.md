@@ -19,13 +19,13 @@ Inside the checkout, `uv run bac-suite`. `-l` lists the registered notebooks wit
 pricing = "bac_pricing:APP"
 ```
 
-where `APP` is `{"label": "Pricing", "route": "/pricing", "notebook": <path>}`. The notebook resolves the backend itself through the suite config and `BAC_DB_DSN`, which the shell exports into its own environment before marimo starts. The index page links every engine and takes its colours, fonts and motion from `/tokens.css`, which the shell serves from a copy of the reference gallery's shared stylesheet (`src/bac_suite/static/tokens.css`; a test keeps it identical to `tools/bac-reference-gallery/css/tokens.css`, so after a change there, copy the file over): it follows the system's light or dark setting, shows the yellow accent and a visible focus ring, and respects reduced motion.
+where `APP` is `{"label": "Pricing", "route": "/pricing", "notebook": <path>}`. The notebook resolves the backend itself through the suite config and `BAC_DB_DSN`, which the shell exports into its own environment before marimo starts. The index page links every engine and takes its colors, fonts and motion from `/tokens.css`, which the shell serves from a copy of the reference gallery's shared stylesheet (`src/bac_suite/static/tokens.css`; a test keeps it identical to `tools/bac-reference-gallery/css/tokens.css`, so after a change there, copy the file over): it follows the system's light or dark setting, shows the yellow accent and a visible focus ring, and respects reduced motion.
 
 ## 3. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
 | 0.2.2 | 2026-10-27 | The index page on the 1.0 tokens: `static/tokens.css` is written by `bac-design-tokens` (identical to the gallery's, as before); headings at the heading weight, the tool cards with 10 px corners and a border-and-surface hover instead of a yellow border, the wordmark highlight with `--text-on-accent`. |
-| 0.2.1 | 2026-10-09 | The index page links `/tokens.css`, a copy of the reference gallery's shared stylesheet served by the shell, instead of carrying its own colour values (its muted grey and focus blue differed from the tokens); the fonts come with the stylesheet. 14 tests. |
+| 0.2.1 | 2026-10-09 | The index page links `/tokens.css`, a copy of the reference gallery's shared stylesheet served by the shell, instead of carrying its own color values (its muted gray and focus blue differed from the tokens); the fonts come with the stylesheet. 14 tests. |
 | 0.2.0 | 2026-10-07 | Joins bac-utils as `ops/bac-suite` on `bac-common` and `bac-suite-db`: engines found through the `bac_suite.apps` entry-point group instead of a hard-coded table, the suite's shared `--init`, `--config`, `--env-file`, `--dry-run`, `-l`, `-v`, hidden `--debug`, the `--host` warning, the index page on the BAC tokens with escaped labels; the ASGI app is testable without uvicorn. 11 tests. |
 | 0.1.0 | 2026-07-06 | `bac_suite.py` in bac-pricing 1.3.0: marimo's ASGI app builder with pricing as the first entry, an index page. |

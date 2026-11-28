@@ -19,7 +19,7 @@ The panel starts from the BAC demo mission (1.5U, LG MJ1 2S2P, Anysolar SM141K10
 
 ## 3. Numbers at the Defaults
 
-500 km SSO, LTDN 10:30, epoch 2027-06-21, two days, tumbling, 50 °C cells, 2S2P modules as shipped: 50.3 Wh/day generated at the battery against 89.5 Wh/day asked by the nominal schedule; requested margin −1.63 W, run margin −0.30 W after 23.2 h of safe mode; worst state of charge 39 %; eclipse fraction 37 %; CW beacon 5.76 Wh/day; pack 50.9 Wh with 15.3 Wh usable at 30 % depth of discharge; module MPP 10.0 V hot against the 11.7 V the LTM8062 needs, so the charger-headroom callout fires; 4.0 passes per day over Bern; sustainable pass minutes and frames 0 because the nominal watts alone exceed generation. These are the regression figures `tests/test_power_budget.py` holds, from the 0.5.1 handoff; every load in the BAC profile is a labelled placeholder.
+500 km SSO, LTDN 10:30, epoch 2027-06-21, two days, tumbling, 50 °C cells, 2S2P modules as shipped: 50.3 Wh/day generated at the battery against 89.5 Wh/day asked by the nominal schedule; requested margin −1.63 W, run margin −0.30 W after 23.2 h of safe mode; worst state of charge 39 %; eclipse fraction 37 %; CW beacon 5.76 Wh/day; pack 50.9 Wh with 15.3 Wh usable at 30 % depth of discharge; module MPP 10.0 V hot against the 11.7 V the LTM8062 needs, so the charger-headroom callout fires; 4.0 passes per day over Bern; sustainable pass minutes and frames 0 because the nominal watts alone exceed generation. These are the regression figures `tests/test_power_budget.py` holds, from the 0.5.1 handoff; every load in the BAC profile is a labeled placeholder.
 
 ## 4. Tests
 

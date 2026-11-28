@@ -206,7 +206,7 @@ def _(np):
         "CW, detector spec": "BAC CW planning baseline: on/off keyed carrier, 10 WPM PARIS, non-coherent tone and envelope detection, 100 Hz equivalent noise bandwidth after frequency correction. Morse timing per ITU-R M.1677; carrier generation with the FPGA off per AT86RF215 datasheet §13.1.2 and Table 13-2, pp. 221–222.",
     }
 
-    # Mode-table columns and the profile keys they serialise to, plus what an
+    # Mode-table columns and the profile keys they serialize to, plus what an
     # unspecified cell falls back to when a profile names only some of them.
     MODE_KEYS = {
         "Mode": "mode",

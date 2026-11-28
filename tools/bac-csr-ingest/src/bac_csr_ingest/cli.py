@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Command-line interface: ``ingest``, ``sync-blocks``, ``check-blocks``, ``init``.
 
-Typer app plus the argv normalisation that lets bare inputs route to
+Typer app plus the argv normalization that lets bare inputs route to
 ``ingest``. The error boundary is :func:`bac_common.cli.run`.
 """
 

@@ -58,7 +58,7 @@ arm_width_mm = 40.0
 edge_clearance_mm = 1.5
 bore_diameter_mm = 10.0
 bore_wall_mm = 0.5
-bore_short = true          # tube joins patch and ground at the centre
+bore_short = true          # tube joins patch and ground at the center
 patch_to_bore_clearance_mm = 1.0   # used when bore_short = false
 sleeve_length_mm = 8.0
 boards = "cross"           # dielectric outline of both boards: cross | square (chamfered, fills the mounting area)

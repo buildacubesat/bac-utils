@@ -16,7 +16,7 @@ root_inset_mm = 5.0        # feed point inside the face edge
 [search]
 element_length_mm = [140.0, 200.0]   # from the feed point to the tip
 
-Angled elements and a stowed configuration are not modelled yet.
+Angled elements and a stowed configuration are not modeled yet.
 """
 
 from __future__ import annotations

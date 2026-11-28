@@ -90,7 +90,7 @@ def test_the_stylesheet_takes_its_values_from_the_tokens():
     assert "fonts.googleapis.com" not in css, "the export works offline"
     stacks = render.symbol_stacks()
     assert "--font-body: 'Nunito Sans', 'BAC Symbols', system-ui" in stacks
-    # print.css names no colour of its own: every colour is a token
+    # print.css names no color of its own: every color is a token
     import re
 
     assert not re.search(r"#[0-9A-Fa-f]{3,6}\b", render.print_css())

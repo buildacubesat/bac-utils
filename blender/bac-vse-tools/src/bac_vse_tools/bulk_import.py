@@ -164,7 +164,7 @@ def movie_add_arguments(path: Path, start: int) -> dict:
 
     ``adjust_playback_rate`` keeps a clip at its own speed in a scene with
     another frame rate, ``set_view_transform=False`` stops the operator from
-    switching the scene's colour management, and ``use_framerate`` stays off
+    switching the scene's color management, and ``use_framerate`` stays off
     because the run sets the scene rate itself in the ``(fps, fps_base)``
     form Blender's UI expects.
     """

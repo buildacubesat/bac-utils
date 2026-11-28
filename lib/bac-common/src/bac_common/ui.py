@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Terminal presentation, following the BAC Interface Design Guide §10.
 
-The three colours are written by bac-design-tokens from the canonical
+The three colors are written by bac-design-tokens from the canonical
 ``tokens.json`` (tools/bac-design-tokens); change the tokens and run the
 generator rather than editing them here. They are the status fills, tuned for
 dark terminals: the guide accepts that yellow is faint on a light theme.

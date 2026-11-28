@@ -1,6 +1,6 @@
 # bac-store-product-cropper v0.2.1
 
-Build a CubeSat – a small Tk window for framing product photos by hand, one after the other, and exporting each crop as a WebP file that stays under a size target. Made for the store's product images: `bac-media-convert webp-square` does the mechanical centre crop; this tool is for the photos where the centre is not the subject.
+Build a CubeSat – a small Tk window for framing product photos by hand, one after the other, and exporting each crop as a WebP file that stays under a size target. Made for the store's product images: `bac-media-convert webp-square` does the mechanical center crop; this tool is for the photos where the center is not the subject.
 
 The tool may later be folded into a wider store artifact-generation tool (product images, listings and the like for the store). That tool is not designed yet; the crop and export functions here are importable so it can reuse them (§5).
 
@@ -21,7 +21,7 @@ bac-store-product-cropper [options] PATH...
 
 `PATH` is an image file or a folder, listed one level for `.jpg`, `.jpeg`, `.png`, `.tif` and `.tiff` in any case. Each image gets one `<stem>.webp` in `out_webp/` beside it, or in `--out-dir DIR`. Outputs are planned before the window opens: two inputs that would write the same file are an error (exit 2, nothing written), and an output that exists is skipped with a `!` line unless `--force`. `--dry-run` prints the plan and stops.
 
-In the window: scroll to zoom (5 % per notch, about the cursor), drag to pan, `R` resets to the largest centred crop, `Enter` or `Space` saves and moves on, `S` or `→` skips, `Q` or `Esc` quits. The crop keeps the ratio given with `--aspect RATIO` (`1` square, `0.5` for 1:2, `4/3` or `1.3333`, `2` for 2:1) and cannot shrink below 256 px wide. The preview has the same ratio as the crop, so what you see is what is exported. While a file is being written (a "Saving …" note shows; five encodes of a large crop take a few seconds) or the next image loads, keys are ignored.
+In the window: scroll to zoom (5 % per notch, about the cursor), drag to pan, `R` resets to the largest centered crop, `Enter` or `Space` saves and moves on, `S` or `→` skips, `Q` or `Esc` quits. The crop keeps the ratio given with `--aspect RATIO` (`1` square, `0.5` for 1:2, `4/3` or `1.3333`, `2` for 2:1) and cannot shrink below 256 px wide. The preview has the same ratio as the crop, so what you see is what is exported. While a file is being written (a "Saving …" note shows; five encodes of a large crop take a few seconds) or the next image loads, keys are ignored.
 
 Export: the crop is downscaled so its width is at most `--max-width PX` (3840; never upscaled), then encoded as WebP at `--start-q` (30) and, while the file is larger than `--target-kb KB` (200), again five quality points lower down to `--min-q` (10); the first encode under the target is kept, else the one at the floor. `--target-kb 0` encodes once at the start quality. The EXIF orientation is applied, the ICC profile travels with the pixels, transparency is kept.
 

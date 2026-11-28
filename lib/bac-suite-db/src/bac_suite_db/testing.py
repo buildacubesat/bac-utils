@@ -194,7 +194,7 @@ class FakeCursor:
             rows = rows[: int(m["limit"])]
         cols = [c.strip() for c in m["cols"].split(",")]
         self.description = [_Column(c) for c in cols]
-        # values are copied, as a database would serialise them: a caller cannot mutate stored rows
+        # values are copied, as a database would serialize them: a caller cannot mutate stored rows
         self._result = [tuple(copy.deepcopy(r.get(c)) for c in cols) for r in rows]
 
 

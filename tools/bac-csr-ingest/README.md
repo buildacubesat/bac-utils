@@ -19,7 +19,7 @@ A block is the region between a marker pair:
 <!-- CSR-RESOURCES:END solar-cell-datasheets -->
 ```
 
-Entries may be written by hand in looser forms (`- [Title](url) - desc`, no bold, no badge, description on the next line, URLs with parentheses); sync reads them, and the next render normalises them to the canonical line above. A URL may be cross-listed in several blocks as long as it reads identically in each; the index records all of them in `block_ids`. Prose outside blocks is never touched.
+Entries may be written by hand in looser forms (`- [Title](url) - desc`, no bold, no badge, description on the next line, URLs with parentheses); sync reads them, and the next render normalizes them to the canonical line above. A URL may be cross-listed in several blocks as long as it reads identically in each; the index records all of them in `block_ids`. Prose outside blocks is never touched.
 
 ### 1.1 What the Classifier Is Allowed to Do
 
@@ -53,7 +53,7 @@ Global options `--env-file PATH` and `--config PATH` go before the command. `--d
 
 ### 3.1 Inputs
 
-Files, folders, URLs, and list files. A list file is recognised by a `.lst` extension, or by a first line of `# csr-list` in a `.txt`, `.md` or extension-less file; one input per line, `#` comments allowed. A per-line hint follows `::`:
+Files, folders, URLs, and list files. A list file is recognized by a `.lst` extension, or by a first line of `# csr-list` in a `.txt`, `.md` or extension-less file; one input per line, `#` comments allowed. A per-line hint follows `::`:
 
 ```
 # csr-list
@@ -88,6 +88,6 @@ The tool assumes an MkDocs site with `CSR-RESOURCES` marker pairs and a YAML ind
 | Version | Date | Change |
 | :-- | :-- | :-- |
 | 0.4.1 | 2026-10-24 | The Typer app runs through `bac_common.cli.run_typer`: a usage error exits 2 with Click's message and no traceback, Ctrl-C prints `Interrupted.` and exits 1 (it exited through Click before, `Aborted!`), and every other exit path is the shared boundary's. No change to the commands. |
-| 0.4.0 | 2026-09-02 | Renamed from `csr-ingest` to `bac-csr-ingest` and moved into the bac-utils monorepo on `bac-common`. Classifier output is sanitised and shape-checked (HTML and control characters stripped, kebab-case block ids, paths confined to `docs/`, parent pages must exist), also on interactive edits. Uploads use a generation guard: identical content is reused, different content gets a hash-suffixed name; content type is set. Ingest applies uploads before markdown edits and prints its summary on failure. `--prune` asks for confirmation (`--yes`). Options such as `--hint` may precede the inputs. `# csr-list` header honoured in `.txt`, `.md` and extension-less files. `init` writes `.env` with owner-only permissions and asks for the API key. Docling is an optional `extract` extra. `cli.py` split into `plan.py` and `review.py`; dead helpers removed; Ctrl-C exits 1. |
+| 0.4.0 | 2026-09-02 | Renamed from `csr-ingest` to `bac-csr-ingest` and moved into the bac-utils monorepo on `bac-common`. Classifier output is sanitized and shape-checked (HTML and control characters stripped, kebab-case block ids, paths confined to `docs/`, parent pages must exist), also on interactive edits. Uploads use a generation guard: identical content is reused, different content gets a hash-suffixed name; content type is set. Ingest applies uploads before markdown edits and prints its summary on failure. `--prune` asks for confirmation (`--yes`). Options such as `--hint` may precede the inputs. `# csr-list` header honored in `.txt`, `.md` and extension-less files. `init` writes `.env` with owner-only permissions and asks for the API key. Docling is an optional `extract` extra. `cli.py` split into `plan.py` and `review.py`; dead helpers removed; Ctrl-C exits 1. |
 | 0.3.1 | 2026-08-27 | Cross-listing via `block_ids`; parser accepts URLs with parentheses and a description on the following line; report layout for 80 columns. |
 | 0.3.0 | 2026-08-27 | `sync-blocks`, `check-blocks`, guarded `render_blocks`, ingest pre-flight, Typer CLI with the standard flags, TOML config, BAC terminal profile, list files with hints. |

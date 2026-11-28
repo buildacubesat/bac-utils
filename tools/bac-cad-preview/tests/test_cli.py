@@ -71,7 +71,7 @@ def test_render_stl_end_to_end(box_stl):
     assert r.exit_code == 0, r.output
     dst = out_dir / "box.webp"
     assert dst.is_file()
-    assert "face zp" in r.stdout  # the kicad-cli alias is normalised to the letter form
+    assert "face zp" in r.stdout  # the kicad-cli alias is normalized to the letter form
     with Image.open(dst) as im:
         assert im.size == (720, 720) and im.mode == "RGBA"
         alpha = np.asarray(im)[:, :, 3]

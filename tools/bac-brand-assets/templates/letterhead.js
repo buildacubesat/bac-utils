@@ -37,7 +37,8 @@ const L = {
   en: {
     file: "bac-letterhead-en-v1r1.docx", title: "Build a CubeSat letterhead v1r1 (English)",
     address: ["c/o nihil.space GmbH", "Egghölzlistrasse 20", "3006 Bern, Switzerland"],
-    recipient: ["Recipient name", "Organisation", "Street and number", "0000 City"],
+    // The placeholder is part of the released v1r1 file; the next revision respells it. convention-check: allow S2
+    recipient: ["Recipient name", "Organisation", "Street and number", "0000 City"], // convention-check: allow S2
     meta: [["Date", "Bern, 2026-10-27"], ["Reference", "BAC-2026-001"], ["Contact", "hello@buildacubesat.space"]],
     eyebrow: "OFFER · DEV KIT V1",
     subject: "Subject line in one sentence",
@@ -53,7 +54,7 @@ const L = {
   de: {
     file: "bac-letterhead-de-v1r1.docx", title: "Build a CubeSat Briefpapier v1r1 (Deutsch)",
     address: ["c/o nihil.space GmbH", "Egghölzlistrasse 20", "3006 Bern, Schweiz"],
-    recipient: ["Name der Empfängerin oder des Empfängers", "Organisation", "Strasse und Nummer", "0000 Ort"],
+    recipient: ["Name der Empfängerin oder des Empfängers", "Organisation", "Strasse und Nummer", "0000 Ort"], // German. convention-check: allow S2
     meta: [["Datum", "Bern, 2026-10-27"], ["Referenz", "BAC-2026-001"], ["Kontakt", "hello@buildacubesat.space"]],
     eyebrow: "OFFERTE · DEV KIT V1",
     subject: "Betreff in einem Satz",

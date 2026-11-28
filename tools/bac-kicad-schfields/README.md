@@ -68,7 +68,7 @@ when_reference = "^TP"
 
 Axes combine with AND. Entry-level `when`, `when_name` and `when_reference` narrow one entry, so a file can hold a lookup table: several entries may share a field name, the first that matches a symbol wins. Library axes such as `reference_prefixes` are rejected on a schematic target rather than ignored. The `[[field]]` keys are those of `bac-kicad-symfields` (`value`, `requires`, `hide`, `size`, `overwrite`, `when`, `when_name`, plus `when_reference`).
 
-Any property name works; there is no registry of known fields. `Reference` is refused: its value is stored both as a property and inside the `(instances …)` block, so rewriting the property alone would desynchronise the document – renaming references is an annotation operation, not a field edit.
+Any property name works; there is no registry of known fields. `Reference` is refused: its value is stored both as a property and inside the `(instances …)` block, so rewriting the property alone would desynchronize the document – renaming references is an annotation operation, not a field edit.
 
 ### 3.1 Flags
 

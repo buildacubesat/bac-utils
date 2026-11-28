@@ -8,8 +8,8 @@ Updated 2026-10-02 (v0.5.0). Completed items are kept in the "Done" section for 
 
 ## Correctness
 
-- [ ] **Transparency in STEP is rendered opaque.** XCAF carries a transparency value per colour; the rasterizer has no alpha blending. Decide whether translucent housings matter for previews before adding a sorted second pass.
-- [ ] **Unit of STL, OBJ and PLY is assumed to be millimetres.** A `--unit` flag (or a heuristic on the bounding box) would help with inch-based downloads.
+- [ ] **Transparency in STEP is rendered opaque.** XCAF carries a transparency value per color; the rasterizer has no alpha blending. Decide whether translucent housings matter for previews before adding a sorted second pass.
+- [ ] **Unit of STL, OBJ and PLY is assumed to be millimeters.** A `--unit` flag (or a heuristic on the bounding box) would help with inch-based downloads.
 
 ## Performance
 

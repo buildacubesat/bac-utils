@@ -2,7 +2,7 @@
 
 A marimo notebook that shows how an antenna's characteristics move when its geometry moves. It reads a *sensitivity pack* – the set of simulations `bac-antenna pack` writes for one antenna, one parameter varied at a time around the nominal design – and puts a slider on every axis. The 3D geometry is rebuilt from the optimizer's model at every slider position; the numbers, S-parameters, gain and axial ratio, pattern cuts, the 3D pattern and the field planes follow by interpolating between the neighboring simulated cases along the axis you moved. A sensitivity table gives the slope of each quantity per unit of each parameter and how straight that line is.
 
-Views: reflection and coupling, a Smith chart of one probe with the impedance at the band edges and centre, gain and axial ratio versus frequency, pattern cuts, the 3D pattern, the electric field on the dumped planes in 3D, and the geometry in 3D.
+Views: reflection and coupling, a Smith chart of one probe with the impedance at the band edges and center, gain and axial ratio versus frequency, pattern cuts, the 3D pattern, the electric field on the dumped planes in 3D, and the geometry in 3D.
 
 Part of Build a CubeSat's [bac-utils](https://github.com/buildacubesat/bac-utils) (`notebooks/bac-antenna-visualizer/`), next to its four sibling notebooks and to [bac-antenna-optimizer](../../tools/bac-antenna-optimizer/), which makes the packs. The notebook itself runs locally and has no hosted copy; a frozen demo snapshot of it runs in the browser from this repository (§6).
 
@@ -38,7 +38,7 @@ A pack is what `bac-antenna pack design/sensitivity.toml` writes into an antenna
 | `pack.json` | axes, levels and the case behind each, nominal case, bands and targets, provenance (source, release, tool version) |
 | `cases.csv.gz` | one row per case: parameters, axis values, band metrics, resonance, load fraction, pattern summary |
 | `sweeps.csv.gz`, `samples.csv.gz` | S-parameters (including the complex probe reflection) and broadside gain/AR versus frequency |
-| `cuts.csv.gz`, `sphere.csv.gz` | pattern cuts and the full sphere at band centre |
+| `cuts.csv.gz`, `sphere.csv.gz` | pattern cuts and the full sphere at band center |
 | `efield.csv.gz` | \|E\| on each dumped plane, resampled, for the cases run with field dumps |
 | `models.json` | geometry primitives per case |
 | `config.toml`, `design.json` | the nominal antenna, from which the live geometry is rebuilt |

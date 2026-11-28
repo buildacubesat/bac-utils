@@ -3,7 +3,7 @@
 
 Writes <out>_ground.svg, <out>_top.svg, <out>_stack.svg and <out>_coordinates.md (SVG only; a raster copy of a
 drawing was never used by the templates and cairo does not render text reproducibly).
-Frame: x right, y up, origin at the bore centre, seen from the antenna side; KiCad uses (x, -y). Ground-board
+Frame: x right, y up, origin at the bore center, seen from the antenna side; KiCad uses (x, -y). Ground-board
 components sit on the underside and are drawn through the board. The hybrid stays at (20, 20) on the 45 deg
 diagonal for every variant; only the two probe vias move with the feed offset.
 """
@@ -255,14 +255,14 @@ def ground_board(gm: Geometry, title: str, w50_label: str):
         text((31.8, 8.6), "R_L1 50R (swap)", 1.1, anchor="start", fill="#888"),
         text((23.0, 10.4), "R_in1 0R", 1.1, anchor="start"),
         text((29.8, 15.2), "R_in2 0R", 1.1, anchor="start", fill="#777"),
-        text((32.5, 5.6), "X3C22E3-03S, centre (20, 20)", 1.4, anchor="start"),
+        text((32.5, 5.6), "X3C22E3-03S, center (20, 20)", 1.4, anchor="start"),
         text((32.5, 4.0), "long axis on the 135 deg line", 1.2, anchor="start"),
         text((32.5, 2.4), "pins 1 and 4 toward -45 deg", 1.2, anchor="start"),
     ]
     notes = [
         f"BAC S-band cross patch – ground board, component (under) side placement – {title}",
         (
-            "Frame: x right, y up, origin = bore centre, seen from the antenna side (components shown through the "
+            "Frame: x right, y up, origin = bore center, seen from the antenna side (components shown through the "
             "board). "
             "KiCad: (x, -y)."
         ),
@@ -283,7 +283,7 @@ def ground_board(gm: Geometry, title: str, w50_label: str):
         ),
     ]
     coords = (
-        [("hybrid centre", C)]
+        [("hybrid center", C)]
         + [(f"hybrid pin {n}", p) for n, p in pins.items()]
         + [
             ("x probe", PX),
@@ -293,7 +293,7 @@ def ground_board(gm: Geometry, title: str, w50_label: str):
             ("N1 input node", N1),
             ("N2 load node", N2),
             ("SMP signal pin", S),
-            ("SMP body centre", sc),
+            ("SMP body center", sc),
         ]
         + [("post hole", p) for p in gm.posts]
     )
@@ -383,7 +383,7 @@ def top_board(gm: Geometry, title: str, order_scale: float, board_label: str):
     notes = [
         f"BAC S-band cross patch – top (patch) board – {title}",
         (
-            "Frame: x right, y up, origin = bore centre, seen from the patch (outer) side. KiCad: (x, -y); patch on "
+            "Frame: x right, y up, origin = bore center, seen from the patch (outer) side. KiCad: (x, -y); patch on "
             "F.Cu, "
             "pads on B.Cu."
         ),
@@ -535,7 +535,7 @@ def draw_all(
         Path(path).write_text(content)
     with Path(f"{out_prefix}_coordinates.md").open("w") as fh:
         fh.write(
-            f"# {title}\n\nFrame: x right, y up, origin at the bore centre; KiCad (x, -y).\n\n| item | x [mm] | y [mm] "
+            f"# {title}\n\nFrame: x right, y up, origin at the bore center; KiCad (x, -y).\n\n| item | x [mm] | y [mm] "
             f"|\n|---|---:|---:|\n"
         )
         for n, p in coords:

@@ -11,7 +11,7 @@ the default face "ym" the model stands Z up as in FreeCAD.
 
 Faces are named with the project's axis letters: xp, xm, yp, ym, zp, zm.
 The signed spellings (x, -x, +y …) and kicad-cli's side names are accepted
-as aliases and normalised to the letter form.
+as aliases and normalized to the letter form.
 """
 
 from __future__ import annotations

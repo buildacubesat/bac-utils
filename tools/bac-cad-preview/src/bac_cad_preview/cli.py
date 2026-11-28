@@ -31,7 +31,7 @@ from .image import OUTPUT_SIZE, crop_pad_square_resize_rgba, write_webp
 from .mesh import STEP_INSTALL_HINT, SUPPORTED_SUFFIXES, LoadError, hex_to_rgb, kind_of, load, step_available
 from .raster import render
 
-STEP_COLOR = "#A9ADB2"  # neutral grey for STEP faces without a colour
+STEP_COLOR = "#A9ADB2"  # neutral gray for STEP faces without a color
 MESH_COLOR = "#DA291C"  # RBF red for STL/3MF/OBJ/PLY: these parts are not for flight
 DESCRIPTION = "Render STEP, STL and 3MF files to WebP previews framed like the KiCad renders."
 
@@ -85,7 +85,7 @@ def build_parser():
     p.add_argument(
         "--rotate", metavar="X,Y,Z", default=rot_default, help=f"kicad-cli --rotate angles (default {rot_default})"
     )
-    p.add_argument("--color", metavar="HEX", help="colour for faces without one (RBF red; grey for STEP)")
+    p.add_argument("--color", metavar="HEX", help="color for faces without one (RBF red; gray for STEP)")
     p.add_argument("--gizmo-unit", metavar="MM", type=float, help="gizmo main unit in mm (default: auto, 1-2-5 series)")
     p.add_argument("--no-gizmo", action="store_true", help="omit the scale gizmo")
     p.add_argument("--no-edges", action="store_true", help="omit the thin edge lines")
@@ -162,11 +162,11 @@ def render_file(src: Path, dst: Path, opt: Options) -> dict:
     if mesh.stats.get("format") == "step":
         extra = f", {mesh.stats['parts']} parts, deflection {mesh.stats['deflection_mm']:.3g} mm"
     if mesh.stats.get("colored"):
-        colored = "model colours"
+        colored = "model colors"
     elif opt.color:
         colored = "--color"
     else:
-        colored = "default grey" if kind_of(src) == "step" else "RBF red"
+        colored = "default gray" if kind_of(src) == "step" else "RBF red"
     ui.ok(
         f"Loaded {ui.path(src.name)}: {fmt_int(mesh.n_triangles)} triangles, "
         f"{size[0]:.1f} × {size[1]:.1f} × {size[2]:.1f} mm, {colored}{extra}"

@@ -41,7 +41,7 @@ DEFAULT_HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 }
 
-# A list file is recognised by extension, or by a header comment on line 1 of
+# A list file is recognized by extension, or by a header comment on line 1 of
 # any text-like file (.txt, .md, or no extension).
 LIST_EXTENSION = ".lst"
 LIST_HEADER = "# csr-list"

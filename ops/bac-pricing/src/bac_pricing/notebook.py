@@ -268,14 +268,14 @@ def _(base_ccy_fx, eng, fx_ccys, get_fx, mo, pd):
         if _unknown:
             fx_note = mo.callout(
                 mo.md(
-                    "**Not recognised by frankfurter:** "
+                    "**Not recognized by frankfurter:** "
                     + ", ".join(f"`{c}`" for c in _unknown)
                     + ". Check the code – these will not sync and have no published rate."
                 ),
                 kind="warn",
             )
         else:
-            fx_note = mo.md("<span class='bac-sub'>✓ All currency codes recognised by frankfurter.</span>")
+            fx_note = mo.md("<span class='bac-sub'>✓ All currency codes recognized by frankfurter.</span>")
     return fx_editor, fx_note
 
 
@@ -326,11 +326,11 @@ def _(TangleSlider, mo, model_src):
         _tiers[pct_tier]["value"] * 100 if pct_tier else 0, f"{pct_tier or 'Percentage tier'} discount (%)", 1, 100
     )
     np_basis_ui = mo.ui.radio(
-        options={"Fully loaded (incl. labour)": "fully_loaded", "Material only (excl. labour)": "material_only"},
+        options={"Fully loaded (incl. labor)": "fully_loaded", "Material only (excl. labor)": "material_only"},
         value=(
-            "Material only (excl. labour)"
+            "Material only (excl. labor)"
             if _cfg["nonprofit"]["basis"] == "material_only"
-            else "Fully loaded (incl. labour)"
+            else "Fully loaded (incl. labor)"
         ),
         label="Nonprofit cost basis",
     )
@@ -466,7 +466,7 @@ def _(eng, mo, model_src, pd):
         "ov_round_mult",
     ]
     bom_struct_editor = mo.ui.data_editor(
-        _full[_struct_cols], label="BOM structure: quantity, labour and consumables per usage"
+        _full[_struct_cols], label="BOM structure: quantity, labor and consumables per usage"
     )
     bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM overrides per item: absolute → factor → additive")
     vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor table")
@@ -748,7 +748,7 @@ def _(
             _msg = f"Base currency changed **{_r['old']} → {_r['new']}**"
             if "version" in _r:
                 _msg += (
-                    f" (params v{_r['version']}). Stored costs are re-read as {_r['new']} – re-labelled, not converted."
+                    f" (params v{_r['version']}). Stored costs are re-read as {_r['new']} – re-labeled, not converted."
                 )
             elif _r.get("added"):
                 _msg += ". Added " + ", ".join(f"`{a}`" for a in _r["added"]) + " (values copied as-is)."
@@ -908,7 +908,7 @@ def _(alt, mo):
         mix = (31, 30, 29) if IS_DARK else (255, 255, 255)
         return "#" + "".join(f"{round(c + (m - c) * amount):02X}" for c, m in zip((r, g, b), mix, strict=True))
 
-    # Up to ten categories: the five palette colours, then their tints.
+    # Up to ten categories: the five palette colors, then their tints.
     PALETTE_WIDE = PALETTE + [_tint(c) for c in PALETTE]
     # Vega's format() uses a comma for thousands; the apostrophe is the Swiss style used everywhere else.
     APOSTROPHE_AXIS = "replace(format(datum.value, ',.0f'), /,/g, \"'\")"
@@ -999,7 +999,7 @@ def _(
                 f"domestic market · ×{_dom['multiplier']:.2f}" if _dom else "",
             ),
             _stat(
-                f"{pr.realised_margin:.1%}", "Realised margin", f"target {model.cfg['financials']['target_margin']:.0%}"
+                f"{pr.realised_margin:.1%}", "Realized margin", f"target {model.cfg['financials']['target_margin']:.0%}"
             ),
             _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit", f"on {fmt(ru.batch)} units"),
         ]
@@ -1024,7 +1024,7 @@ def _(base_ccy, fmt, mo, pr, ru):
             _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net revenue"),
             _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "incl. safety factors"),
             _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit"),
-            _stat(f"{pr.realised_margin:.1%}", "Realised margin"),
+            _stat(f"{pr.realised_margin:.1%}", "Realized margin"),
             _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted paying units"),
             _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed cost", "forgone against full price"),
         ]
@@ -1184,7 +1184,7 @@ def _(
     store,
     style_chart,
 ):
-    # Price landscape: batch × margin, coloured by the primary market's price.
+    # Price landscape: batch × margin, colored by the primary market's price.
     _factor, _pccy = store.primary_price_factor(model.cfg, primary, domestic)
     _zero = sum(model.cfg["batch"][k] for k in ("lost", "donations", "returns", "warranty", "reserved", "not_sold"))
     _floor = _zero + sum(t["units"] for t in model.cfg["discount_tiers"]) + 1
@@ -1258,7 +1258,7 @@ def _(
         for _l in ru.leaves:
             _k = (_l.vendor or "–") if _mode == "Vendor" else (model.items[_l.item_id].get("subcategory") or "–")
             _agg[_k] = _agg.get(_k, 0.0) + _l.landed
-        _agg["Labour and consumables"] = ru.labour + ru.consumables
+        _agg["Labor and consumables"] = ru.labour + ru.consumables
     _tot = sum(_agg.values()) or 1
     _df = pd.DataFrame(
         [

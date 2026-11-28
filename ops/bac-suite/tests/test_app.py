@@ -32,7 +32,7 @@ def test_index_html_links_every_tool_and_escapes():
     assert f"bac-suite v{__version__}" in html
     assert '<link rel="stylesheet" href="/tokens.css">' in html
     assert "prefers-reduced-motion" in html and "\u2014" not in html
-    assert not re.search(r"#[0-9A-Fa-f]{3,8}\b", html), "colours come from tokens.css"
+    assert not re.search(r"#[0-9A-Fa-f]{3,8}\b", html), "colors come from tokens.css"
     assert "fonts.googleapis.com" not in html  # tokens.css imports the fonts
     assert "No engines installed" in index_html([])
 

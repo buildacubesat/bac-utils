@@ -416,7 +416,7 @@ def _(np):
 
     # Target presets, degrees N and E. The link budget's four stations first,
     # then a spread of latitudes and longitudes so the illumination and access
-    # behaviour can be seen from the equator to the Arctic.
+    # behavior can be seen from the equator to the Arctic.
     TARGETS = {
         "Bern": (46.95, 7.45),
         "San Marcos": (29.88, -97.94),

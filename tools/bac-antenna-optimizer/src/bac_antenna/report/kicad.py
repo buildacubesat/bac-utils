@@ -3,7 +3,7 @@
 
 Writes ground_board.kicad_pcb, patch_board_2200.kicad_pcb, patch_board_2400.kicad_pcb (KiCad 8 file format; KiCad 9/10
 open and upgrade it). The same geometry as scripts/draw_boards.py: model frame x right, y up, origin at the bore; the
-file frame has y down and the board centre at (100, 100) mm. Every footprint is written at rotation 0 with explicit
+file frame has y down and the board center at (100, 100) mm. Every footprint is written at rotation 0 with explicit
 pad positions, so nothing depends on KiCad's flip convention. Zones are left unfilled – run "Fill all zones" in
 pcbnew. The SMP jack is a generic 5-pin right-angle footprint: replace it with the manufacturer's before ordering.
 """

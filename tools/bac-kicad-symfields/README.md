@@ -2,7 +2,7 @@
 
 Build a CubeSat – one tool for keeping a KiCad symbol and footprint library uniform. `fields` adds, fills and (when allowed) overwrites property fields from TOML rule files; `lint` reports what drifts from the library conventions – font sizes, the footprint nickname prefix, duplicate UUIDs, and with `--rules` the fields that are missing; `fix` corrects the sizes. KiCad's own symbol fields table and library editor do the same interactively, but the change is not reviewable, not repeatable and leaves no record. Here the rule file is the record.
 
-Files are edited by splicing byte ranges into the original text, never by re-serialising the parsed tree: untouched bytes stay identical, a git diff shows only the intended change, and a second run is a no-op. Nothing is written without a confirmation (`--yes` for scripts), the previous content is kept as `<file>.bak` unless `--no-backup`, and `--dry-run` only reports. KiCad 9 and 10 formats are both handled; the four BAC library files under `tests/fixtures/` round-trip byte for byte.
+Files are edited by splicing byte ranges into the original text, never by re-serializing the parsed tree: untouched bytes stay identical, a git diff shows only the intended change, and a second run is a no-op. Nothing is written without a confirmation (`--yes` for scripts), the previous content is kept as `<file>.bak` unless `--no-backup`, and `--dry-run` only reports. KiCad 9 and 10 formats are both handled; the four BAC library files under `tests/fixtures/` round-trip byte for byte.
 
 ## 1. Install
 

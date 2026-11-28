@@ -17,8 +17,8 @@ from . import wordmark
 VERSION = "v2r1"
 SCALE = 5
 CANVAS = 550  # the symbol's square canvas
-CENTRE = (122.7712, 96.78)  # ring centre in the source, mapped to the canvas centre
-RING_R = 48.27 * SCALE  # centre-line radius
+CENTRE = (122.7712, 96.78)  # ring center in the source, mapped to the canvas center
+RING_R = 48.27 * SCALE  # center-line radius
 RING_STROKE = 11
 GAPS = ((-80, -56), (97, 117), (155, 167))  # degrees, SVG orientation (clockwise from 3 o'clock)
 
@@ -54,7 +54,7 @@ def _f(v: float) -> str:
 
 
 def _map(path: str, ox: float, oy: float) -> str:
-    """Scale source coordinates onto the canvas with the ring centre at (ox, oy)."""
+    """Scale source coordinates onto the canvas with the ring center at (ox, oy)."""
     import re
 
     def pt(m: re.Match) -> str:

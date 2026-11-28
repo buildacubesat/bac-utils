@@ -89,7 +89,7 @@ class _Store:
         """Replace every placeholder, inserting the whitespace a styled span needs.
 
         A styled span needs whitespace (or the line boundary) on both sides.
-        Inside a parked span the only other neighbour allowed is the enclosing
+        Inside a parked span the only other neighbor allowed is the enclosing
         span's own delimiter, so nested spans are restored while their parent
         is, with the parent's delimiters known.
         """

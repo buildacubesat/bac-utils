@@ -20,7 +20,7 @@ bac-issue-print -l
 
 `REPO` is a key from `-l` or a literal `owner/repo`; `NUMBER` is the issue number, with or without `#`. The Markdown goes to stdout, everything else (a spinner while fetching, errors) to stderr, so redirecting stdout gives a clean file.
 
-The timeline is what the issue page shows: every plain comment, every review with its summary and its line comments (a pull request's reviews come from the pull-request API, with their state – approved, changes requested, reviewed), every push with its commits, every reference from another issue or pull request with the referencing comment quoted, title changes, review requests, labels, assignees, milestones, closing and reopening. Lists the server pages are walked through its `Link` header. `--comments-only` prints the plain comments alone, the 0.1 shape, in one request. An entry Forgejo cannot serialise (it sends a literal `null` in the array for those) is skipped and counted on stderr. An issue without a description prints no body instead of the word `null`.
+The timeline is what the issue page shows: every plain comment, every review with its summary and its line comments (a pull request's reviews come from the pull-request API, with their state – approved, changes requested, reviewed), every push with its commits, every reference from another issue or pull request with the referencing comment quoted, title changes, review requests, labels, assignees, milestones, closing and reopening. Lists the server pages are walked through its `Link` header. `--comments-only` prints the plain comments alone, the 0.1 shape, in one request. An entry Forgejo cannot serialize (it sends a literal `null` in the array for those) is skipped and counted on stderr. An issue without a description prints no body instead of the word `null`.
 
 A Codeberg access token in `CODEBERG_TOKEN` – from a `.env` in the working directory, `--env-file PATH`, or the environment – makes private repositories readable and raises the rate limit. `.env.example` shows the variable. Public repositories need no token.
 
@@ -85,7 +85,7 @@ hardware = "bac-hardware"
 structure = "bac-structure"
 ```
 
-Point `host` at your own Forgejo or Gitea instance, `owner` at your organisation, and list the repositories you reach for most often under `[repos]`. Anything not listed is still reachable as `owner/repo`.
+Point `host` at your own Forgejo or Gitea instance, `owner` at your organization, and list the repositories you reach for most often under `[repos]`. Anything not listed is still reachable as `owner/repo`.
 
 ## 5. Version History
 

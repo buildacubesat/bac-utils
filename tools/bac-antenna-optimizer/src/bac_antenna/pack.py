@@ -36,7 +36,7 @@ Pack layout (all paths relative to `output`):
     sweeps.csv.gz   case x frequency: network-input S11 (dB, re, im), per-port S11/S22/S21 (dB)
     samples.csv.gz  case x sample frequency: broadside gain, AR, efficiency
     cuts.csv.gz     case x frequency x phi x theta (pattern cuts)
-    sphere.csv.gz   case x theta x phi at band centre
+    sphere.csv.gz   case x theta x phi at band center
     efield.csv.gz   case x plane x (u, v): |E| in dB on each dumped plane, resampled to `efield_grid_mm` (default 2 mm)
     models.json     geometry primitives per case, for the 3D view without any solver code
     config.toml, design.json   the nominal antenna, so a notebook with the tool installed can rebuild the model live

@@ -14,7 +14,7 @@ builds from files, so every downstream number is identical between backends
 Tables (schema ``pricing``; the shared ``bac.items`` and ``bac.catalog`` are
 bac-suite-db's):
 
-* ``pricing.bom`` – BOM edges; labour minutes and consumables live on the edge
+* ``pricing.bom`` – BOM edges; labor minutes and consumables live on the edge
 * ``pricing.price_breaks`` – vendor quantity-price breaks, in the vendor's currency
 * ``pricing.overrides`` – manual per-item cost and rounding overrides
 * ``pricing.params`` – versioned operational-parameter documents (JSONB)
@@ -507,7 +507,7 @@ def save_files(model: eng.Model, data_dir: Path, *, data: bool, config: bool) ->
 def switch_base_currency(settings: suite_config.Settings, new: str, *, add_columns: bool = True) -> dict[str, Any]:
     """Change ``base_currency`` on whichever backend is in use.
 
-    Costs are re-labelled, not converted. Files mode renames nothing but adds
+    Costs are re-labeled, not converted. Files mode renames nothing but adds
     the ``_<new>`` cost columns (copies of the old ones) when ``add_columns``
     is set, then rewrites the config; database mode writes a params version.
     Returns ``old``, ``new``, ``added`` (columns) and ``missing`` (columns that

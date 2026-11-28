@@ -9,7 +9,7 @@ produces one :class:`Entry` per item with a one-line heading, an optional
 body and, for reviews, the line comments the reviews API supplies. Types
 this module does not know are kept as their raw name so nothing is lost
 silently; a literal ``null`` in the array (Forgejo emits one for an entry
-it cannot serialise) is counted and skipped.
+it cannot serialize) is counted and skipped.
 """
 
 from __future__ import annotations
@@ -40,9 +40,9 @@ _PLAIN_VERBS = {
     "delete_branch": "deleted the branch",
     "start_tracking": "started time tracking",
     "stop_tracking": "stopped time tracking",
-    "cancel_tracking": "cancelled time tracking",
+    "cancel_tracking": "canceled time tracking",
     "pull_scheduled_merge": "scheduled the merge",
-    "pull_cancel_scheduled_merge": "cancelled the scheduled merge",
+    "pull_cancel_scheduled_merge": "canceled the scheduled merge",
     "dismiss_review": "dismissed a review",
     "change_target_branch": "changed the target branch",
 }

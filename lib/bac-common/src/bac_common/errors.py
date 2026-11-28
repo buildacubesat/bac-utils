@@ -45,7 +45,7 @@ class ExternalToolError(BacError):
 
 
 class UserAbort(BacError):
-    """The user explicitly cancelled. A clean exit, so the exit code is 0."""
+    """The user explicitly canceled. A clean exit, so the exit code is 0."""
 
     exit_code = 0
 

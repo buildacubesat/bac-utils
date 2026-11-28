@@ -51,7 +51,7 @@ def test_symbol_is_a_true_isometric_cube_on_the_guide_grid():
     half = assets.EDGE * math.sqrt(3) / 2
     for x, y in [(200, 25), (200 + half, 125), (200 + half, 525), (200, 625), (200 - half, 525), (200 - half, 125)]:
         assert f"Q{x:.2f}".rstrip("0").rstrip(".") + f" {y}" in svg, (x, y)
-    # the dot sits at the centre of the top face with the isometric 1:√3 axis ratio
+    # the dot sits at the center of the top face with the isometric 1:√3 axis ratio
     assert 'cx="200" cy="125" rx="30" ry="17.32"' in svg
 
 

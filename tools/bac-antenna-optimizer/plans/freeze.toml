@@ -8,9 +8,9 @@
 # Read the result like this:
 #   probe_res_hz  – where each probe's own S11 minimum sits. This, not resonance_hz (the hybrid-input
 #                   minimum, which is dominated by coupling), sets the load fraction over the band.
-#                   Target: band centre, 2.245 GHz. At 13.97/12.5 on the v1 stack it was 2.273/2.263 GHz,
+#                   Target: band center, 2.245 GHz. At 13.97/12.5 on the v1 stack it was 2.273/2.263 GHz,
 #                   so the Tx low edge carried 22–25 % into the load; the -20 MHz from square boards and
-#                   flight stack should land it on centre. If it is more than ~10 MHz off, interpolate
+#                   flight stack should land it on center. If it is more than ~10 MHz off, interpolate
 #                   the arm length from the arms_-0.5 / arms_+0.5 cases (~24 MHz/mm) and run once more.
 #   tx_gain_60    – worst-plane RHCP realized gain at 60 deg off boresight (a 20 deg elevation pass from
 #                   500 km); the number the low-elevation link budget uses.
@@ -41,7 +41,7 @@ set = ["geometry.stack.top_board_mm=0.6", "geometry.stack.top_board_epsilon_r=4.
 name = "metal_posts"
 set = ['geometry.outline.post_material="metal"']
 
-# --- 4. arm-length bracket, only needed if `frozen` lands off centre (see header) ------------------
+# --- 4. arm-length bracket, only needed if `frozen` lands off center (see header) ------------------
 [[case]]
 name = "arms_-0.5"
 params = { arm_x_mm = 60.2, arm_y_mm = 60.2 }

@@ -2,10 +2,10 @@
 """Metadata in exported CAD files.
 
 Exporters put placeholders into the ``FILE_NAME`` entity of a STEP file
-(KiCad writes ``Pcbnew`` and ``Kicad`` as author and organisation, and the
+(KiCad writes ``Pcbnew`` and ``Kicad`` as author and organization, and the
 board's stem as the name). A release artifact should say who made it and
-what it is, so :func:`set_step_header` sets name, author, organisation and
-authorisation in the ISO 10303-21 header and leaves the data section
+what it is, so :func:`set_step_header` sets name, author, organization and
+authorization in the ISO 10303-21 header and leaves the data section
 untouched. The header is the first few hundred bytes of the file; the rest
 is copied through unchanged. Non-ASCII characters are written in the
 standard's ``\\X2\\…\\X0\\`` form, so every STEP reader can take the header.
@@ -34,7 +34,7 @@ class StepHeaderError(BacError):
 
 @dataclass(slots=True)
 class StepHeader:
-    """The ``FILE_NAME`` entity: name, time stamp, authors, organisations, preprocessor, system, authorisation."""
+    """The ``FILE_NAME`` entity: name, time stamp, authors, organizations, preprocessor, system, authorization."""
 
     name: str
     time_stamp: str

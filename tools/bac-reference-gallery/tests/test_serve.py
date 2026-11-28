@@ -32,7 +32,7 @@ def running(folder, port=0):
 def get(server, path):
     conn = http.client.HTTPConnection(serve.HOST, server.server_address[1], timeout=5)
     try:
-        conn.request("GET", path)  # sent as written: no client-side normalisation of ".."
+        conn.request("GET", path)  # sent as written: no client-side normalization of ".."
         response = conn.getresponse()
         return response.status, response.getheader("Content-Type", ""), response.read()
     finally:

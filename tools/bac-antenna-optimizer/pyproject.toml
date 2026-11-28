@@ -1,7 +1,7 @@
 [project]
 name = "bac-antenna-optimizer"
 version = "0.7.5"
-description = "Cavity-model and openEMS optimiser for CubeSat antennas – parametric geometry, meshing rules, sweeps and reports"
+description = "Cavity-model and openEMS optimizer for CubeSat antennas – parametric geometry, meshing rules, sweeps and reports"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

@@ -196,7 +196,7 @@ class OpenEMSBackend:
             sim = directory / f"simulation_port{k + 1}"
             dump_cfg = config.raw.get("dump", {})
             if bool(dump_cfg.get("efield", False)):
-                # frequency-domain E-field on the planes the antenna type suggests, at the primary band centre,
+                # frequency-domain E-field on the planes the antenna type suggests, at the primary band center,
                 # HDF5; a plane's fixed coordinate snaps to the nearest mesh line, the others clamp to the domain.
                 # Combined per port by report.charts with the feed weights stored in the diagnostics.
                 for fp in model.field_planes:
@@ -340,7 +340,7 @@ class OpenEMSBackend:
             }
             b0 = S[:, :, i0] @ a
             diag["hybrid_load_fraction_at_primary_centre"] = float(np.sum(np.abs(b0) ** 2) / np.sum(np.abs(a) ** 2))
-        # where each probe's own match is centred; for a dual feed this, not the hybrid-input minimum,
+        # where each probe's own match is centered; for a dual feed this, not the hybrid-input minimum,
         # sets the load fraction across the band
         # searched within the primary band +/-200 MHz: near the excitation edges the port spectra are noise
         pb0 = config.primary_band
@@ -377,7 +377,7 @@ class OpenEMSBackend:
             for k in next(iter(summaries.values()))
             if k != "theta_180_reached"
         }
-        # rear-hemisphere share from the full-sphere grid at band centre
+        # rear-hemisphere share from the full-sphere grid at band center
         idx_c = int(np.argmin(abs(freqs - pb.centre_hz)))
         wc = [a[k] / runs[k][2][k].uf_inc[idx_c] for k in range(n)]
         et_c = sum(wc[k] * np.asarray(ff[k].E_theta[centre_i]) for k in range(n))
@@ -415,7 +415,7 @@ class OpenEMSBackend:
             "per_frequency": summaries,
             "worst": worst,
         }
-        # per-frequency far-field summary for the sampled points (band edges, centres, CP span)
+        # per-frequency far-field summary for the sampled points (band edges, centers, CP span)
         with (directory / "farfield_samples.csv").open("w", newline="") as fh:
             wr = csv.writer(fh)
             wr.writerow(["frequency_hz", "gain_co_dbic", "ar_db", "hand", "efficiency", "s11_db"])

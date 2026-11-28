@@ -61,7 +61,7 @@ class Model:
         but with lower priority (dropped near a fixed line).
     refine: (half-extent, cell) of a fine uniform grid around the origin (0 = none).
     bounds: (xmin, xmax, ymin, ymax, zmin, zmax) of the structure; the backend adds the air margin.
-    phase_centre: far-field phase centre.
+    phase_centre: far-field phase center.
     edge_props: property names whose edges get metal-edge refinement.
     field_planes: planes for E-field dumps when [dump] efield is on.
     """
@@ -173,7 +173,7 @@ def ring_outline(outer: float, tab_length: float, tab_width: float, segments: in
 
 
 def with_hole(outline: tuple[Point, ...], radius: float, segments: int = 48) -> tuple[Point, ...]:
-    """Join a centred circular hole to an outline with a zero-width seam on the -x axis.
+    """Join a centered circular hole to an outline with a zero-width seam on the -x axis.
 
     `outline` must start on the -x axis (all outlines above do). CSXCAD's winding-number test
     then gives the hole winding 0.

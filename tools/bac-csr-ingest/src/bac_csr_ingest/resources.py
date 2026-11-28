@@ -12,7 +12,7 @@ from .utils import file_type_label, normalize_url, short_hash
 
 
 class ResourceIndex:
-    """``data/resources.yml`` in memory, keyed by normalised URL.
+    """``data/resources.yml`` in memory, keyed by normalized URL.
 
     The YAML file is a legacy exception to the project's no-YAML rule: it is
     an existing data file and is kept as-is.

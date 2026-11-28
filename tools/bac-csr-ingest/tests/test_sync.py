@@ -22,7 +22,7 @@ def test_sync_backfills_empty_index(site):
     reloaded = ResourceIndex(site / "data" / "resources.yml")
     r = reloaded.get("https://example.com/p42a.pdf")
     assert r.block_ids == ["battery-datasheets"] and r.file_type == "PDF" and r.added_by == "sync" and r.sha256 is None
-    assert reloaded.get("https://batteryuniversity.com").file_type == "Link"  # trailing slash normalised
+    assert reloaded.get("https://batteryuniversity.com").file_type == "Link"  # trailing slash normalized
     # Idempotent
     assert sync(repo.scan(), reloaded, apply=False).clean
 

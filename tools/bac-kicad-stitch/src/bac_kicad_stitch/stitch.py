@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Where a via may go, and which spots to take.
 
-The board is rasterised to a grid of candidate points. A point is *valid*
+The board is rasterized to a grid of candidate points. A point is *valid*
 when a via there is clean on every copper layer – clear of other nets'
 copper by the clearance, clear of every hole by the hole-to-hole distance,
 inside the outline by the edge clearance, outside rule areas that forbid

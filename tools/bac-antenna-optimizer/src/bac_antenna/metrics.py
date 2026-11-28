@@ -9,8 +9,8 @@ class BandMetrics:
     s11_worst_db: float
     gain_min_dbic: float  # realized gain in the wanted hand, worst over the band
     ar_worst_db: float  # worst over the band's cp span
-    efficiency_percent: float  # radiation efficiency at band centre
-    hand: str  # rhcp | lhcp | linear | unverified, at band centre
+    efficiency_percent: float  # radiation efficiency at band center
+    hand: str  # rhcp | lhcp | linear | unverified, at band center
 
 
 @dataclass(frozen=True)

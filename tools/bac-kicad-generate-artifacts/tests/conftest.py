@@ -30,7 +30,7 @@ def no_config(monkeypatch, tmp_path):
 
 @pytest.fixture
 def fake(monkeypatch, no_config):
-    """The CLI with kicad-cli and the rasteriser replaced by :class:`FakeRunner`; returns the runner used."""
+    """The CLI with kicad-cli and the rasterizer replaced by :class:`FakeRunner`; returns the runner used."""
     holder: dict[str, FakeRunner] = {}
 
     def make_runner(*, dry_run: bool = False, timeout: float = 600.0) -> FakeRunner:

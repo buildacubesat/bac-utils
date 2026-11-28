@@ -2,7 +2,7 @@
 """Feed networks: how the ports are driven together.
 
 The solver runs each port alone; the network is applied afterwards as a vector of incident-wave weights. The
-backend evaluates every option the network offers and keeps the one with the most co-polar gain at band centre
+backend evaluates every option the network offers and keeps the one with the most co-polar gain at band center
 (the two hands of a quadrature network, say), so a wrong guess about which port leads costs nothing.
 
 [feed_network]

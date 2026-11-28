@@ -151,7 +151,7 @@ def run(main: MainFn, argv: Sequence[str] | None = None) -> NoReturn:
 
     Calls ``main(argv, debug)`` and exits with its return value (``None`` is
     0). Expected errors print as ``ERROR message`` on stderr with their exit
-    code; unexpected ones are summarised in one line unless ``--debug`` is
+    code; unexpected ones are summarized in one line unless ``--debug`` is
     set, in which case the traceback is shown. Ctrl-C exits 1 after a short
     note, and ``SystemExit`` from argparse passes through unchanged.
     """

@@ -128,7 +128,7 @@ A regenerate of an unchanged folder is byte-identical apart from the date line i
 
 ## Outputs of a Run
 
-`result.json` (band metrics, score), `openems_diagnostics.json` (per-port S at band centre, power reflected into the feed network, probe resonance, pattern summary, power cross-check), `s11_sweep.csv` (network input), `sparams.csv` / `sparams_complex.csv` (per port), `farfield_samples.csv`, `farfield_cuts.csv`, `farfield_sphere.csv`, `geometry.vtp` / `geometry.xml`, and per port `simulation_port*/` with the field data (large; the antenna folders' `.gitignore` drops it). Sweeps add `sweep_summary.csv`, one row per case.
+`result.json` (band metrics, score), `openems_diagnostics.json` (per-port S at band center, power reflected into the feed network, probe resonance, pattern summary, power cross-check), `s11_sweep.csv` (network input), `sparams.csv` / `sparams_complex.csv` (per port), `farfield_samples.csv`, `farfield_cuts.csv`, `farfield_sphere.csv`, `geometry.vtp` / `geometry.xml`, and per port `simulation_port*/` with the field data (large; the antenna folders' `.gitignore` drops it). Sweeps add `sweep_summary.csv`, one row per case.
 
 ## Before Trusting a Number
 
@@ -147,4 +147,4 @@ The engineering log in `HANDOFF.md` dates every version from 0.1.0 (2026-09-20) 
 | 0.7.0 | 2026-09-24 | Sensitivity packs (`bac-antenna pack`) for the visualizer. |
 | 0.6.0 | 2026-09-24 | General-purpose core: antenna types as plugins, `[feed_network]`, the coarse estimator, `bac-antenna migrate`. |
 | 0.5.0 | 2026-09-23 | Report pipeline: drawings, charts, KiCad board files and the antenna folder from templates. |
-| 0.1.0 | 2026-09-20 | Optimisation scaffold with the cavity model and the openEMS backend. |
+| 0.1.0 | 2026-09-20 | Optimization scaffold with the cavity model and the openEMS backend. |

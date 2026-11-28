@@ -3,7 +3,7 @@
 
 Classic cavity model (Lo, Richards) with numerically computed eigenmodes:
 
-* the patch outline, extended by the Hammerstad edge extension, is rasterised;
+* the patch outline, extended by the Hammerstad edge extension, is rasterized;
   open edges are magnetic walls, a shorting tube is a PEC wall;
 * the TM eigenmodes follow from a finite-difference Laplacian;
 * input impedance is the modal sum  Z = j w mu h sum psi_m(p)^2 / (k_m^2 - k^2 (1 - j delta_m));
@@ -48,7 +48,7 @@ def edge_extension_mm(h_mm: float, w_mm: float, ee: float) -> float:
     return 0.412 * h_mm * (ee + 0.3) * (w_mm / h_mm + 0.264) / ((ee - 0.258) * (w_mm / h_mm + 0.8))
 
 
-# ------------------------------------------------------------------ rasterise + eigen
+# ------------------------------------------------------------------ rasterize + eigen
 
 
 def _inside(poly: np.ndarray, X: np.ndarray, Y: np.ndarray) -> np.ndarray:
@@ -112,7 +112,7 @@ class Modes:
         return self.grid.d_mm * 1e-3
 
     def psi_at(self, x_mm: float, y_mm: float) -> np.ndarray:
-        """Normalised eigenfunctions (1/m) at a point: nearest cavity cell."""
+        """Normalized eigenfunctions (1/m) at a point: nearest cavity cell."""
         g = self.grid
         i = int(np.clip(np.searchsorted(g.xs, x_mm) - 1, 0, len(g.xs) - 1))
         j = int(np.clip(np.searchsorted(g.ys, y_mm) - 1, 0, len(g.ys) - 1))

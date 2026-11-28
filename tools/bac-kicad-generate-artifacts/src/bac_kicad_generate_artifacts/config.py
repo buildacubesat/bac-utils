@@ -3,7 +3,7 @@
 
 Everything has a default, so the tool runs without a config file. The file
 is where a project records what is specific to it: the output root, the
-asset prefix and hardware repository name, author and organisation for the
+asset prefix and hardware repository name, author and organization for the
 STEP header, the BOM scheme and field list, the part catalogs, the iBOM plugin path and
 the QR marker.
 """
@@ -185,7 +185,7 @@ prefix = "bac"
 hardware_root = "bac-hardware"
 
 [metadata]
-# Written into the STEP file header (FILE_NAME author and organisation) when the exporter left them empty.
+# Written into the STEP file header (FILE_NAME author and organization) when the exporter left them empty.
 author = ""
 organization = ""
 

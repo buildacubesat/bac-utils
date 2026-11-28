@@ -6,7 +6,7 @@ basis (theta_hat, phi_hat, r_hat) is right-handed with r_hat the propagation dir
 (x, y, z) is at broadside, so the broadside polarization helpers in rf.py apply per direction with
 (E_theta, E_phi) in place of (E_x, E_y). At theta = 0, phi = 0 they coincide.
 
-Realized gain is normalised to the incident power, so hybrid-load and mismatch loss stay inside the
+Realized gain is normalized to the incident power, so hybrid-load and mismatch loss stay inside the
 number, as in the band metrics.
 """
 
