@@ -1,4 +1,4 @@
-# bac-design-tokens v0.1.0
+# bac-design-tokens v0.1.1
 
 Build a CubeSat – the canonical design tokens of the BAC Identity Guide 1.0 and the BAC Interface Design Guide 1.0, and the generator that writes every copy the repository keeps. Colors, type, spacing, radii and motion are defined once, in `src/bac_design_tokens/tokens.json`; the stylesheets, the terminal colors and the notebook style cells are written from it, so no surface carries values of its own.
 
@@ -43,4 +43,5 @@ The code is MIT. `tokens.json` and the stylesheets written from it are MIT or CC
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.1.1 | 2026-11-28 | American spelling in the comments the generator writes into `tokens.css` and in one token description; the copies are regenerated. |
 | 0.1.0 | 2026-10-27 | First release with the 1.0 guides: `tokens.json` as the single source of the BAC tokens (the BAC Ground console language with Nunito / Nunito Sans / IBM Plex Mono, light #F9F9F9 and dark #1F1E1D, the console status fills and inks, the Orbital Teal / Ion Violet / Plasma Rose triad, Mission paper #F4F1EA, pill and 6/10 px corners, no shadows, the hero card and the neutral dark-mode accent), and the generator for the gallery and bac-suite stylesheets, the Rich colors and the notebook style cells, with `--check` for CI. |

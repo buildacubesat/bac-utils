@@ -1,6 +1,6 @@
 [project]
 name = "bac-media-convert"
-version = "0.1.1"
+version = "0.1.2"
 description = "Batch media conversions for Build a CubeSat: square WebP product images, constant-frame-rate MP4 from variable-rate video."
 readme = "README.md"
 license = { text = "MIT" }

@@ -1,4 +1,4 @@
-# bac-pricing v1.4.3
+# bac-pricing v1.5.0
 
 Build a CubeSat – assembly pricing. A multi-level bill of materials is rolled up from its quoted parts through landed cost, consumables and labor to a fully loaded batch cost, and the price that recovers it at the target margin is derived through the batch waterfall (zero-revenue units, discount tiers, regional markets). A pure Python engine does the computation; a marimo notebook is the UI over it; the pricing engine of the business operations suite keeps the data in PostgreSQL (or in files, before a database exists). Regression anchor: the Dev Kit v1 at batch 25 prices at CHF 1'138 with a 20 % margin.
 
@@ -74,6 +74,7 @@ Copy `examples/` to your data directory and edit: your items, BOM edges, quotes 
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.5.0 | 2026-11-28 | Labels in Title Case and American spelling, the engine's names included: `labor_minutes_per_unit()`, `CostRollup.labor`, `CostRollup.labor_min_per_unit`, `PriceResult.realized_margin`. No figure moves; the CSV columns and the database schema are unchanged. |
 | 1.4.3 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray (#6D6D6D light, #A9A8A6 dark); the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), the sequential ramp runs light blue to info blue, and tints mix toward the new dark surface. No change to the prices. |
 | 1.4.2 | 2026-10-24 | Chart text and axes defer to marimo's vega theme (right on a dark surface under the "system" setting too), one series palette on both surfaces, the dead `.vega-embed text` rule gone. No change to the prices. |
 | 1.4.1 | 2026-10-09 | The notebook's muted gray – secondary text, chart subtitles, rules, axis lines and ticks – takes the AA values of the shared tokens (#6C6B67 light, #A3A29C dark) instead of #888884; no change to the prices. |

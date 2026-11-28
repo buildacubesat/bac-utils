@@ -1,4 +1,4 @@
-# bac-vse-tools v1.0.0
+# bac-vse-tools v1.0.1
 
 Build a CubeSat – one Blender extension for the Video Sequencer with the three helpers the BAC video work keeps needing: a bulk importer that lays a folder of clips end to end, a proxy builder that takes one strip at a time, and a meta separator that keeps the trim. They appear as three panels in the VSE sidebar's VSE Tools tab (press N in the sequencer), and the meta separator also in the Strip menu.
 
@@ -10,7 +10,7 @@ Blender 4.2 LTS or newer. Build the zip from `src/bac_vse_tools/` (the manifest 
 
 ```sh
 cd blender/bac-vse-tools/src/bac_vse_tools
-zip -r ../../bac_vse_tools-1.0.0.zip . -x '__pycache__/*'
+zip -r ../../bac_vse_tools-1.0.1.zip . -x '__pycache__/*'
 # or, with Blender on the PATH, the validating way:
 blender --command extension build --source-dir . --output-dir ../..
 ```
@@ -56,4 +56,5 @@ The repository's CI runs the Blender tests in a job of their own (`.github/workf
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.0.1 | 2026-11-28 | American spelling: the summary of a stopped run reads "Canceled". Blender's own `CANCELLED` result is unchanged. |
 | 1.0.0 | 2026-10-07 | The three 1.x add-ons (`vse_bulk_import_addon.py` 1.3.0, `vse_build_proxies_addon.py` 1.2.0, `unmeta_trim_addon.py` 1.0.0) as one Blender extension with a manifest, three panels under VSE Tools, settings in a property group on the scene, and the changes in §5. 34 tests, 26 of them inside a headless Blender 4.5. |

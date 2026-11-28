@@ -121,7 +121,7 @@ def _(
     math,
     np,
 ):
-    TOOL_VERSION = "0.2.8"
+    TOOL_VERSION = "0.2.9"
     TOOL_SLUG = "molab-orbital-lifetime"
 
     MU = 3.986004418e14  # m^3/s^2
@@ -1712,7 +1712,7 @@ def _(
     _chart = style_chart(
         (_base + rule_x(mission_days / 365.25)).properties(
             title=chart_title(
-                "Altitude over Time",
+                "Altitude Over Time",
                 "Dashed line: the constant case; thin gray: the analog cycles; dashed rule: end of mission",
             ),
             width="container",
@@ -2325,6 +2325,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.2.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.2.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. No number changes. |
     | 0.2.7 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. |
     | 0.2.6 | 2026-10-12 | Two bac.page links per tool in the intro: `bac.page/molab-orbital-lifetime-app` opens the notebook in app mode, ready to use, and `bac.page/molab-orbital-lifetime` opens it as a notebook on molab, code and all; both run this file from the repository's `main`, so there is no copy to keep in step. Sibling links point at the app links; the closing section carries both for each sibling. The optical payload's short link is `molab-optical-pld` now. No change to the numbers. |

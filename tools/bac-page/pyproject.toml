@@ -1,6 +1,6 @@
 [project]
 name = "bac-page"
-version = "0.6.0"
+version = "0.6.1"
 description = "Create and manage bac.page short URLs: a redirect folder per slug in the Pages repository, committed and pushed."
 readme = "README.md"
 license = { text = "MIT" }

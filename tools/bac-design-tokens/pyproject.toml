@@ -1,6 +1,6 @@
 [project]
 name = "bac-design-tokens"
-version = "0.1.0"
+version = "0.1.1"
 description = "The canonical BAC design tokens and the generator that writes tokens.css, the Rich colors and the notebook style cells from them."
 readme = "README.md"
 license = { text = "MIT" }

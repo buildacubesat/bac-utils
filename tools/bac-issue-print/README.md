@@ -1,4 +1,4 @@
-# bac-issue-print v0.2.0
+# bac-issue-print v0.2.1
 
 Build a CubeSat – prints a Codeberg issue or pull request with its whole timeline – comments, reviews with their line comments, pushes, references from other issues, title changes, review requests – as one Markdown document on stdout. Made for handing an issue to a reviewer, a text editor or an LLM session in one go: `bac-issue-print hardware 42 > issue-42.md`. It works against any Forgejo or Gitea instance, Codeberg being the default.
 
@@ -91,6 +91,7 @@ Point `host` at your own Forgejo or Gitea instance, `owner` at your organization
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.2.1 | 2026-11-28 | American spelling in the timeline wording ("canceled time tracking") and the messages. |
 | 0.2.0 | 2026-10-13 | The timeline instead of the plain comments: reviews with state and line comments (from the pull-request API), pushes, references with the referencing comment quoted, title changes, review requests, labels, assignees, milestones, close and reopen; a pull request's branches and merge state in the header; paged lists walked through the `Link` header; Forgejo's `null` entries skipped and counted. `--comments-only` keeps the 0.1 output. Found on bac-software #154, a pull request whose page showed two reviews and a dozen events where the tool printed one comment. Recorded responses of that pull request are the fixture. 23 tests. |
 | 0.1.1 | 2026-10-13 | The tool hung on every issue: 0.1.0 walked comment pages until an empty one, and Forgejo's per-issue comments endpoint ignores `page` and `limit` (its only query parameters are `since` and `before`), so every page came back full until the rate limit ended the run. Now one request for the comments, as the shell script made. Two requests per issue, 18 tests. |
 | 0.1.0 | 2026-09-04 | Ported from the `bac-issue` shell script to Python on `bac-common`. Comment pagination, optional token via `.env`/`--env-file`, repository map in `~/.config/bac/bac-issue-print.toml` with `--init` and `-l`, literal `owner/repo` accepted, integer validation of the issue number, HTTP errors reported with status and hint instead of a jq crash after a printed header, empty body prints nothing, one H1 per issue, en dash in comment headings, `-v` and hidden `--debug`, exit 2 for usage errors. 19 tests. |

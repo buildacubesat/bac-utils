@@ -144,7 +144,7 @@ def _():
 def _(Path, mo, os):
     # Constants: where packs are looked for, what a pack contains, and the glossary.
 
-    TOOL_VERSION = "0.3.8"
+    TOOL_VERSION = "0.3.9"
     PACK_FILES = (
         "pack.json",
         "cases.csv.gz",
@@ -1187,7 +1187,7 @@ def _(
             .resolve_scale(y="independent")
             .properties(
                 title=chart_title(
-                    "Broadside gain (solid) and axial ratio (dashed) versus frequency",
+                    "Broadside Gain (Solid) and Axial Ratio (Dashed) Versus Frequency",
                     "The yellow strip is the band",
                 ),
                 width="container",
@@ -1315,7 +1315,7 @@ def _(
             ]
             _chart = alt.layer(*_cross_layers, _co_lines, _co_marks).properties(
                 title=chart_title(
-                    f"Pattern cuts at {_f / 1e9:.3f} GHz",
+                    f"Pattern Cuts at {_f / 1e9:.3f} GHz",
                     "Wanted hand bold with markers, opposite hand thin and dashed",
                 ),
                 width="container",
@@ -1873,6 +1873,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.3.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. The pattern-frequency selector offers `center`. |
     | 0.3.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fourth cut-plane color takes the palette's green, as before (index 4 is now red); the demo follows. No number changes. |
     | 0.3.7 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. The band strip behind the S-parameter curves is the yellow at 18 % opacity on either surface (it was a solid pale or dark tint by `IS_DARK`); the two plotly figures (3D pattern, fields) keep `TEXT` and follow the explicit setting only. Demo re-snapshotted from 0.3.7. |
     | 0.3.6 | 2026-10-12 | Two bac.page links per tool in the intro: `bac.page/molab-antenna-viz-app` opens the notebook in app mode, ready to use, and `bac.page/molab-antenna-viz` opens it as a notebook on molab, code and all; both run this file from the repository's `main`, so there is no copy to keep in step. Sibling links point at the app links; the closing section carries both for each sibling. The demo's own short link is `molab-antenna-viz` (was `molab-antenna-viz-demo`), the optical payload's `molab-optical-pld`. Demo re-snapshotted from 0.3.6. No change to the numbers. |

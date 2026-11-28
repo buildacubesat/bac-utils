@@ -1,4 +1,4 @@
-# bac-kicad-common v0.1.0
+# bac-kicad-common v0.1.1
 
 Build a CubeSat – the KiCad library logic shared by `bac-kicad-symfields`, `bac-kicad-schfields` and `bac-kicad-libcheck`: TOML field rules and how they match items, property inspection with the spans an edit needs, the field engine that decides what a rule does to an item, rendering of new property blocks per file format, and the write-back with backup and confirmation. The s-expression reader itself lives in `bac_common.sexp`.
 
@@ -23,4 +23,5 @@ Rules are TOML, one directory for all tools. Each file declares `target = "symbo
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.1.1 | 2026-11-28 | American spelling; the write-back refusal reads "would desynchronize the document". |
 | 0.1.0 | 2026-09-07 | Lifted from bac-kicad-tools `bac_kicad_core` (`rules.py`, `splice.py`) and the container logic of its `items.py`; the field engine factored out of `bac-symfields` and `bac-schfields` into `plan_fields()`; KiCad 10 symbol properties rendered with `(show_name no)` and `(do_not_autoplace no)` so KiCad's next save adds no diff; write-back with backup and confirmation; `RuleError` is a `ConfigError` that exits 2, like a usage error. Line endings are preserved on write-back. 23 tests on the four BAC library fixtures. |

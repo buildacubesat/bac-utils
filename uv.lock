@@ -182,7 +182,7 @@ wheels = [
 
 [[package]]
 name = "bac-antenna-optimizer"
-version = "0.7.5"
+version = "0.8.0"
 source = { editable = "tools/bac-antenna-optimizer" }
 dependencies = [
     { name = "bac-common" },
@@ -218,7 +218,7 @@ provides-extras = ["simulation", "report"]
 
 [[package]]
 name = "bac-antenna-visualizer"
-version = "0.3.8"
+version = "0.3.9"
 source = { virtual = "notebooks/bac-antenna-visualizer" }
 dependencies = [
     { name = "altair" },
@@ -247,7 +247,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-brand-assets"
-version = "0.3.0"
+version = "0.5.1"
 source = { editable = "tools/bac-brand-assets" }
 dependencies = [
     { name = "bac-common" },
@@ -278,7 +278,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-cad-preview"
-version = "0.5.1"
+version = "0.5.2"
 source = { editable = "tools/bac-cad-preview" }
 dependencies = [
     { name = "bac-common" },
@@ -342,7 +342,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-common"
-version = "0.5.0"
+version = "0.5.1"
 source = { editable = "lib/bac-common" }
 dependencies = [
     { name = "python-dotenv" },
@@ -378,7 +378,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-convention-check"
-version = "0.2.3"
+version = "0.3.0"
 source = { editable = "tools/bac-convention-check" }
 dependencies = [
     { name = "bac-common" },
@@ -486,7 +486,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-design-tokens"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "tools/bac-design-tokens" }
 dependencies = [
     { name = "bac-common" },
@@ -509,7 +509,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-issue-print"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "tools/bac-issue-print" }
 dependencies = [
     { name = "bac-common" },
@@ -534,7 +534,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-common"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "lib/bac-kicad-common" }
 dependencies = [
     { name = "bac-common" },
@@ -553,7 +553,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-generate-artifacts"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "tools/bac-kicad-generate-artifacts" }
 dependencies = [
     { name = "bac-common" },
@@ -742,7 +742,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-link-budget"
-version = "0.7.7"
+version = "0.7.8"
 source = { virtual = "notebooks/bac-link-budget" }
 dependencies = [
     { name = "altair" },
@@ -787,7 +787,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-media-convert"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "tools/bac-media-convert" }
 dependencies = [
     { name = "bac-common" },
@@ -814,7 +814,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-optical-payload"
-version = "0.7.7"
+version = "0.7.8"
 source = { virtual = "notebooks/bac-optical-payload" }
 dependencies = [
     { name = "altair" },
@@ -836,7 +836,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-orbital-lifetime"
-version = "0.2.8"
+version = "0.2.9"
 source = { virtual = "notebooks/bac-orbital-lifetime" }
 dependencies = [
     { name = "altair" },
@@ -863,7 +863,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-page"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "tools/bac-page" }
 dependencies = [
     { name = "bac-common" },
@@ -892,7 +892,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-power-budget"
-version = "0.5.7"
+version = "0.5.8"
 source = { virtual = "notebooks/bac-power-budget" }
 dependencies = [
     { name = "altair" },
@@ -914,7 +914,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-pricing"
-version = "1.4.3"
+version = "1.5.0"
 source = { editable = "ops/bac-pricing" }
 dependencies = [
     { name = "altair" },
@@ -949,7 +949,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-reference-gallery"
-version = "0.5.2"
+version = "0.6.0"
 source = { editable = "tools/bac-reference-gallery" }
 dependencies = [
     { name = "bac-common" },

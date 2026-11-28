@@ -125,7 +125,7 @@ def _():
 def _(np):
     # Constants, reference data and the formulas everything uses.
 
-    TOOL_VERSION = "0.7.7"
+    TOOL_VERSION = "0.7.8"
 
     R_EARTH_KM = 6371.0
     MU_KM3_S2 = 398600.4418
@@ -2471,7 +2471,7 @@ def _(
                 width="container",
                 height=280,
                 title=chart_title(
-                    "Resolution against off-nadir angle",
+                    "Resolution Against Off-nadir Angle",
                     "The dashed line is the targeting slew in use; hover for the ground distance",
                 ),
             )
@@ -2824,7 +2824,7 @@ def _(
                 width="container",
                 height=340,
                 title=chart_title(
-                    "Side view in the plane of the sweep (or the tilt)",
+                    "Side View in the Plane of the Sweep (or the Tilt)",
                     "The envelope is its projection onto that plane"
                     + ("; green marks the depth-of-field limits" if _show_focus else ""),
                 ),
@@ -2856,7 +2856,7 @@ def _(
                 width="container",
                 height=260,
                 title=chart_title(
-                    "Fill against boom length at the same aim",
+                    "Fill Against Boom Length at the Same Aim",
                     "Copper marks where all eight corners are in the frame",
                 ),
             )
@@ -3809,6 +3809,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.7.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.7.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fifth series of the focus chart takes the palette's green, as before (index 4 is now red). No number changes. |
     | 0.7.6 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. The face labels of the frame view are in the muted gray. |
     | 0.7.5 | 2026-10-12 | Two bac.page links per tool in the intro: `bac.page/molab-optical-pld-app` opens the notebook in app mode, ready to use, and `bac.page/molab-optical-pld` opens it as a notebook on molab, code and all; both run this file from the repository's `main`, so there is no copy to keep in step. Sibling links point at the app links; the closing section carries both for each sibling. This tool's short link is `molab-optical-pld` (was `molab-optical-payload`); the export footer follows. No change to the numbers. |
