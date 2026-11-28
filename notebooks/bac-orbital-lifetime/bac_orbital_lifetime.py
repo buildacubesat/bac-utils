@@ -483,7 +483,7 @@ def _(textwrap):
 
 @app.cell
 def _(mo):
-    ui_profile = mo.ui.file(kind="button", filetypes=[".toml"], label="Load profile (.toml)")
+    ui_profile = mo.ui.file(kind="button", filetypes=[".toml"], label="Load Profile (.toml)")
     return (ui_profile,)
 
 
@@ -643,34 +643,34 @@ def _(
     ui_inclination = S(
         start=0, stop=180, step=0.1, value=P("orbit.inclination_deg", 97.4), label="Inclination (°)", include_input=True
     )
-    ui_ltdn = S(start=0, stop=24, step=0.25, value=P("orbit.ltdn_hours", 10.5), label="LTDN (h, SSO only)")
-    ui_epoch = mo.ui.date(value=P_date("orbit.epoch", dt.date(2027, 6, 1)), label="Launch / epoch")
+    ui_ltdn = S(start=0, stop=24, step=0.25, value=P("orbit.ltdn_hours", 10.5), label="LTDN (h, SSO Only)")
+    ui_epoch = mo.ui.date(value=P_date("orbit.epoch", dt.date(2027, 6, 1)), label="Launch / Epoch")
 
     # Mission
     ui_mission_years = S(
-        start=0.25, stop=10, step=0.25, value=P("mission.duration_years", 2.0), label="Mission duration (yr)"
+        start=0.25, stop=10, step=0.25, value=P("mission.duration_years", 2.0), label="Mission Duration (yr)"
     )
-    ui_att_mission = mo.ui.dropdown(options=list(ATTITUDES), value=_att_m, label="Attitude during the mission")
-    ui_att_after = mo.ui.dropdown(options=list(ATTITUDES), value=_att_a, label="Attitude after end of mission")
+    ui_att_mission = mo.ui.dropdown(options=list(ATTITUDES), value=_att_m, label="Attitude During the Mission")
+    ui_att_after = mo.ui.dropdown(options=list(ATTITUDES), value=_att_a, label="Attitude After End of Mission")
 
     # Spacecraft
-    ui_form = mo.ui.dropdown(options=list(FORM_FACTORS), value=_ff, label="Form factor")
-    ui_size_x = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_x_cm", _x), label="X (cm, Custom only)")
-    ui_size_y = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_y_cm", _y), label="Y (cm, Custom only)")
-    ui_size_z = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_z_cm", _z), label="Z (cm, Custom only)")
+    ui_form = mo.ui.dropdown(options=list(FORM_FACTORS), value=_ff, label="Form Factor")
+    ui_size_x = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_x_cm", _x), label="X (cm, Custom Only)")
+    ui_size_y = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_y_cm", _y), label="Y (cm, Custom Only)")
+    ui_size_z = N(start=1, stop=100, step=0.01, value=P("spacecraft.size_z_cm", _z), label="Z (cm, Custom Only)")
     ui_mass = N(start=0.1, stop=100, step=0.01, value=P("spacecraft.mass_kg", _m), label="Mass (kg)")
-    ui_cd = S(start=1.5, stop=3.0, step=0.05, value=P("spacecraft.drag_coefficient", 2.2), label="Drag coefficient Cd")
+    ui_cd = S(start=1.5, stop=3.0, step=0.05, value=P("spacecraft.drag_coefficient", 2.2), label="Drag Coefficient Cd")
 
     # Solar
-    ui_next_cycle = mo.ui.text(value=str(P("solar.next_cycle_start", "2030-07")), label="Next cycle minimum (YYYY-MM)")
+    ui_next_cycle = mo.ui.text(value=str(P("solar.next_cycle_start", "2030-07")), label="Next Cycle Minimum (YYYY-MM)")
     ui_const_f107 = S(
-        start=65, stop=300, step=5, value=P("solar.constant_f107", 150), label="Constant scenario F10.7 (sfu)"
+        start=65, stop=300, step=5, value=P("solar.constant_f107", 150), label="Constant Scenario F10.7 (sfu)"
     )
-    ui_const_ap = S(start=0, stop=100, step=1, value=P("solar.constant_ap", 15), label="Constant scenario Ap")
+    ui_const_ap = S(start=0, stop=100, step=1, value=P("solar.constant_ap", 15), label="Constant Scenario Ap")
     ui_ap_override = S(
-        start=0, stop=100, step=1, value=P("solar.ap_override", 0), label="Ap override (0 = record and climatology)"
+        start=0, stop=100, step=1, value=P("solar.ap_override", 0), label="Ap Override (0 = Record and Climatology)"
     )
-    ui_fetch_live = mo.ui.switch(value=P("solar.fetch_live", False), label="Fetch the NOAA prediction live")
+    ui_fetch_live = mo.ui.switch(value=P("solar.fetch_live", False), label="Fetch the NOAA Prediction Live")
 
     # Deployables
     _rows = []
@@ -704,7 +704,7 @@ def _(
         ]
     ui_deployables = mo.ui.data_editor(pd.DataFrame(_rows), label="Deployables")
 
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
     return (
         ui_altitude,
         ui_ap_override,
@@ -778,14 +778,14 @@ def _(
             ui_form,
             ui_mass,
             ui_cd,
-            mo.accordion({"Custom body size": mo.vstack([ui_size_x, ui_size_y, ui_size_z])}),
+            mo.accordion({"Custom Body Size": mo.vstack([ui_size_x, ui_size_y, ui_size_z])}),
             mo.md("### Solar Activity"),
             mo.md(
                 "The NOAA prediction and the analog cycles drive the scenarios; these settings shape the constant case and the continuation past the forecast."
             ),
             mo.accordion(
                 {
-                    "Solar settings": mo.vstack(
+                    "Solar Settings": mo.vstack(
                         [ui_next_cycle, ui_const_f107, ui_const_ap, ui_ap_override, ui_fetch_live]
                     )
                 }
@@ -1480,34 +1480,34 @@ def _(
 ):
     _cards = [
         mo.stat(
-            label="Lifetime, NOAA nominal",
+            label="Lifetime, NOAA Nominal",
             value=fmt_years(lifetime_nominal),
             caption="from the epoch to 120 km",
             bordered=True,
         ),
         mo.stat(
-            label="Shortest scenario", value=fmt_years(lifetime_shortest), caption=shortest[1]["name"], bordered=True
+            label="Shortest Scenario", value=fmt_years(lifetime_shortest), caption=shortest[1]["name"], bordered=True
         ),
         mo.stat(
-            label="Longest scenario",
+            label="Longest Scenario",
             value=fmt_years(lifetime_longest),
             caption=longest[1]["name"] if longest[1] else "–",
             bordered=True,
         ),
         mo.stat(
-            label="Altitude at end of mission",
+            label="Altitude at End of Mission",
             value=("–" if h_mission_end_nominal is None else f"{fmt_num(h_mission_end_nominal, 0)} km"),
             caption="NOAA nominal",
             bordered=True,
         ),
         mo.stat(
-            label="Ballistic coefficient",
+            label="Ballistic Coefficient",
             value=f"{fmt_num(bc_mission, 1)} kg/m²",
             caption="m / (Cd · A), mission attitude",
             bordered=True,
         ),
         mo.stat(
-            label="Drag area",
+            label="Drag Area",
             value=f"{fmt_num(area_mission_m2 * 1e4, 0)} → {fmt_num(area_after_m2 * 1e4, 0)} cm²",
             caption=f"{att_mission} → {att_after}",
             bordered=True,
@@ -1696,7 +1696,7 @@ def _(
     _base = (
         alt.Chart(_df)
         .encode(
-            x=alt.X("Years:Q", title=f"Years after {epoch.isoformat()}"),
+            x=alt.X("Years:Q", title=f"Years After {epoch.isoformat()}"),
             y=alt.Y("Altitude (km):Q", title="Altitude (km)", scale=alt.Scale(zero=False)),
             color=alt.Color(
                 "Scenario:N",
@@ -1748,7 +1748,7 @@ def _(
     _base = (
         alt.Chart(_df)
         .encode(
-            x=alt.X("Years:Q", title=f"Years after {epoch.isoformat()}"),
+            x=alt.X("Years:Q", title=f"Years After {epoch.isoformat()}"),
             # the column is not called "F10.7 (sfu)": Vega-Lite reads a dot in a field name as nested access
             y=alt.Y("Flux (sfu):Q", title="F10.7 (sfu)", scale=alt.Scale(zero=False)),
             color=alt.Color(
@@ -1810,8 +1810,8 @@ def _(
         alt.Chart(_a)
         .mark_line(point=True, color=PALETTE[0])
         .encode(
-            x=alt.X("Altitude (km):Q", title="Initial altitude (km)"),
-            y=alt.Y("Lifetime (yr):Q", title="Lifetime (yr), log", scale=alt.Scale(type="log")),
+            x=alt.X("Altitude (km):Q", title="Initial Altitude (km)"),
+            y=alt.Y("Lifetime (yr):Q", title="Lifetime (yr), Log", scale=alt.Scale(type="log")),
             tooltip=[alt.Tooltip("Altitude (km):Q"), alt.Tooltip("Lifetime (yr):Q", format=".2f"), "open:N"],
         )
     )
@@ -1835,7 +1835,7 @@ def _(
         alt.Chart(_b)
         .mark_line(point=True, color=PALETTE[0])
         .encode(
-            x=alt.X("Ballistic coefficient (kg/m²):Q", title="Ballistic coefficient m / (Cd · A) (kg/m²)"),
+            x=alt.X("Ballistic coefficient (kg/m²):Q", title="Ballistic Coefficient m / (Cd · A) (kg/m²)"),
             y=alt.Y("Lifetime (yr):Q", title="Lifetime (yr)"),
             tooltip=[
                 alt.Tooltip("Ballistic coefficient (kg/m²):Q", format=".1f"),
@@ -1865,7 +1865,7 @@ def _(
         alt.Chart(_d)
         .mark_line(point=True)
         .encode(
-            x=alt.X("Launch:T", title="Launch date"),
+            x=alt.X("Launch:T", title="Launch Date"),
             y=alt.Y("Lifetime (yr):Q", title="Lifetime (yr)"),
             color=alt.Color(
                 "Scenario:N",
@@ -1938,7 +1938,7 @@ def _(
         .mark_line()
         .encode(
             x=alt.X("Altitude (km):Q", title="Altitude (km)"),
-            y=alt.Y("Density (kg/m³):Q", title="Mass density (kg/m³), log", scale=alt.Scale(type="log")),
+            y=alt.Y("Density (kg/m³):Q", title="Mass Density (kg/m³), Log", scale=alt.Scale(type="log")),
             color=alt.Color(
                 "Case:N", scale=alt.Scale(range=PALETTE[:3]), legend=alt.Legend(title=None, orient="bottom")
             ),
@@ -1963,8 +1963,8 @@ def _(
         alt.Chart(_ld)
         .mark_line(color=PALETTE[0])
         .encode(
-            x=alt.X("Years:Q", title="Years after the epoch"),
-            y=alt.Y("LTDN shift (min):Q", title="Local time of the node, shift from start (min)"),
+            x=alt.X("Years:Q", title="Years After the Epoch"),
+            y=alt.Y("LTDN shift (min):Q", title="Local Time of the Node, Shift From Start (min)"),
             tooltip=[alt.Tooltip("Years:Q", format=".2f"), alt.Tooltip("LTDN shift (min):Q", format=".0f")],
         )
     )
@@ -2024,7 +2024,7 @@ def _(dt, epoch, fmt_num, mission_years, mo, pd, runs):
         [
             mo.md("## Scenarios"),
             mo.ui.table(scenario_table, selection=None, pagination=False),
-            mo.accordion({f"NOAA nominal timeline ({fmt_num(len(_tl), 0)} steps)": mo.ui.table(_tl, selection=None)}),
+            mo.accordion({f"NOAA Nominal Timeline ({fmt_num(len(_tl), 0)} Steps)": mo.ui.table(_tl, selection=None)}),
         ]
     )
     return (scenario_table,)
@@ -2246,17 +2246,17 @@ def _(
             mo.download(
                 data=report_md.encode("utf-8"),
                 filename=f"bac-orbital-lifetime-report-{_date}.md",
-                label="Download report (.md)",
+                label="Download Report (.md)",
             ),
             mo.download(
                 data=profile_toml.encode("utf-8"),
                 filename=f"bac-orbital-lifetime-profile-{_date}.toml",
-                label="Download profile (.toml)",
+                label="Download Profile (.toml)",
             ),
             mo.download(
                 data=scenarios_csv.encode("utf-8"),
                 filename=f"bac-orbital-lifetime-scenarios-{_date}.csv",
-                label="Download scenarios (.csv)",
+                label="Download Scenarios (.csv)",
             ),
         ],
         justify="start",
@@ -2268,12 +2268,12 @@ def _(
             mo.download(
                 data=PROFILE_BAC.encode("utf-8"),
                 filename="bac-orbital-lifetime-profile-bac.toml",
-                label="Shipped profile: BAC demo mission",
+                label="Shipped Profile: BAC Demo Mission",
             ),
             mo.download(
                 data=PROFILE_GENERIC.encode("utf-8"),
                 filename="bac-orbital-lifetime-profile-generic.toml",
-                label="Shipped profile: generic 3U",
+                label="Shipped Profile: Generic 3U",
             ),
         ],
         justify="start",

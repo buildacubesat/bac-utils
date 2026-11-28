@@ -652,7 +652,7 @@ def _(mo):
     ui_profile = mo.ui.file(
         kind="button",
         filetypes=[".toml"],
-        label="Load mission profile (.toml)",
+        label="Load Mission Profile (.toml)",
     )
     return (ui_profile,)
 
@@ -858,7 +858,7 @@ def _(
         step=10,
         value=P("orbit", "altitude_km", 500),
         show_value=True,
-        label="Orbit altitude (km)",
+        label="Orbit Altitude (km)",
     )
     ui_inclination = N(
         start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
@@ -869,7 +869,7 @@ def _(
         step=1,
         value=P("orbit", "min_elevation_deg", P("ground_station", "min_elevation_deg", 10)),
         show_value=True,
-        label="Minimum usable elevation (deg)",
+        label="Minimum Usable Elevation (deg)",
     )
     ui_target_margin = S(
         start=0,
@@ -877,7 +877,7 @@ def _(
         step=0.5,
         value=P("orbit", "target_margin_db", 3),
         show_value=True,
-        label="Target link margin (dB)",
+        label="Target Link Margin (dB)",
     )
     ui_sim_days = S(
         start=1,
@@ -885,12 +885,12 @@ def _(
         step=1,
         value=P("orbit", "sim_days", 7),
         show_value=True,
-        label="Days to simulate per orbit phase",
+        label="Days to Simulate per Orbit Phase",
     )
     ui_role = mo.ui.dropdown(
         options=["low rate", "high rate"],
         value=P("mission", "link_role", "low rate"),
-        label="Role of this link for the payload",
+        label="Role of This Link for the Payload",
     )
 
     # Ground station. An optical payload or power budget profile names a
@@ -911,55 +911,55 @@ def _(
         stop=90,
         step=0.01,
         value=P("ground_station", "latitude_deg", P("target", "latitude_deg", 46.95)),
-        label="Custom latitude (deg N)",
+        label="Custom Latitude (deg N)",
     )
     ui_lon = N(
         start=-180,
         stop=180,
         step=0.01,
         value=P("ground_station", "longitude_deg", P("target", "longitude_deg", 7.45)),
-        label="Custom longitude (deg E)",
+        label="Custom Longitude (deg E)",
     )
     ui_gs_antenna = mo.ui.dropdown(
         options=list(GS_ANTENNAS),
         value=P("ground_station", "antenna", "WiMo X-Quad 70 cm"),
         label="Antenna",
     )
-    ui_rotator = mo.ui.switch(value=P("ground_station", "rotator", True), label="Antenna is on a tracking rotator")
+    ui_rotator = mo.ui.switch(value=P("ground_station", "rotator", True), label="Antenna Is on a Tracking Rotator")
     ui_track_err = S(
         start=0,
         stop=20,
         step=0.5,
         value=P("ground_station", "tracking_error_deg", 5),
         show_value=True,
-        label="Tracking error (deg)",
+        label="Tracking Error (deg)",
     )
     ui_gs_feed_loss = N(
         start=0,
         stop=6,
         step=0.1,
         value=P("ground_station", "feed_loss_db", 1.0),
-        label="Feed loss ahead of the LNA (dB)",
+        label="Feed Loss Ahead of the LNA (dB)",
     )
     ui_gs_nf = N(
-        start=0.3, stop=10, step=0.1, value=P("ground_station", "lna_nf_db", 1.0), label="LNA noise figure (dB)"
+        start=0.3, stop=10, step=0.1, value=P("ground_station", "lna_nf_db", 1.0), label="LNA Noise Figure (dB)"
     )
     ui_gs_tant = N(
         start=50,
         stop=1000,
         step=10,
         value=P("ground_station", "antenna_temp_k", 300),
-        label="Antenna noise temperature (K)",
+        label="Antenna Noise Temperature (K)",
     )
     ui_gs_tx_w = N(
-        start=1, stop=500, step=1, value=P("ground_station", "tx_power_w", 25), label="Transmitter power (W)"
+        start=1, stop=500, step=1, value=P("ground_station", "tx_power_w", 25), label="Transmitter Power (W)"
     )
     ui_gs_ar = N(
         start=0,
         stop=40,
         step=0.5,
         value=P("ground_station", "axial_ratio_db", 3.0),
-        label="Axial ratio (dB), circular antennas",
+        label="Axial Ratio (dB), Circular Antennas",
     )
 
     # Spacecraft. Duplex is a hardware statement: half means one radio and
@@ -967,37 +967,37 @@ def _(
     # separate transmit and receive chains and each direction gets the whole
     # pass. A frequency difference alone does not make a link full duplex.
     ui_sat_gain = N(
-        start=-10, stop=20, step=0.5, value=P("spacecraft", "antenna_gain_dbi", 0), label="Antenna gain (dBi)"
+        start=-10, stop=20, step=0.5, value=P("spacecraft", "antenna_gain_dbi", 0), label="Antenna Gain (dBi)"
     )
     ui_sat_loss = N(
-        start=0, stop=6, step=0.1, value=P("spacecraft", "cable_loss_db", 1.0), label="Cable and switch loss (dB)"
+        start=0, stop=6, step=0.1, value=P("spacecraft", "cable_loss_db", 1.0), label="Cable and Switch Loss (dB)"
     )
     ui_sat_point_loss = N(
         start=0,
         stop=6,
         step=0.1,
         value=P("spacecraft", "pointing_allowance_db", 0.5),
-        label="Antenna pointing allowance (dB)",
+        label="Antenna Pointing Allowance (dB)",
     )
     ui_sat_ar = N(
-        start=0, stop=40, step=0.5, value=P("spacecraft", "axial_ratio_db", 3.0), label="Antenna axial ratio (dB)"
+        start=0, stop=40, step=0.5, value=P("spacecraft", "axial_ratio_db", 3.0), label="Antenna Axial Ratio (dB)"
     )
     ui_sat_nf = N(
-        start=0.5, stop=12, step=0.1, value=P("spacecraft", "receiver_nf_db", 1.5), label="Receiver noise figure (dB)"
+        start=0.5, stop=12, step=0.1, value=P("spacecraft", "receiver_nf_db", 1.5), label="Receiver Noise Figure (dB)"
     )
     ui_sat_sens = N(
         start=-140,
         stop=-80,
         step=1,
         value=P("spacecraft", "reference_rx_level_dbm", -117),
-        label="Reference receive level (dBm)",
+        label="Reference Receive Level (dBm)",
     )
     ui_sat_sens_rate = N(
         start=100,
         stop=1000000,
         step=100,
         value=P("spacecraft", "reference_rx_rate_bps", 50000),
-        label="…reported at (bps)",
+        label="…Reported at (bps)",
     )
     _duplex_options = {
         "Half – one radio, the pass is shared": "half",
@@ -1012,10 +1012,10 @@ def _(
 
     # Frequencies
     ui_freq_down = N(
-        start=30, stop=30000, step=0.1, value=P("orbit", "downlink_mhz", 436.0), label="Downlink frequency (MHz)"
+        start=30, stop=30000, step=0.1, value=P("orbit", "downlink_mhz", 436.0), label="Downlink Frequency (MHz)"
     )
     ui_freq_up = N(
-        start=30, stop=30000, step=0.1, value=P("orbit", "uplink_mhz", 436.0), label="Uplink frequency (MHz)"
+        start=30, stop=30000, step=0.1, value=P("orbit", "uplink_mhz", 436.0), label="Uplink Frequency (MHz)"
     )
 
     # Link allowances and modulation – rarely touched, so folded away.
@@ -1024,14 +1024,14 @@ def _(
         stop=8,
         step=0.5,
         value=P("allowances", "implementation_loss_db", 2.0),
-        label="Implementation loss (dB)",
+        label="Implementation Loss (dB)",
     )
     ui_custom_ebn0 = N(
         start=-25,
         stop=30,
         step=0.1,
         value=P("allowances", "custom_ebn0_db", 13.8),
-        label="Required Eb/N0 for the Custom modulation (dB)",
+        label="Required Eb/N0 for the Custom Modulation (dB)",
     )
     # Coding cost is carried by the library's code rate, so this is framing
     # only, and it does not apply to LoRa rows, whose packet airtime already
@@ -1042,7 +1042,7 @@ def _(
         step=5,
         value=P("allowances", "framing_overhead_pct", 20),
         show_value=True,
-        label="Framing overhead, Eb/N0 modes (%)",
+        label="Framing Overhead, Eb/N0 Modes (%)",
     )
     ui_duty = S(
         start=10,
@@ -1050,88 +1050,88 @@ def _(
         step=5,
         value=P("allowances", "downlink_share_pct", P("radio", "downlink_share_pct", 80)),
         show_value=True,
-        label="Downlink share of a half-duplex pass (%)",
+        label="Downlink Share of a Half-duplex Pass (%)",
     )
     ui_pol_case = mo.ui.dropdown(
         options=["worst case", "average"],
         value=P("allowances", "polarization_case", "worst case"),
-        label="Polarization ellipse alignment",
+        label="Polarization Ellipse Alignment",
     )
     ui_excess_loss = N(
         start=0,
         stop=30,
         step=0.1,
         value=P("allowances", "excess_loss_db", 0.0),
-        label="Rain and other excess loss (dB)",
+        label="Rain and Other Excess Loss (dB)",
     )
     ui_frame_bytes = N(
         start=8,
         stop=65536,
         step=1,
         value=P("allowances", "frame_bytes", 448),
-        label="Frame length on air, Eb/N0 modes (bytes)",
+        label="Frame Length on Air, Eb/N0 Modes (bytes)",
     )
     ui_fer_pct = N(
         start=0.01,
         stop=50,
         step=0.01,
         value=P("allowances", "target_fer_pct", 1.0),
-        label="Target frame error rate (%)",
+        label="Target Frame Error Rate (%)",
     )
     ui_lora_payload = N(
         start=1,
         stop=255,
         step=1,
         value=P("allowances", "lora_payload_bytes", 32),
-        label="LoRa payload per packet (bytes)",
+        label="LoRa Payload per Packet (bytes)",
     )
     ui_lora_preamble = N(
         start=6,
         stop=65535,
         step=1,
         value=P("allowances", "lora_preamble_symbols", 8),
-        label="LoRa programmed preamble (symbols)",
+        label="LoRa Programmed Preamble (symbols)",
     )
     ui_gs_gain = N(
         start=-5,
         stop=45,
         step=0.5,
         value=P("ground_station", "custom_gain_dbi", 13.5),
-        label="Custom antenna gain (dBi)",
+        label="Custom Antenna Gain (dBi)",
     )
     ui_gs_hpbw = N(
         start=1,
         stop=180,
         step=0.5,
         value=P("ground_station", "custom_hpbw_deg", 36.0),
-        label="Custom antenna beamwidth (deg)",
+        label="Custom Antenna Beamwidth (deg)",
     )
     ui_gs_circular = mo.ui.switch(
-        value=P("ground_station", "custom_circular", True), label="Custom antenna is circular"
+        value=P("ground_station", "custom_circular", True), label="Custom Antenna Is Circular"
     )
 
     # Map. The optical payload keeps the same three keys under [map]; profiles
     # from before its 0.7.0 kept them under [target].
-    ui_tiles = mo.ui.switch(value=P("map", "tiles", P("target", "map_tiles", True)), label="Map tiles from CARTO")
+    ui_tiles = mo.ui.switch(value=P("map", "tiles", P("target", "map_tiles", True)), label="Map Tiles From CARTO")
     ui_map_zoom = S(
         start=2,
         stop=9,
         step=1,
         value=P("map", "zoom", P("target", "map_zoom", 4)),
         show_value=True,
-        label="Map zoom (tile level)",
+        label="Map Zoom (Tile Level)",
     )
     # CARTO basemaps need a key since August 2026; a free one comes from
     # carto.com/basemaps/apikey. The shipped key is BAC's; it is visible to
     # anyone running the notebook, which CARTO expects for browser use.
     ui_tile_key = mo.ui.text(
         value=P("map", "key", P("target", "map_key", "cb1_3hdr_1_de5c1c882378bcd2934e6ba2")),
-        label="CARTO basemap key (free)",
+        label="CARTO Basemap Key (Free)",
     )
 
     # Layout. Off, everything sits in one panel at the top; on, the knobs move to
     # a sidebar so a chart and the control that changes it are in view together.
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
 
     # Modes. The first row marked Featured drives the headline numbers and the
     # line-item budget; Downlink and Uplink say which directions to evaluate.
@@ -1355,9 +1355,9 @@ def _(
         mo.md("The role names the slot the Optical Payload tool puts this link's usable volume in."),
         mo.md("**Ground Station**"),
         ui_station,
-        mo.accordion({"Custom station": mo.vstack([ui_lat, ui_lon])}),
+        mo.accordion({"Custom Station": mo.vstack([ui_lat, ui_lon])}),
         ui_gs_antenna,
-        mo.accordion({"Custom antenna": mo.vstack([ui_gs_gain, ui_gs_hpbw, ui_gs_circular])}),
+        mo.accordion({"Custom Antenna": mo.vstack([ui_gs_gain, ui_gs_hpbw, ui_gs_circular])}),
         ui_gs_ar,
         ui_rotator,
         ui_track_err,
@@ -1389,7 +1389,7 @@ def _(
         ui_pol_case,
         mo.accordion(
             {
-                "Frame errors and LoRa packets": mo.vstack(
+                "Frame Errors and LoRa Packets": mo.vstack(
                     [
                         mo.md(
                             "Frame length and target error rate feed the FER view of the ideal FSK curve; the LoRa payload and preamble set the packet airtime that LoRa volumes use."
@@ -2641,7 +2641,7 @@ def _(
             latitude="lat:Q",
             color=_color,
             tooltip=[
-                alt.Tooltip("hours:Q", title="Hours from start", format=".2f"),
+                alt.Tooltip("hours:Q", title="Hours From Start", format=".2f"),
                 alt.Tooltip("elevation_deg:Q", title="Elevation (deg)", format=".0f"),
             ],
         )
@@ -2710,7 +2710,7 @@ def _(
             + rule_label(ui_target_margin.value, "target margin")
             + rule_label(0.0, "link closes")
         ).properties(
-            title="Downlink margin versus elevation",
+            title="Downlink Margin Versus Elevation",
             width="container",
             height=320,
         )
@@ -2756,7 +2756,7 @@ def _(
             + rule_x(ui_min_el.value)
             + rule_label(ui_target_margin.value, "target margin")
         ).properties(
-            title="Uplink margin versus elevation",
+            title="Uplink Margin Versus Elevation",
             width="container",
             height=260,
         )
@@ -2778,7 +2778,7 @@ def _(
                 ),
                 y=alt.Y(
                     "prx_dbm:Q",
-                    title="Received power (dBm)",
+                    title="Received Power (dBm)",
                     scale=alt.Scale(domain=[_lo, _hi]),
                 ),
                 tooltip=[
@@ -2796,7 +2796,7 @@ def _(
                 + (f", {_up_row['mode']}" if _has_rate else ""),
             )
         ).properties(
-            title="Uplink received power at the spacecraft",
+            title="Uplink Received Power at the Spacecraft",
             width="container",
             height=220,
         )
@@ -3298,15 +3298,15 @@ def _(
         "### Orbit and Targets",
         _pairs(
             [
-                ("Orbit altitude (km)", _val(ui_altitude.value, 0)),
+                ("Orbit Altitude (km)", _val(ui_altitude.value, 0)),
                 ("Inclination (deg)", _val(ui_inclination.value)),
-                ("Minimum usable elevation (deg)", _val(ui_min_el.value, 0)),
-                ("Target link margin (dB)", _val(ui_target_margin.value)),
-                ("Days simulated per orbit phase", _val(ui_sim_days.value, 0)),
-                ("Orbit phases averaged", _val(N_PHASES, 0)),
-                ("Downlink frequency (MHz)", _val(ui_freq_down.value)),
-                ("Uplink frequency (MHz)", _val(ui_freq_up.value)),
-                ("Role of this link for the payload", ui_role.value),
+                ("Minimum Usable Elevation (deg)", _val(ui_min_el.value, 0)),
+                ("Target Link Margin (dB)", _val(ui_target_margin.value)),
+                ("Days Simulated per Orbit Phase", _val(ui_sim_days.value, 0)),
+                ("Orbit Phases Averaged", _val(N_PHASES, 0)),
+                ("Downlink Frequency (MHz)", _val(ui_freq_down.value)),
+                ("Uplink Frequency (MHz)", _val(ui_freq_up.value)),
+                ("Role of This Link for the Payload", ui_role.value),
             ]
         ),
         "### Ground Station",
@@ -3316,47 +3316,47 @@ def _(
                 ("Latitude (deg N)", _val(lat_deg, 3)),
                 ("Longitude (deg E)", _val(lon_deg, 3)),
                 ("Antenna", ui_gs_antenna.value),
-                ("Antenna gain (dBi)", _val(gs_gain_dbi)),
-                ("Half-power beamwidth (deg)", _val(gs_hpbw_deg)),
+                ("Antenna Gain (dBi)", _val(gs_gain_dbi)),
+                ("Half-power Beamwidth (deg)", _val(gs_hpbw_deg)),
                 ("Polarization", "circular" if gs_circular else "linear"),
-                ("Axial ratio used (dB)", _val(gs_ar_db)),
-                ("Tracking rotator", "yes" if ui_rotator.value else "no"),
+                ("Axial Ratio Used (dB)", _val(gs_ar_db)),
+                ("Tracking Rotator", "yes" if ui_rotator.value else "no"),
                 (
-                    "Tracking error (deg)",
+                    "Tracking Error (deg)",
                     _val(ui_track_err.value) if ui_rotator.value else "n/a",
                 ),
-                ("Pointing loss (dB)", _val(gs_point_loss_db, 2)),
+                ("Pointing Loss (dB)", _val(gs_point_loss_db, 2)),
                 (
-                    "Feed loss ahead of the LNA (dB)",
+                    "Feed Loss Ahead of the LNA (dB)",
                     _val(ui_gs_feed_loss.value),
                 ),
-                ("LNA noise figure (dB)", _val(ui_gs_nf.value)),
-                ("Antenna noise temperature (K)", _val(ui_gs_tant.value, 0)),
+                ("LNA Noise Figure (dB)", _val(ui_gs_nf.value)),
+                ("Antenna Noise Temperature (K)", _val(ui_gs_tant.value, 0)),
                 (
-                    "System noise temperature at the LNA input (K)",
+                    "System Noise Temperature at the LNA Input (K)",
                     _val(t_sys_gs_k, 0),
                 ),
-                ("Transmitter power (W)", _val(ui_gs_tx_w.value, 0)),
-                ("Transmitter power (dBm)", _val(gs_tx_dbm)),
+                ("Transmitter Power (W)", _val(ui_gs_tx_w.value, 0)),
+                ("Transmitter Power (dBm)", _val(gs_tx_dbm)),
             ]
         ),
         "### Spacecraft",
         _pairs(
             [
-                ("Antenna gain (dBi)", _val(ui_sat_gain.value)),
-                ("Antenna axial ratio (dB)", _val(ui_sat_ar.value)),
-                ("Cable and switch loss (dB)", _val(ui_sat_loss.value)),
+                ("Antenna Gain (dBi)", _val(ui_sat_gain.value)),
+                ("Antenna Axial Ratio (dB)", _val(ui_sat_ar.value)),
+                ("Cable and Switch Loss (dB)", _val(ui_sat_loss.value)),
                 (
-                    "Antenna pointing allowance (dB)",
+                    "Antenna Pointing Allowance (dB)",
                     _val(ui_sat_point_loss.value),
                 ),
-                ("Receiver noise figure (dB)", _val(ui_sat_nf.value)),
+                ("Receiver Noise Figure (dB)", _val(ui_sat_nf.value)),
                 (
-                    "System noise temperature at the receiver input (K)",
+                    "System Noise Temperature at the Receiver Input (K)",
                     _val(t_sys_sat_k, 0),
                 ),
-                ("Reference receive level (dBm)", _val(ui_sat_sens.value, 0)),
-                ("…reported at (bps)", _val(int(ui_sat_sens_rate.value))),
+                ("Reference Receive Level (dBm)", _val(ui_sat_sens.value, 0)),
+                ("…Reported at (bps)", _val(int(ui_sat_sens_rate.value))),
                 ("Duplex", "half, one radio and one antenna" if half_duplex else "full, separate chains"),
             ]
         ),
@@ -3364,34 +3364,34 @@ def _(
         _pairs(
             [
                 (
-                    "Atmospheric loss (dB)",
+                    "Atmospheric Loss (dB)",
                     "max of King's elevation table and ITU-R P.676 gases at each frequency",
                 ),
-                ("Ionospheric loss, downlink (dB)", _val(iono_down_db, 2)),
-                ("Ionospheric loss, uplink (dB)", _val(iono_up_db, 2)),
+                ("Ionospheric Loss, Downlink (dB)", _val(iono_down_db, 2)),
+                ("Ionospheric Loss, Uplink (dB)", _val(iono_up_db, 2)),
                 (
-                    "Rain and other excess loss (dB)",
+                    "Rain and Other Excess Loss (dB)",
                     _val(ui_excess_loss.value),
                 ),
                 (
-                    f"Polarization loss, {ui_pol_case.value} (dB)",
+                    f"Polarization Loss, {ui_pol_case.value} (dB)",
                     _val(pol_loss_db, 2),
                 ),
-                ("Implementation loss (dB)", _val(ui_impl_loss.value)),
+                ("Implementation Loss (dB)", _val(ui_impl_loss.value)),
                 (
-                    "Required Eb/N0 for the Custom modulation (dB)",
+                    "Required Eb/N0 for the Custom Modulation (dB)",
                     _val(ui_custom_ebn0.value),
                 ),
-                ("Framing overhead (%)", _val(ui_overhead.value, 0)),
+                ("Framing Overhead (%)", _val(ui_overhead.value, 0)),
                 (
-                    "Frame length on air (bytes)",
+                    "Frame Length on Air (bytes)",
                     _val(int(ui_frame_bytes.value)),
                 ),
-                ("Target frame error rate (%)", _val(ui_fer_pct.value, 2)),
-                ("LoRa payload per packet (bytes)", _val(int(ui_lora_payload.value))),
-                ("LoRa programmed preamble (symbols)", _val(int(ui_lora_preamble.value))),
+                ("Target Frame Error Rate (%)", _val(ui_fer_pct.value, 2)),
+                ("LoRa Payload per Packet (bytes)", _val(int(ui_lora_payload.value))),
+                ("LoRa Programmed Preamble (symbols)", _val(int(ui_lora_preamble.value))),
                 (
-                    "Downlink share of a half-duplex pass (%)",
+                    "Downlink Share of a Half-duplex Pass (%)",
                     _val(ui_duty.value, 0) if half_duplex else "n/a, full duplex",
                 ),
             ]
@@ -3402,42 +3402,42 @@ def _(
         "### Headline",
         _pairs(
             [
-                ("Passes per day", _val(passes_per_day)),
-                ("Mean pass duration (min)", _val(mean_pass_min)),
-                ("Contact time per day (min)", _val(contact_min_per_day, 0)),
-                ("Longest gap between passes (h)", _val(longest_gap_h)),
-                ("Orbital period (min)", _val(orbital_period_min)),
+                ("Passes per Day", _val(passes_per_day)),
+                ("Mean Pass Duration (min)", _val(mean_pass_min)),
+                ("Contact Time per Day (min)", _val(contact_min_per_day, 0)),
+                ("Longest Gap Between Passes (h)", _val(longest_gap_h)),
+                ("Orbital Period (min)", _val(orbital_period_min)),
                 (
-                    "Passes simulated",
+                    "Passes Simulated",
                     f"{_val(len(passes), 0)} over {_val(sim_days_total, 0)} station-days",
                 ),
-                ("Featured mode", featured_mode or "none"),
+                ("Featured Mode", featured_mode or "none"),
                 (
-                    "Margin at minimum elevation (dB)",
+                    "Margin at Minimum Elevation (dB)",
                     "n/a" if _feat is None else _val(_feat["margin_at_min_el_db"]),
                 ),
                 (
-                    "Downlink per day (kB)",
+                    "Downlink per Day (kB)",
                     "n/a" if _feat is None else fmt_int(_feat["kB_per_day"]),
                 ),
                 (
-                    "Downlink per day at 0 dB margin (kB)",
+                    "Downlink per Day at 0 dB Margin (kB)",
                     "n/a" if _feat is None else fmt_int(_feat["kB_per_day_if_only_closing"]),
                 ),
                 (
-                    "Downlink per day, 10th percentile (kB)",
+                    "Downlink per Day, 10th Percentile (kB)",
                     "n/a" if _feat is None else fmt_int(_feat["kB_per_day_p10"]),
                 ),
                 (
-                    "Uplink mode",
+                    "Uplink Mode",
                     "none" if _up_row is None else f"{_up_row['mode']} ({_up_caption})",
                 ),
                 (
-                    "Uplink margin at minimum elevation (dB)",
+                    "Uplink Margin at Minimum Elevation (dB)",
                     "n/a" if _up_row is None else _val(_up_row["uplink_margin_at_min_el_db"]),
                 ),
                 (
-                    "Uplink per day (kB)",
+                    "Uplink per Day (kB)",
                     "n/a" if _up_row is None else fmt_int(_up_row["uplink_kB_per_day"]),
                 ),
             ]
@@ -3644,19 +3644,19 @@ def _(
                         data=report_md.encode("utf-8"),
                         filename=f"bac-link-budget-{_slug}-{_now:%Y-%m-%d}.md",
                         mimetype="text/markdown",
-                        label="Download report (.md)",
+                        label="Download Report (.md)",
                     ),
                     mo.download(
                         data=profile_toml.encode("utf-8"),
                         filename=f"bac-link-budget-profile-{_now:%Y-%m-%d}.toml",
                         mimetype="application/toml",
-                        label="Download profile (.toml)",
+                        label="Download Profile (.toml)",
                     ),
                     mo.download(
                         data=summary_csv.encode("utf-8"),
                         filename=f"bac-link-budget-{_slug}-{_now:%Y-%m-%d}.csv",
                         mimetype="text/csv",
-                        label="Download per-mode summary (.csv)",
+                        label="Download Per-mode Summary (.csv)",
                     ),
                 ],
                 justify="start",

@@ -250,7 +250,7 @@ def _(base_ccy_fx, dt, eng, fx_ccys, get_fx, mo, set_fx):
         else:
             set_fx({**get_fx(), "err": err, "names": names or get_fx().get("names", {})})
 
-    fx_sync_ui = mo.ui.run_button(label=f"Sync FX (base {base_ccy_fx})", on_change=_do_sync)
+    fx_sync_ui = mo.ui.run_button(label=f"Sync FX (Base {base_ccy_fx})", on_change=_do_sync)
     return (fx_sync_ui,)
 
 
@@ -259,7 +259,7 @@ def _(base_ccy_fx, eng, fx_ccys, get_fx, mo, pd):
     # FX rate table, anchored on the base currency (anchor = 1.00).
     _reb = eng.rebase_fx(dict(get_fx()["rates"]), base_ccy_fx)
     _rows = [{"currency": c, "rate": round(_reb.get(c, 1.0), 6)} for c in fx_ccys]
-    fx_editor = mo.ui.data_editor(pd.DataFrame(_rows), label="Exchange rates (base currency per 1 unit)")
+    fx_editor = mo.ui.data_editor(pd.DataFrame(_rows), label="Exchange Rates (Base Currency per 1 Unit)")
 
     _names = get_fx().get("names") or {}
     fx_note = None
@@ -310,9 +310,9 @@ def _(TangleSlider, mo, model_src):
     def _pick(want):
         return want if want in _rlabels else (_rlabels[0] if _rlabels else None)
 
-    primary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("US"), label="Primary market (retail)")
-    secondary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("EU"), label="Secondary market (retail)")
-    domestic_ui = mo.ui.dropdown(options=_rlabels, value=_pick("CH"), label="Domestic market (production)")
+    primary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("US"), label="Primary Market (Retail)")
+    secondary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("EU"), label="Secondary Market (Retail)")
+    domestic_ui = mo.ui.dropdown(options=_rlabels, value=_pick("CH"), label="Domestic Market (Production)")
 
     batch_ui = tangle(_b["ordered"], hi=300, suffix=" kits")
     margin_ui = tangle(_fin["target_margin"] * 100, hi=60, suffix=" %")
@@ -332,7 +332,7 @@ def _(TangleSlider, mo, model_src):
             if _cfg["nonprofit"]["basis"] == "material_only"
             else "Fully loaded (incl. labor)"
         ),
-        label="Nonprofit cost basis",
+        label="Nonprofit Cost Basis",
     )
     round_dir_ui = mo.ui.radio(options=["up", "down", "nearest"], value=_rnd["direction"], inline=True, label="Round")
     round_mult_ui = number(float(_rnd["multiple"]), "Round to a multiple of", 0.01, 100.0)
@@ -352,19 +352,19 @@ def _(TangleSlider, mo, model_src):
         | {v.get("true_currency", v.get("currency", "")) for v in _cfg.get("vendors", [])}
         | {k for k in _cfg.get("fx", {}) if k not in ("source", "updated")}
     )
-    base_ccy_ui = mo.ui.dropdown(options=[c for c in _ccy_opts if c], value=_cur_base, label="Base currency")
+    base_ccy_ui = mo.ui.dropdown(options=[c for c in _ccy_opts if c], value=_cur_base, label="Base Currency")
     base_ccy_addcols_ui = mo.ui.checkbox(
-        value=True, label="Add cost columns for the new currency if missing (copies current values)"
+        value=True, label="Add Cost Columns for the New Currency if Missing (Copies Current Values)"
     )
-    apply_base_btn = mo.ui.run_button(label="Apply base-currency change")
+    apply_base_btn = mo.ui.run_button(label="Apply Base-currency Change")
 
     costby_ui = mo.ui.radio(
-        options=["Subsystem", "Cost type", "Vendor"], value="Subsystem", inline=True, label="Cost breakdown by"
+        options=["Subsystem", "Cost type", "Vendor"], value="Subsystem", inline=True, label="Cost Breakdown By"
     )
-    bom_view_ui = mo.ui.radio(options=["Structure", "Overrides"], value="Structure", inline=True, label="BOM view")
-    backup_ui = mo.ui.checkbox(value=False, label="Back up before saving")
-    save_data_btn = mo.ui.run_button(label="Save data")
-    save_config_btn = mo.ui.run_button(label="Save config")
+    bom_view_ui = mo.ui.radio(options=["Structure", "Overrides"], value="Structure", inline=True, label="BOM View")
+    backup_ui = mo.ui.checkbox(value=False, label="Back Up Before Saving")
+    save_data_btn = mo.ui.run_button(label="Save Data")
+    save_config_btn = mo.ui.run_button(label="Save Config")
     return (
         apply_base_btn,
         assembly_ui,
@@ -466,12 +466,12 @@ def _(eng, mo, model_src, pd):
         "ov_round_mult",
     ]
     bom_struct_editor = mo.ui.data_editor(
-        _full[_struct_cols], label="BOM structure: quantity, labor and consumables per usage"
+        _full[_struct_cols], label="BOM Structure: Quantity, Labor and Consumables per Usage"
     )
-    bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM overrides per item: absolute → factor → additive")
-    vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor table")
+    bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM Overrides per Item: Absolute → Factor → Additive")
+    vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor Table")
     region_editor = mo.ui.data_editor(
-        pd.DataFrame(model_src.cfg.get("regions", [])), label="Markets: multiplier, currency, adjustment"
+        pd.DataFrame(model_src.cfg.get("regions", [])), label="Markets: Multiplier, Currency, Adjustment"
     )
 
     _brk = pd.DataFrame(
@@ -483,7 +483,7 @@ def _(eng, mo, model_src, pd):
         or [{"item": "", "item_id": "", "min_qty": None, "unit_price": None}]
     )
     breaks_editor = mo.ui.data_editor(
-        _brk[["item", "item_id", "min_qty", "unit_price"]], label="Price breaks: one row per (item_id, min_qty)"
+        _brk[["item", "item_id", "min_qty", "unit_price"]], label="Price Breaks: One Row per (item_id, min_qty)"
     )
     return (
         bom_ov_editor,
@@ -812,7 +812,7 @@ def _(
     _left = mo.vstack(
         [
             assembly_ui,
-            mo.md("**Ordered assembly count**"),
+            mo.md("**Ordered Assembly Count**"),
             batch_ui,
             mo.md("**Target margin** (true margin)"),
             margin_ui,
@@ -980,35 +980,35 @@ def _(
         _cards = [
             _stat(
                 money(_prim["price"], _prim["currency"]) if _prim else "–",
-                f"{primary} price" if _prim else "Primary price",
+                f"{primary} Price" if _prim else "Primary Price",
                 f"primary market · ×{_prim['multiplier']:.2f}" if _prim else "",
             ),
             _stat(
                 money(_cost_prim, _prim["currency"]) if _prim else "–",
-                "Assembly cost",
+                "Assembly Cost",
                 f"{money(pr.cost_per_unit, base_ccy, 2)} fully loaded",
             ),
             _stat(
                 money(_sec["price"], _sec["currency"]) if _sec else "–",
-                f"{secondary} price" if _sec else "Secondary price",
+                f"{secondary} Price" if _sec else "Secondary Price",
                 f"secondary market · ×{_sec['multiplier']:.2f}" if _sec else "",
             ),
             _stat(
                 money(_dom["price"] * (1 + _vat), _domccy) if _dom else "–",
-                f"{domestic} price incl. VAT" if _dom else "Domestic price",
+                f"{domestic} Price Incl. VAT" if _dom else "Domestic Price",
                 f"domestic market · ×{_dom['multiplier']:.2f}" if _dom else "",
             ),
             _stat(
-                f"{pr.realized_margin:.1%}", "Realized margin", f"target {model.cfg['financials']['target_margin']:.0%}"
+                f"{pr.realized_margin:.1%}", "Realized Margin", f"target {model.cfg['financials']['target_margin']:.0%}"
             ),
-            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit", f"on {fmt(ru.batch)} units"),
+            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating Profit", f"on {fmt(ru.batch)} units"),
         ]
     else:
         _cards = [
             _stat("–", "Price", "see the callout below"),
-            _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "batch"),
-            _stat(f"{fmt(ru.cost_per_unit)} {base_ccy}", "Cost per unit", "fully loaded"),
-            _stat(f"{fmt(pr.weighted_paying_units, 1)}", "Weighted paying units", "must be positive"),
+            _stat(f"{fmt(ru.total)} {base_ccy}", "Total Cost", "batch"),
+            _stat(f"{fmt(ru.cost_per_unit)} {base_ccy}", "Cost per Unit", "fully loaded"),
+            _stat(f"{fmt(pr.weighted_paying_units, 1)}", "Weighted Paying Units", "must be positive"),
         ]
     mo.vstack([mo.md("### Headline Numbers"), mo.hstack(_cards, widths="equal", wrap=True)])
     return
@@ -1021,12 +1021,12 @@ def _(base_ccy, fmt, mo, pr, ru):
 
     if pr.valid:
         _cards = [
-            _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net revenue"),
-            _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "incl. safety factors"),
-            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit"),
-            _stat(f"{pr.realized_margin:.1%}", "Realized margin"),
-            _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted paying units"),
-            _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed cost", "forgone against full price"),
+            _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net Revenue"),
+            _stat(f"{fmt(ru.total)} {base_ccy}", "Total Cost", "incl. safety factors"),
+            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating Profit"),
+            _stat(f"{pr.realized_margin:.1%}", "Realized Margin"),
+            _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted Paying Units"),
+            _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed Cost", "forgone against full price"),
         ]
         _out = mo.vstack([mo.md("### Batch Economics"), mo.hstack(_cards, widths="equal", wrap=True)])
     else:
@@ -1124,10 +1124,10 @@ def _(
     _df["pct"] = _df["price"] / _ref * 100
     _df["price_text"] = _df["price"].map(lambda v: f"{v:,.0f}".replace(",", "'"))
 
-    _base = alt.Chart(_df).encode(alt.X("batch:Q", title="Ordered assembly count"))
+    _base = alt.Chart(_df).encode(alt.X("batch:Q", title="Ordered Assembly Count"))
     _lines = _base.mark_line(point=True).encode(
         alt.Y(
-            "pct:Q", scale=alt.Scale(domainMin=0), axis=alt.Axis(title="Share of the current price (%)", orient="left")
+            "pct:Q", scale=alt.Scale(domainMin=0), axis=alt.Axis(title="Share of the Current Price (%)", orient="left")
         ),
         alt.Color(
             "margin:N",
@@ -1147,7 +1147,7 @@ def _(
             "pct:Q",
             scale=alt.Scale(domainMin=0),
             axis=alt.Axis(
-                title=f"{primary} price ({_pccy})",
+                title=f"{primary} Price ({_pccy})",
                 orient="right",
                 labelExpr=APOSTROPHE_AXIS.replace("datum.value", f"datum.value * {_ref} / 100"),
             ),
@@ -1204,11 +1204,11 @@ def _(
         alt.Chart(pd.DataFrame(_rows))
         .mark_rect()
         .encode(
-            alt.X("batch:O", title="Ordered assembly count"),
-            alt.Y("margin:O", title="Target margin (%)", sort="descending"),
+            alt.X("batch:O", title="Ordered Assembly Count"),
+            alt.Y("margin:O", title="Target Margin (%)", sort="descending"),
             alt.Color(
                 "price:Q",
-                title=f"{_pccy} price",
+                title=f"{_pccy} Price",
                 scale=alt.Scale(range=SEQUENTIAL),
                 legend=alt.Legend(labelExpr=APOSTROPHE_AXIS),
             ),

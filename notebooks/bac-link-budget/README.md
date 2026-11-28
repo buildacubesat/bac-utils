@@ -15,7 +15,7 @@ The file runs on [molab](https://molab.marimo.io) unchanged. The two bac.page li
 
 ## 2. Profiles
 
-The panel starts from the BAC demo mission on UHF. `examples/` holds the three profiles the notebook ships, as the "Download profile" button writes them: `bac-link-budget-profile-bac-demo-uhf.toml`, `bac-link-budget-profile-bac-demo-s-band.toml` (full duplex, 100k) and `bac-link-budget-profile-generic-amateur-1u.toml`. Load one with the button at the top of the notebook; a key you leave out keeps the default. The export carries `[results.link_budget]` – usable kB/day, pass statistics, one `[[results.link_budget.modes]]` table per mode – for the siblings, and ignores it when loaded back. An optical payload profile loads with its target as the station, a power budget profile with its orbit, station and downlink share.
+The panel starts from the BAC demo mission on UHF. `examples/` holds the three profiles the notebook ships, as the "Download Profile" button writes them: `bac-link-budget-profile-bac-demo-uhf.toml`, `bac-link-budget-profile-bac-demo-s-band.toml` (full duplex, 100k) and `bac-link-budget-profile-generic-amateur-1u.toml`. Load one with the button at the top of the notebook; a key you leave out keeps the default. The export carries `[results.link_budget]` – usable kB/day, pass statistics, one `[[results.link_budget.modes]]` table per mode – for the siblings, and ignores it when loaded back. An optical payload profile loads with its target as the station, a power budget profile with its orbit, station and downlink share.
 
 ## 3. Numbers at the Defaults
 

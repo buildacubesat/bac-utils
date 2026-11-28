@@ -19,7 +19,7 @@ def test_notebook_file_conventions():
     assert not any(name in text for name in retired)
     assert "\u2014" not in text
     assert "mo.ui.file_browser" not in text  # the data directory comes from the suite config
-    for label in ('label="BOM structure', 'label="Vendor table', 'label="Exchange rates'):
+    for label in ('label="BOM Structure', 'label="Vendor Table', 'label="Exchange Rates'):
         assert label in text
     assert text.count("mo.ui.data_editor(") == 6  # the six editors, each with a label above
 

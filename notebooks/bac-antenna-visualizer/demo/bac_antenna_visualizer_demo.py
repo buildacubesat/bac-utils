@@ -352,9 +352,9 @@ def _(FOUND, mo):
     _names = list(FOUND) or ["(no pack found)"]  # discovery order: the notebook's folder first
     ui_pack = mo.ui.dropdown(options=_names, value=_names[0], label="Pack")
     ui_pack_path = mo.ui.text(
-        value="", label="Path of a pack folder or pack zip, or URL of a pack zip (optional)", full_width=True
+        value="", label="Path of a Pack Folder or Pack Zip, or URL of a Pack Zip (Optional)", full_width=True
     )
-    ui_pack_upload = mo.ui.file(filetypes=[".zip"], kind="button", label="Load a pack (.zip)")
+    ui_pack_upload = mo.ui.file(filetypes=[".zip"], kind="button", label="Load a Pack (.zip)")
     return ui_pack, ui_pack_path, ui_pack_upload
 
 
@@ -463,13 +463,13 @@ def _(PACK, mo):
         )
     ui_axes = mo.ui.dictionary(_sliders)
     _bands = [_b["name"] for _b in PACK["meta"]["bands"]]
-    ui_band = mo.ui.dropdown(options=_bands, value=PACK["meta"]["primary_band"], label="Band for the numbers")
-    ui_freq = mo.ui.dropdown(options=["low", "center", "high"], value="center", label="Pattern frequency in the band")
-    ui_planes = mo.ui.multiselect(options=["0", "45", "90", "135"], value=["0", "90"], label="Cut planes (phi, deg)")
-    ui_show_geometry = mo.ui.switch(value=True, label="3D geometry")
-    ui_show_pattern = mo.ui.switch(value=True, label="3D pattern")
-    ui_show_efield = mo.ui.switch(value=True, label="3D electric field")
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_band = mo.ui.dropdown(options=_bands, value=PACK["meta"]["primary_band"], label="Band for the Numbers")
+    ui_freq = mo.ui.dropdown(options=["low", "center", "high"], value="center", label="Pattern Frequency in the Band")
+    ui_planes = mo.ui.multiselect(options=["0", "45", "90", "135"], value=["0", "90"], label="Cut Planes (phi, deg)")
+    ui_show_geometry = mo.ui.switch(value=True, label="3D Geometry")
+    ui_show_pattern = mo.ui.switch(value=True, label="3D Pattern")
+    ui_show_efield = mo.ui.switch(value=True, label="3D Electric Field")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
     return (
         AXES,
         ui_axes,
@@ -858,7 +858,7 @@ def _(
 
     mo.vstack(
         [
-            mo.md(f"## Headline Numbers · {BAND['name']} band"),
+            mo.md(f"## Headline Numbers · {BAND['name']} Band"),
             mo.md(
                 _how
                 + " "
@@ -1000,7 +1000,7 @@ def _(
                 ],
             )
         ).properties(
-            title="Reflection and coupling versus frequency (the yellow strip is the band)",
+            title="Reflection and Coupling Versus Frequency (the Yellow Strip Is the Band)",
             width="container",
             height=300,
         )
@@ -1147,7 +1147,7 @@ def _(
             .encode(x="re:Q", y="im:Q", text="Point:N")
         )
         _chart = (_bg + _line + _pts + _labels).properties(
-            title="Smith chart of one probe, 0.1 GHz either side of the band", width=420, height=420
+            title="Smith Chart of One Probe, 0.1 GHz Either Side of the Band", width=420, height=420
         )
         _table = mo.ui.table(
             SMITH_TABLE.drop(columns=["re", "im"]),
@@ -1230,7 +1230,7 @@ def _(
             .mark_line(point=True, color=PALETTE[0], strokeWidth=2)
             .encode(
                 x=alt.X("f:Q", title="Frequency (GHz)"),
-                y=alt.Y("gain_co_dbic:Q", title="Realized gain (dBic)"),
+                y=alt.Y("gain_co_dbic:Q", title="Realized Gain (dBic)"),
                 tooltip=[alt.Tooltip("f:Q", format=".3f"), alt.Tooltip("gain_co_dbic:Q", format=".2f")],
             )
         )
@@ -1239,7 +1239,7 @@ def _(
             .mark_line(point=True, color=PALETTE[2], strokeWidth=2, strokeDash=[6, 4])
             .encode(
                 x="f:Q",
-                y=alt.Y("ar_db:Q", title="Axial ratio (dB)"),
+                y=alt.Y("ar_db:Q", title="Axial Ratio (dB)"),
                 tooltip=[alt.Tooltip("f:Q", format=".3f"), alt.Tooltip("ar_db:Q", format=".2f")],
             )
         )
@@ -1341,11 +1341,11 @@ def _(
             _co_df, _cross_df = pd.concat(_co), pd.concat(_cross)
             _x = alt.X(
                 "theta:Q",
-                title="Angle off boresight along the plane (deg)",
+                title="Angle off Boresight Along the Plane (deg)",
                 scale=alt.Scale(domain=[-180, 180]),
                 axis=alt.Axis(values=list(range(-180, 181, 30))),
             )
-            _y = alt.Y("gain:Q", title="Realized gain (dBic)", scale=alt.Scale(domain=[-25, 15]))
+            _y = alt.Y("gain:Q", title="Realized Gain (dBic)", scale=alt.Scale(domain=[-25, 15]))
             _color = alt.Color("plane:N", title="Plane", sort=_order, scale=alt.Scale(domain=_order, range=_cols))
             _tip = [
                 alt.Tooltip("plane:N", title="Plane"),
@@ -1868,13 +1868,13 @@ def _(
                         data=report_md.encode("utf-8"),
                         filename=f"bac-antenna-visualizer-{_slug}-{_now:%Y-%m-%d}.md",
                         mimetype="text/markdown",
-                        label="Download report (.md)",
+                        label="Download Report (.md)",
                     ),
                     mo.download(
                         data=sens_csv.encode("utf-8"),
                         filename=f"bac-antenna-visualizer-{_slug}-sensitivity-{_now:%Y-%m-%d}.csv",
                         mimetype="text/csv",
-                        label="Download sensitivity (.csv)",
+                        label="Download Sensitivity (.csv)",
                     ),
                 ],
                 justify="start",

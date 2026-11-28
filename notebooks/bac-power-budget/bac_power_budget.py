@@ -683,7 +683,7 @@ def _(mo):
     ui_profile = mo.ui.file(
         kind="button",
         filetypes=[".toml"],
-        label="Load mission profile (.toml)",
+        label="Load Mission Profile (.toml)",
     )
     return (ui_profile,)
 
@@ -872,13 +872,13 @@ def _(
         step=10,
         value=P("orbit", "altitude_km", 500),
         show_value=True,
-        label="Orbit altitude (km)",
+        label="Orbit Altitude (km)",
     )
     ui_inclination = N(
         start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
     )
     ui_ltdn = N(
-        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local time of descending node (h)"
+        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local Time of Descending Node (h)"
     )
     ui_epoch = mo.ui.text(value=P("orbit", "epoch", "2027-06-21"), label="Epoch (YYYY-MM-DD)")
     # A sibling profile may carry a 30-day span; this tool integrates at most 7.
@@ -888,34 +888,34 @@ def _(
         step=1,
         value=int(min(max(P("orbit", "sim_days", 2), 1), 7)),
         show_value=True,
-        label="Days to simulate",
+        label="Days to Simulate",
     )
 
     # Ground station, also readable from a link budget profile.
     _sname = P("ground_station", "station", "Bern, Switzerland")
     if _sname not in STATIONS:
         _sname = "Custom" if P("ground_station", "latitude_deg", None) is not None else "Bern, Switzerland"
-    ui_station = mo.ui.dropdown(options=list(STATIONS), value=_sname, label="Ground station")
+    ui_station = mo.ui.dropdown(options=list(STATIONS), value=_sname, label="Ground Station")
     ui_lat = N(
         start=-90,
         stop=90,
         step=0.01,
         value=P("ground_station", "latitude_deg", 46.95),
-        label="Custom station latitude (deg N)",
+        label="Custom Station Latitude (deg N)",
     )
     ui_lon = N(
         start=-180,
         stop=180,
         step=0.01,
         value=P("ground_station", "longitude_deg", 7.45),
-        label="Custom station longitude (deg E)",
+        label="Custom Station Longitude (deg E)",
     )
     ui_min_el = N(
         start=0,
         stop=60,
         step=1,
         value=P("ground_station", "min_elevation_deg", P("orbit", "min_elevation_deg", 10)),
-        label="Minimum elevation (deg)",
+        label="Minimum Elevation (deg)",
     )
 
     # Payload activation location; an optical payload profile names it under
@@ -932,12 +932,12 @@ def _(
         )
 
     _t_is_station = _PP("target_is_station", "target_is_station", P("target", "name", None) is None)
-    ui_target_same = mo.ui.switch(value=bool(_t_is_station), label="Activation location is the ground station")
+    ui_target_same = mo.ui.switch(value=bool(_t_is_station), label="Activation Location Is the Ground Station")
     ui_target_lat = N(
-        start=-90, stop=90, step=0.01, value=P("target", "latitude_deg", 46.95), label="Target latitude (deg N)"
+        start=-90, stop=90, step=0.01, value=P("target", "latitude_deg", 46.95), label="Target Latitude (deg N)"
     )
     ui_target_lon = N(
-        start=-180, stop=180, step=0.01, value=P("target", "longitude_deg", 7.45), label="Target longitude (deg E)"
+        start=-180, stop=180, step=0.01, value=P("target", "longitude_deg", 7.45), label="Target Longitude (deg E)"
     )
     _mode = P("payload", "mode", "Over a location")
     # A 0.1.0–0.2.0 profile that said zero activations per day meant none;
@@ -950,79 +950,79 @@ def _(
     if _legacy_zero:
         _mode = "Never"
     ui_pay_mode = mo.ui.dropdown(
-        options=PAYLOAD_MODES, value=_mode if _mode in PAYLOAD_MODES else "Over a location", label="Activation trigger"
+        options=PAYLOAD_MODES, value=_mode if _mode in PAYLOAD_MODES else "Over a location", label="Activation Trigger"
     )
     ui_reach = N(
         start=1,
         stop=2000,
         step=1,
         value=_PP("reach_km", "reach_km", P("results.optical_payload", "swath_x_km", 176.0) / 2),
-        label="Reach from the sub-satellite point (km)",
+        label="Reach From the Sub-satellite Point (km)",
     )
     ui_region_s = N(
-        start=-90, stop=90, step=0.1, value=P("payload", "region_south_deg", 35.0), label="Region south edge (deg N)"
+        start=-90, stop=90, step=0.1, value=P("payload", "region_south_deg", 35.0), label="Region South Edge (deg N)"
     )
     ui_region_n = N(
-        start=-90, stop=90, step=0.1, value=P("payload", "region_north_deg", 60.0), label="Region north edge (deg N)"
+        start=-90, stop=90, step=0.1, value=P("payload", "region_north_deg", 60.0), label="Region North Edge (deg N)"
     )
     ui_region_w = N(
-        start=-180, stop=180, step=0.1, value=P("payload", "region_west_deg", -10.0), label="Region west edge (deg E)"
+        start=-180, stop=180, step=0.1, value=P("payload", "region_west_deg", -10.0), label="Region West Edge (deg E)"
     )
     ui_region_e = N(
-        start=-180, stop=180, step=0.1, value=P("payload", "region_east_deg", 30.0), label="Region east edge (deg E)"
+        start=-180, stop=180, step=0.1, value=P("payload", "region_east_deg", 30.0), label="Region East Edge (deg E)"
     )
     ui_orbit_u0 = N(
-        start=0, stop=360, step=1, value=P("payload", "orbit_start_deg", 60.0), label="Orbit window start (deg)"
+        start=0, stop=360, step=1, value=P("payload", "orbit_start_deg", 60.0), label="Orbit Window Start (deg)"
     )
     ui_orbit_u1 = N(
-        start=0, stop=360, step=1, value=P("payload", "orbit_end_deg", 120.0), label="Orbit window end (deg)"
+        start=0, stop=360, step=1, value=P("payload", "orbit_end_deg", 120.0), label="Orbit Window End (deg)"
     )
-    ui_orbit_nth = N(start=1, stop=100, step=1, value=P("payload", "every_nth_orbit", 1), label="Every Nth orbit")
+    ui_orbit_nth = N(start=1, stop=100, step=1, value=P("payload", "every_nth_orbit", 1), label="Every Nth Orbit")
     ui_cadence = N(start=1, stop=1440, step=1, value=P("payload", "cadence_min", 30), label="Cadence (min)")
     ui_clock_start = N(
-        start=0, stop=24, step=0.25, value=P("payload", "clock_start_h", 8.0), label="Clock window start (h UTC)"
+        start=0, stop=24, step=0.25, value=P("payload", "clock_start_h", 8.0), label="Clock Window Start (h UTC)"
     )
     ui_clock_end = N(
-        start=0, stop=24, step=0.25, value=P("payload", "clock_end_h", 9.0), label="Clock window end (h UTC)"
+        start=0, stop=24, step=0.25, value=P("payload", "clock_end_h", 9.0), label="Clock Window End (h UTC)"
     )
-    ui_pass_after = mo.ui.switch(value=bool(P("payload", "after_pass", False)), label="Start after the pass")
+    ui_pass_after = mo.ui.switch(value=bool(P("payload", "after_pass", False)), label="Start After the Pass")
     ui_pass_offset = N(start=0, stop=3600, step=10, value=P("payload", "pass_offset_s", 0), label="Offset (s)")
     ui_eclipse_edge = mo.ui.dropdown(
         options=["Throughout eclipse", "Throughout sunlight", "At eclipse entry", "At eclipse exit"],
         value=P("payload", "eclipse_edge", "Throughout eclipse"),
-        label="Eclipse or sunlight",
+        label="Eclipse or Sunlight",
     )
     _listed = _doc_activations = P("payload", "listed", "3.5, 120\n15.0, 120")
-    ui_listed = mo.ui.text_area(value=str(_listed), label="Hours from epoch, duration (s)", rows=4)
+    ui_listed = mo.ui.text_area(value=str(_listed), label="Hours From Epoch, Duration (s)", rows=4)
     ui_hold = mo.ui.switch(
-        value=bool(P("payload", "hold_whole_window", False)), label="Hold for the whole trigger window"
+        value=bool(P("payload", "hold_whole_window", False)), label="Hold for the Whole Trigger Window"
     )
     ui_window = N(
-        start=1, stop=86400, step=1, value=_PP("active_s", "window_s", 60), label="Active time per activation (s)"
+        start=1, stop=86400, step=1, value=_PP("active_s", "window_s", 60), label="Active Time per Activation (s)"
     )
-    ui_gate_lit = mo.ui.switch(value=bool(P("payload", "gate_lit", True)), label="Only when lit")
+    ui_gate_lit = mo.ui.switch(value=bool(P("payload", "gate_lit", True)), label="Only When Lit")
     ui_min_sun = N(
         start=-10,
         stop=90,
         step=1,
         value=_PP("min_sun_elevation_deg", "min_sun_elevation_deg", 20),
-        label="Minimum Sun elevation at the location (deg)",
+        label="Minimum Sun Elevation at the Location (deg)",
     )
-    ui_gate_nopass = mo.ui.switch(value=bool(P("payload", "gate_no_pass", False)), label="Not during passes")
+    ui_gate_nopass = mo.ui.switch(value=bool(P("payload", "gate_no_pass", False)), label="Not During Passes")
     ui_cap_day = N(
         start=0,
         stop=1000,
         step=1,
         value=_PP("cap_per_day", "frames_per_day", P("results.optical_payload", "frames_per_day", 4)),
-        label="Cap per day (0 = no cap)",
+        label="Cap per Day (0 = No Cap)",
     )
     ui_cap_orbit = N(
-        start=0, stop=100, step=1, value=P("payload", "cap_per_orbit", 0), label="Cap per orbit (0 = no cap)"
+        start=0, stop=100, step=1, value=P("payload", "cap_per_orbit", 0), label="Cap per Orbit (0 = No Cap)"
     )
 
     # Generation
     ui_cell = mo.ui.dropdown(
-        options=list(SOLAR_CELLS) + ["Custom"], value=P("generation", "cell", "Anysolar SM141K10TF"), label="Solar cell"
+        options=list(SOLAR_CELLS) + ["Custom"], value=P("generation", "cell", "Anysolar SM141K10TF"), label="Solar Cell"
     )
     ui_cell_vmpp = N(
         start=0.1, stop=100, step=0.01, value=P("generation", "custom_vmpp_v", 5.58), label="Custom Vmpp (V)"
@@ -1035,20 +1035,20 @@ def _(
         stop=0,
         step=0.01,
         value=P("generation", "custom_tc_pct_k", -0.4),
-        label="Custom Pmpp coefficient (%/K)",
+        label="Custom Pmpp Coefficient (%/K)",
     )
     ui_cell_rated = N(
         start=100,
         stop=2000,
         step=1,
         value=P("generation", "custom_rated_w_m2", 1000),
-        label="Custom rated irradiance (W/m²)",
+        label="Custom Rated Irradiance (W/m²)",
     )
     ui_cell_spectrum = mo.ui.dropdown(
-        options=["AM1.5", "AM0"], value=P("generation", "custom_spectrum", "AM1.5"), label="Custom rated spectrum"
+        options=["AM1.5", "AM0"], value=P("generation", "custom_spectrum", "AM1.5"), label="Custom Rated Spectrum"
     )
     ui_cell_area = N(
-        start=0.1, stop=1000, step=0.1, value=P("generation", "custom_area_cm2", 16.1), label="Custom cell area (cm²)"
+        start=0.1, stop=1000, step=0.1, value=P("generation", "custom_area_cm2", 16.1), label="Custom Cell Area (cm²)"
     )
     # A 0.1.0–0.2.0 profile's cells_per_module were all in series.
     _legacy_series = PH("generation", "cells_per_module") and not PH("generation", "module_series")
@@ -1057,43 +1057,43 @@ def _(
         stop=40,
         step=1,
         value=P("generation", "module_series", P("generation", "cells_per_module", 2)),
-        label="Cells in series per string (S)",
+        label="Cells in Series per String (S)",
     )
     ui_mod_parallel = N(
         start=1,
         stop=40,
         step=1,
         value=P("generation", "module_parallel", 1 if _legacy_series else 2),
-        label="Parallel strings per module (P)",
+        label="Parallel Strings per Module (P)",
     )
     _mod_u_options = {f"{_x:g}U": _x for _x in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)}
     _mod_u = f"{P('generation', 'module_u', 0.5):g}U"
     ui_mod_u = mo.ui.dropdown(
         options=_mod_u_options,
         value=_mod_u if _mod_u in _mod_u_options else "0.5U",
-        label="Module length along the face",
+        label="Module Length Along the Face",
     )
     ui_cubesat = mo.ui.dropdown(
-        options=list(CUBESAT_UNITS), value=P("generation", "cubesat", "1.5U"), label="CubeSat size"
+        options=list(CUBESAT_UNITS), value=P("generation", "cubesat", "1.5U"), label="CubeSat Size"
     )
     ui_faces_x = mo.ui.switch(value=P("generation", "faces_x", True), label="Modules on +X and –X")
     ui_faces_y = mo.ui.switch(value=P("generation", "faces_y", True), label="Modules on +Y and –Y")
     ui_faces_z = mo.ui.switch(value=P("generation", "faces_z", False), label="Modules on +Z and –Z")
     ui_modules_z = N(
-        start=0, stop=8, step=1, value=P("generation", "modules_per_z_face", 0), label="Modules per Z face"
+        start=0, stop=8, step=1, value=P("generation", "modules_per_z_face", 0), label="Modules per Z Face"
     )
     ui_am0 = N(
         start=0.5,
         stop=1.2,
         step=0.01,
         value=P("generation", "am0_factor", 0.9),
-        label="AM0 factor (AM1.5-rated cells only)",
+        label="AM0 Factor (AM1.5-rated Cells Only)",
     )
     ui_cell_temp = N(
-        start=-60, stop=120, step=1, value=P("generation", "cell_temp_c", 50), label="Cell temperature in sunlight (°C)"
+        start=-60, stop=120, step=1, value=P("generation", "cell_temp_c", 50), label="Cell Temperature in Sunlight (°C)"
     )
     ui_string_loss = N(
-        start=0, stop=30, step=0.5, value=P("generation", "string_loss_pct", 5), label="Diode and mismatch loss (%)"
+        start=0, stop=30, step=0.5, value=P("generation", "string_loss_pct", 5), label="Diode and Mismatch Loss (%)"
     )
     ui_attitude = mo.ui.dropdown(
         options=["Tumbling", "Nadir-pointed", "Sun-pointed"],
@@ -1103,23 +1103,23 @@ def _(
 
     # Storage
     ui_batt = mo.ui.dropdown(
-        options=list(BATTERY_CELLS) + ["Custom"], value=P("storage", "cell", "LG INR18650 MJ1"), label="Battery cell"
+        options=list(BATTERY_CELLS) + ["Custom"], value=P("storage", "cell", "LG INR18650 MJ1"), label="Battery Cell"
     )
     ui_batt_v = N(
-        start=1, stop=5, step=0.001, value=P("storage", "custom_nominal_v", 3.6), label="Custom nominal voltage (V)"
+        start=1, stop=5, step=0.001, value=P("storage", "custom_nominal_v", 3.6), label="Custom Nominal Voltage (V)"
     )
     ui_batt_ah = N(
-        start=0.1, stop=50, step=0.01, value=P("storage", "custom_capacity_ah", 2.6), label="Custom capacity (Ah)"
+        start=0.1, stop=50, step=0.01, value=P("storage", "custom_capacity_ah", 2.6), label="Custom Capacity (Ah)"
     )
-    ui_series = N(start=1, stop=8, step=1, value=P("storage", "series", 2), label="Cells in series (S)")
-    ui_parallel = N(start=1, stop=8, step=1, value=P("storage", "parallel", 2), label="Strings in parallel (P)")
+    ui_series = N(start=1, stop=8, step=1, value=P("storage", "series", 2), label="Cells in Series (S)")
+    ui_parallel = N(start=1, stop=8, step=1, value=P("storage", "parallel", 2), label="Strings in Parallel (P)")
     ui_dod = S(
         start=5,
         stop=90,
         step=5,
         value=P("storage", "dod_pct", 30),
         show_value=True,
-        label="Allowed depth of discharge (%)",
+        label="Allowed Depth of Discharge (%)",
     )
     ui_soc0 = S(
         start=10,
@@ -1127,34 +1127,34 @@ def _(
         step=5,
         value=P("storage", "initial_soc_pct", 80),
         show_value=True,
-        label="Initial state of charge (%)",
+        label="Initial State of Charge (%)",
     )
     ui_eff_charge = N(
-        start=50, stop=100, step=0.5, value=P("storage", "charger_eff_pct", 86), label="Charger efficiency (%)"
+        start=50, stop=100, step=0.5, value=P("storage", "charger_eff_pct", 86), label="Charger Efficiency (%)"
     )
     ui_eff_5v = N(
-        start=50, stop=100, step=0.5, value=P("storage", "rail_5v_eff_pct", 90), label="5 V rail efficiency (%)"
+        start=50, stop=100, step=0.5, value=P("storage", "rail_5v_eff_pct", 90), label="5 V Rail Efficiency (%)"
     )
     ui_eff_3v3 = N(
-        start=50, stop=100, step=0.5, value=P("storage", "rail_3v3_eff_pct", 87), label="3V3 rail efficiency (%)"
+        start=50, stop=100, step=0.5, value=P("storage", "rail_3v3_eff_pct", 87), label="3V3 Rail Efficiency (%)"
     )
     ui_uvlo = N(
         start=2.5,
         stop=4.0,
         step=0.05,
         value=P("storage", "uvlo_v_per_cell", 3.5),
-        label="EPS undervoltage lockout (V per cell)",
+        label="EPS Undervoltage Lockout (V per cell)",
     )
     ui_safe_enter = N(
-        start=0, stop=100, step=1, value=P("storage", "safe_enter_soc_pct", 40), label="Enter safe mode below (% SoC)"
+        start=0, stop=100, step=1, value=P("storage", "safe_enter_soc_pct", 40), label="Enter Safe Mode Below (% SoC)"
     )
     ui_safe_exit = N(
-        start=0, stop=100, step=1, value=P("storage", "safe_exit_soc_pct", 60), label="Leave safe mode above (% SoC)"
+        start=0, stop=100, step=1, value=P("storage", "safe_exit_soc_pct", 60), label="Leave Safe Mode Above (% SoC)"
     )
 
     # Radio and beacon
-    ui_tx_w = N(start=0, stop=50, step=0.1, value=P("radio", "tx_w", 6.0), label="Radio transmit draw (W)")
-    ui_rx_w = N(start=0, stop=50, step=0.01, value=P("radio", "rx_w", 0.4), label="Radio receive draw (W)")
+    ui_tx_w = N(start=0, stop=50, step=0.1, value=P("radio", "tx_w", 6.0), label="Radio Transmit Draw (W)")
+    ui_rx_w = N(start=0, stop=50, step=0.01, value=P("radio", "rx_w", 0.4), label="Radio Receive Draw (W)")
     ui_share = S(
         start=0,
         stop=100,
@@ -1165,23 +1165,23 @@ def _(
             P("results.link_budget", "downlink_share_pct", P("allowances", "downlink_share_pct", 80)),
         ),
         show_value=True,
-        label="Downlink share of a pass (%)",
+        label="Downlink Share of a Pass (%)",
     )
     ui_beacon_policy = mo.ui.dropdown(
         options=["Safe mode and commissioning", "Always while the radio is up", "Off"],
         value=P("beacon", "policy", "Safe mode and commissioning"),
-        label="CW and tier beacon policy",
+        label="CW and Tier Beacon Policy",
     )
-    ui_cw_s = N(start=0, stop=120, step=0.5, value=P("beacon", "cw_message_s", 12), label="CW message on air (s)")
-    ui_cw_w = N(start=0, stop=50, step=0.1, value=P("beacon", "cw_power_w", 6.0), label="CW transmit draw (W)")
-    ui_cw_cad = N(start=0, stop=3600, step=10, value=P("beacon", "cw_cadence_s", 300), label="CW cadence (s, 0 = off)")
-    ui_t1_ms = N(start=0, stop=10000, step=0.5, value=P("beacon", "tier1_on_air_ms", 6.5), label="Tier 1 on air (ms)")
+    ui_cw_s = N(start=0, stop=120, step=0.5, value=P("beacon", "cw_message_s", 12), label="CW Message on Air (s)")
+    ui_cw_w = N(start=0, stop=50, step=0.1, value=P("beacon", "cw_power_w", 6.0), label="CW Transmit Draw (W)")
+    ui_cw_cad = N(start=0, stop=3600, step=10, value=P("beacon", "cw_cadence_s", 300), label="CW Cadence (s, 0 = Off)")
+    ui_t1_ms = N(start=0, stop=10000, step=0.5, value=P("beacon", "tier1_on_air_ms", 6.5), label="Tier 1 on Air (ms)")
     ui_t1_cad = N(
-        start=0, stop=3600, step=10, value=P("beacon", "tier1_cadence_s", 60), label="Tier 1 cadence (s, 0 = off)"
+        start=0, stop=3600, step=10, value=P("beacon", "tier1_cadence_s", 60), label="Tier 1 Cadence (s, 0 = Off)"
     )
-    ui_t2_ms = N(start=0, stop=10000, step=0.5, value=P("beacon", "tier2_on_air_ms", 26), label="Tier 2 on air (ms)")
+    ui_t2_ms = N(start=0, stop=10000, step=0.5, value=P("beacon", "tier2_on_air_ms", 26), label="Tier 2 on Air (ms)")
     ui_t2_cad = N(
-        start=0, stop=3600, step=10, value=P("beacon", "tier2_cadence_s", 300), label="Tier 2 cadence (s, 0 = off)"
+        start=0, stop=3600, step=10, value=P("beacon", "tier2_cadence_s", 300), label="Tier 2 Cadence (s, 0 = Off)"
     )
     # The backstop's time on air comes from a link budget profile's per-mode
     # results when it carries a LoRa SF12 row (any LoRa row failing that);
@@ -1202,29 +1202,29 @@ def _(
             _lora_default = float("nan")
         _lora_default = 2.5 if _lora_default != _lora_default else round(_lora_default, 2)
     ui_lora_s = N(
-        start=0, stop=30, step=0.1, value=P("beacon", "lora_on_air_s", _lora_default), label="LoRa backstop on air (s)"
+        start=0, stop=30, step=0.1, value=P("beacon", "lora_on_air_s", _lora_default), label="LoRa Backstop on Air (s)"
     )
-    ui_lora_w = N(start=0, stop=5, step=0.01, value=P("beacon", "lora_power_w", 0.5), label="LoRa transmit draw (W)")
+    ui_lora_w = N(start=0, stop=5, step=0.01, value=P("beacon", "lora_power_w", 0.5), label="LoRa Transmit Draw (W)")
     ui_lora_cad_nom = N(
         start=0,
         stop=3600,
         step=10,
         value=P("beacon", "lora_cadence_nominal_s", 0),
-        label="LoRa cadence, nominal (s, 0 = off)",
+        label="LoRa Cadence, Nominal (s, 0 = Off)",
     )
     ui_lora_cad_deg = N(
         start=0,
         stop=3600,
         step=10,
         value=P("beacon", "lora_cadence_degraded_s", 300),
-        label="LoRa cadence, degraded (s, 0 = off)",
+        label="LoRa Cadence, Degraded (s, 0 = Off)",
     )
 
     # One-shot
     ui_hdrm_w = N(
-        start=0, stop=50, step=0.1, value=P("oneshot", "hdrm_power_w", 5.0), label="Release mechanism draw (W)"
+        start=0, stop=50, step=0.1, value=P("oneshot", "hdrm_power_w", 5.0), label="Release Mechanism Draw (W)"
     )
-    ui_hdrm_s = N(start=0, stop=600, step=1, value=P("oneshot", "hdrm_duration_s", 30), label="Release duration (s)")
+    ui_hdrm_s = N(start=0, stop=600, step=1, value=P("oneshot", "hdrm_duration_s", 30), label="Release Duration (s)")
 
     # Loads table. Rows from the profile's [[loads]] or the shipped defaults.
     _cols = list(LOAD_KEYS)
@@ -1240,7 +1240,7 @@ def _(
         _rows = [dict(zip(_cols, _r, strict=True)) for _r in DEFAULT_LOADS]
     ui_loads = mo.ui.data_editor(pd.DataFrame(_rows, columns=_cols), label="")
 
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
     return (
         ui_altitude,
         ui_am0,
@@ -1349,7 +1349,7 @@ def _(P, PH, mo, ui_loads):
         _short = _n.split(" (")[0]
         _options[f"{_i}. {_short[:27].rstrip() + '…' if len(_short) > 30 else _short}"] = _n
     _label = next((_l for _l, _v in _options.items() if _v == _want), "None")
-    ui_radio_row = mo.ui.dropdown(options=_options, value=_label, label="Radio consumer", full_width=True)
+    ui_radio_row = mo.ui.dropdown(options=_options, value=_label, label="Radio Consumer", full_width=True)
     return (ui_radio_row,)
 
 
@@ -1494,7 +1494,7 @@ def _(
     _mode_inputs = {
         "Over a location": [
             ui_target_same,
-            mo.accordion({"Separate location": mo.vstack([ui_target_lat, ui_target_lon])}),
+            mo.accordion({"Separate Location": mo.vstack([ui_target_lat, ui_target_lon])}),
             ui_reach,
         ],
         "Over a region": [ui_region_s, ui_region_n, ui_region_w, ui_region_e],
@@ -1525,7 +1525,7 @@ def _(
             ui_cell,
             mo.accordion(
                 {
-                    "Custom cell": mo.vstack(
+                    "Custom Cell": mo.vstack(
                         [ui_cell_vmpp, ui_cell_impp, ui_cell_tc, ui_cell_rated, ui_cell_spectrum, ui_cell_area]
                     )
                 }
@@ -1542,10 +1542,10 @@ def _(
             ui_faces_z,
             ui_modules_z,
             ui_attitude,
-            mo.accordion({"Environment and losses": mo.vstack([ui_am0, ui_cell_temp, ui_string_loss])}),
+            mo.accordion({"Environment and Losses": mo.vstack([ui_am0, ui_cell_temp, ui_string_loss])}),
             mo.md("**Storage**"),
             ui_batt,
-            mo.accordion({"Custom cell": mo.vstack([ui_batt_v, ui_batt_ah])}),
+            mo.accordion({"Custom Cell": mo.vstack([ui_batt_v, ui_batt_ah])}),
             ui_series,
             ui_parallel,
             ui_dod,
@@ -1554,7 +1554,7 @@ def _(
             mo.md("The initial charge starts the run; the allowed depth of discharge sets the floor."),
             mo.accordion(
                 {
-                    "Efficiencies and thresholds": mo.vstack(
+                    "Efficiencies and Thresholds": mo.vstack(
                         [ui_eff_charge, ui_eff_5v, ui_eff_3v3, ui_uvlo, ui_safe_enter, ui_safe_exit]
                     )
                 }
@@ -1564,9 +1564,9 @@ def _(
     )
     _right = mo.vstack(
         [
-            mo.md("**Ground station**"),
+            mo.md("**Ground Station**"),
             ui_station,
-            mo.accordion({"Custom station": mo.vstack([ui_lat, ui_lon])}),
+            mo.accordion({"Custom Station": mo.vstack([ui_lat, ui_lon])}),
             ui_min_el,
             mo.md("**Payload**"),
             ui_pay_mode,
@@ -1592,7 +1592,7 @@ def _(
             ui_cw_cad,
             mo.accordion(
                 {
-                    "Tiers 1 and 2, LoRa backstop": mo.vstack(
+                    "Tiers 1 and 2, LoRa Backstop": mo.vstack(
                         [
                             ui_t1_ms,
                             ui_t1_cad,
@@ -1606,7 +1606,7 @@ def _(
                     )
                 }
             ),
-            mo.md("**One-shot**"),
+            mo.md("**One-Shot**"),
             ui_hdrm_w,
             ui_hdrm_s,
         ],
@@ -2607,37 +2607,37 @@ def _(
 
     _cards = [
         mo.stat(
-            label="Requested margin",
+            label="Requested Margin",
             value=_pm(requested_margin_w),
             caption=f"{fmt_num(gen_wh_day, 1)} in / {fmt_num(sched_wh_day, 1)} Wh/day asked; after safe-mode shedding {_pm(margin_w)}",
             bordered=True,
         ),
         mo.stat(
-            label="Worst state of charge",
+            label="Worst State of Charge",
             value=f"{min_soc * 100:.0f}%",
             caption=f"Floor {soc_floor * 100:.0f}%; pack {fmt_num(pack_wh, 1)} Wh, {fmt_num(usable_wh, 1)} Wh usable",
             bordered=True,
         ),
         mo.stat(
-            label="Sustainable pass minutes",
+            label="Sustainable Pass Minutes",
             value=f"{_fin(sustainable_pass_min, 0)} /day",
             caption=f"{fmt_num(contact_min_per_day, 1)} min/day offered by {passes_per_day:.2f} passes",
             bordered=True,
         ),
         mo.stat(
-            label="Sustainable activations",
+            label="Sustainable Activations",
             value=f"{_fin(sustainable_frames, 1)} /day",
             caption=f"{frames_per_day_taken:.2f} scheduled, {completed_per_day:.2f} completed per day; {fmt_num(activation_duration_s, 0)} s each",
             bordered=True,
         ),
         mo.stat(
-            label="CW beacon, all day",
+            label="CW Beacon, All Day",
             value=f"{fmt_num(cw_wh_day, 2)} Wh/day",
             caption=f"{cw_wh_day / gen_wh_day * 100:.0f}% of generation" if gen_wh_day > 0 else "no generation",
             bordered=True,
         ),
         mo.stat(
-            label="Degraded mode",
+            label="Degraded Mode",
             value=_pm(degraded_margin_w),
             caption="closes" if degraded_margin_w >= 0 else "does not close",
             bordered=True,
@@ -2950,7 +2950,7 @@ def _(
         alt.Chart(_power)
         .mark_line(interpolate="step-after", clip=True)
         .encode(
-            x=alt.X("Hours:Q", title="Hours from the epoch (first day)", scale=alt.Scale(domain=[0, 24])),
+            x=alt.X("Hours:Q", title="Hours From the Epoch (First Day)", scale=alt.Scale(domain=[0, 24])),
             y=alt.Y("W:Q", title="W"),
             color=alt.Color(
                 "Series:N",
@@ -2964,7 +2964,7 @@ def _(
         alt.layer(_shade, _band_pass, _band_img, _lines).properties(
             width="container",
             height=260,
-            title="Power over the first day – gray: eclipse; orange: passes; green: payload activations",
+            title="Power Over the First Day – Gray: Eclipse; Orange: Passes; Green: Payload Activations",
         )
     )
 
@@ -2977,8 +2977,8 @@ def _(
         alt.Chart(_socdf)
         .mark_line(color=PALETTE[0], clip=True)
         .encode(
-            x=alt.X("Hours:Q", title="Hours from the epoch"),
-            y=alt.Y("SoC:Q", title="State of charge (%)", scale=alt.Scale(domain=[0, 100])),
+            x=alt.X("Hours:Q", title="Hours From the Epoch"),
+            y=alt.Y("SoC:Q", title="State of Charge (%)", scale=alt.Scale(domain=[0, 100])),
             tooltip=[alt.Tooltip("Hours:Q", format=".2f"), alt.Tooltip("SoC:Q", format=".1f")],
         )
     )
@@ -2993,7 +2993,7 @@ def _(
         ).properties(
             width="container",
             height=240,
-            title="State of charge – dashed: discharge floor; dotted: safe-mode entry; ticks: in safe mode",
+            title="State of Charge – Dashed: Discharge Floor; Dotted: Safe-Mode Entry; Ticks: In Safe Mode",
         )
     )
     mo.vstack([mo.md("## Day in the Life"), power_chart, soc_chart])
@@ -3125,7 +3125,7 @@ def _(
     )
     mo.accordion(
         {
-            f"Passes over {station_name} and payload activations ({ui_pay_mode.value.lower()})": mo.vstack(
+            f"Passes Over {station_name} and Payload Activations ({ui_pay_mode.value.lower()})": mo.vstack(
                 [
                     mo.md(
                         f"{len(passes)} passes, {fmt_num(sum(p['duration_min'] for p in passes), 1)} minutes in total; {len(activations)} candidate activations, {activations_scheduled} scheduled, {activations_completed} completed."
@@ -3512,19 +3512,19 @@ def _(
                         data=report_md.encode("utf-8"),
                         filename=f"bac-power-budget-{_slug}-{_today}.md",
                         mimetype="text/markdown",
-                        label="Download report (.md)",
+                        label="Download Report (.md)",
                     ),
                     mo.download(
                         data=profile_toml.encode("utf-8"),
                         filename=f"bac-power-budget-profile-{_today}.toml",
                         mimetype="application/toml",
-                        label="Download profile (.toml)",
+                        label="Download Profile (.toml)",
                     ),
                     mo.download(
                         data=ledger_csv.encode("utf-8"),
                         filename=f"bac-power-budget-ledger-{_today}.csv",
                         mimetype="text/csv",
-                        label="Download ledger (.csv)",
+                        label="Download Ledger (.csv)",
                     ),
                 ],
                 justify="start",

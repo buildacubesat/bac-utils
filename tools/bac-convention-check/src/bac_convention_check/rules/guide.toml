@@ -276,7 +276,7 @@ allow = [
   "mm", "cm", "km", "nm", "kg", "mg", "ms", "ns", "ps", "px", "em", "rem", "pt", "rpm", "bps", "kbps",
   "dpi", "ppm", "deg", "rad", "mil", "mils",
   "uv", "git", "pip", "npm", "marimo", "pytest", "ruff", "kicad-cli", "mkdocs", "cron", "systemd",
-  "ssh", "sudo", "bash", "zsh", "make", "west", "gdb", "openocd", "dfu-util", "slcand", "candump",
+  "ssh", "sudo", "bash", "zsh", "gdb", "openocd", "dfu-util", "slcand", "candump",
   "cansend", "ffmpeg", "pandoc", "stdout", "stderr", "stdin", "localhost",
 ]
 
