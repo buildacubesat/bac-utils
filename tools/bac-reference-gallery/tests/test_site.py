@@ -14,7 +14,7 @@ ORDER = [
     "ops-vs-mission",
     "document-family",
     "interface-patterns",
-    "data-visualisation",
+    "data-visualization",
     "physical-interface",
     "product-sheet",
 ]

@@ -8,7 +8,7 @@ This file is a maintenance aid, not a fourth design authority.
 | `ops-vs-mission` | BAC Identity Guide | communication-mode choice, accent hierarchy, Mission surfaces, Ops restraint |
 | `document-family` | BAC Identity Guide | application across technical and presentation documents |
 | `interface-patterns` | BAC Interface Design Guide | the five states (color, shape, word), pill controls and form fields, tables, light/dark with the neutral state accent, terminal profile |
-| `data-visualisation` | BAC Interface Design Guide + Identity Guide | ops series order, stroke encoding, accessibility, the nebula triad on a Mission chart |
+| `data-visualization` | BAC Interface Design Guide + Identity Guide | ops series order, stroke encoding, accessibility, the nebula triad on a Mission chart |
 | `physical-interface` | BAC Interface Design Guide | LED semantics, silkscreen/position, shared-indicator accessibility |
 | `product-sheet` | BAC Identity Guide + Interface Design Guide | Mission collateral hierarchy, recessed viewport, paper wells, technical tables, restrained semantic status |
 

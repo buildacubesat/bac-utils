@@ -29,7 +29,7 @@ Opening `index.html` from disk works in a browser installed as a system package.
 2. `ops-vs-mission` – the same technical content in Ops and in Mission.
 3. `document-family` – engineering report, README, product sheet, presentation and datasheet voices.
 4. `interface-patterns` – pill controls, form fields, the five states in color, shape and word, callouts, stat cards, tables, a dark-mode panel with the neutral state accent and terminal output.
-5. `data-visualisation` – the ops series order, stroke encoding, direct labels and the nebula triad on a Mission chart.
+5. `data-visualization` – the ops series order, stroke encoding, direct labels and the nebula triad on a Mission chart.
 6. `physical-interface` – LED semantics, silkscreen labels, the shared R/Y/G indicator and traceability labels.
 7. `product-sheet` – a full portrait Mission product sheet (1055 × 1491 px), print-first.
 

@@ -131,7 +131,7 @@ def test_bulk_import_sequential_with_filter_and_fps(bpy, extension, scene, clips
     assert run.summary() == "Finished: 4 imported, 2 too short, 0 failed"
 
 
-def test_bulk_import_silent_clip_gets_no_sound_strip_and_keeps_colour_management(bpy, extension, scene, clips):
+def test_bulk_import_silent_clip_gets_no_sound_strip_and_keeps_color_management(bpy, extension, scene, clips):
     view_transform = scene.view_settings.view_transform
     run, results = run_import(bpy, scene, [clips / "silent.mp4"], match_fps=False)
     assert results == [("imported", "24 frames at 1")]  # a 1 s clip at 25 fps, retimed to the 24 fps scene
@@ -347,7 +347,7 @@ def test_proxy_run_existing_stale_custom_file_and_timeout(bpy, extension, scene,
         assert run.tick() == "timeout" and run.timed_out == 1
 
 
-def test_proxy_operator_without_strips_is_cancelled(bpy, extension, scene):
+def test_proxy_operator_without_strips_is_canceled(bpy, extension, scene):
     with sequencer_override(bpy, scene):
         assert bpy.ops.sequencer.bac_sequential_proxies() == {"CANCELLED"}
 

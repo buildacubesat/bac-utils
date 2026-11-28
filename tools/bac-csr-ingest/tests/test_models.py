@@ -32,13 +32,13 @@ def test_clean_text_link_safe():
     assert clean_text("GNSS [Draft] `code` **bold**", link_safe=True) == "GNSS (Draft) 'code' bold"
 
 
-def test_title_and_description_are_sanitised():
+def test_title_and_description_are_sanitized():
     d = decision(title="Evil <img src=x onerror=alert(1)> [x]", description="<script>x</script>Plain text")
     assert d.title == "Evil (x)"
     assert d.description == "Plain text"
 
 
-def test_sanitised_title_must_still_meet_min_length():
+def test_sanitized_title_must_still_meet_min_length():
     with pytest.raises(ValidationError):
         decision(title="<b></b>")
 

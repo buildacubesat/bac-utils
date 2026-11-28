@@ -48,7 +48,7 @@ def test_find_markers():
     assert find_markers(text, root, "nothing") == []
 
 
-def test_rectangular_box_uses_the_centred_square():
+def test_rectangular_box_uses_the_centered_square():
     text = '(kicad_pcb (version 20241229)\n\t(gr_text_box "M"\n\t\t(start 10 10)\n\t\t(end 30 20)\n\t\t(layer "F.SilkS")\n\t)\n)\n'
     p = find_markers(text, sexp.parse(text), "M")[0]
     assert (p.x0, p.y0, p.side) == (15.0, 10.0, 10.0)

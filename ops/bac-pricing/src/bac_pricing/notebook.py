@@ -999,7 +999,7 @@ def _(
                 f"domestic market · ×{_dom['multiplier']:.2f}" if _dom else "",
             ),
             _stat(
-                f"{pr.realised_margin:.1%}", "Realized margin", f"target {model.cfg['financials']['target_margin']:.0%}"
+                f"{pr.realized_margin:.1%}", "Realized margin", f"target {model.cfg['financials']['target_margin']:.0%}"
             ),
             _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit", f"on {fmt(ru.batch)} units"),
         ]
@@ -1024,7 +1024,7 @@ def _(base_ccy, fmt, mo, pr, ru):
             _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net revenue"),
             _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "incl. safety factors"),
             _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit"),
-            _stat(f"{pr.realised_margin:.1%}", "Realized margin"),
+            _stat(f"{pr.realized_margin:.1%}", "Realized margin"),
             _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted paying units"),
             _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed cost", "forgone against full price"),
         ]
@@ -1251,14 +1251,14 @@ def _(
             "Bank and fees": ru.bank,
             "Import duties": ru.duties,
             "Consumables": ru.consumables,
-            "Labour": ru.labour,
+            "Labor": ru.labor,
         }
     else:
         _agg = {}
         for _l in ru.leaves:
             _k = (_l.vendor or "–") if _mode == "Vendor" else (model.items[_l.item_id].get("subcategory") or "–")
             _agg[_k] = _agg.get(_k, 0.0) + _l.landed
-        _agg["Labor and consumables"] = ru.labour + ru.consumables
+        _agg["Labor and consumables"] = ru.labor + ru.consumables
     _tot = sum(_agg.values()) or 1
     _df = pd.DataFrame(
         [

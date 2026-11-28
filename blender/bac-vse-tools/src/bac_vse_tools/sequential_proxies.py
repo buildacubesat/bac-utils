@@ -186,8 +186,8 @@ class ProxyRun:
         self.wait = None
         self.artifact = None
 
-    def summary(self, cancelled: bool = False) -> str:
-        head = "Cancelled" if cancelled else "Finished"
+    def summary(self, canceled: bool = False) -> str:
+        head = "Canceled" if canceled else "Finished"
         return f"{head}: {self.built} built, {self.timed_out} timed out, {self.skipped} skipped"
 
 
@@ -233,7 +233,7 @@ class BAC_OT_vse_sequential_proxies(Operator):
     def modal(self, context, event):
         run = self._run
         if event.type == "ESC":
-            self._finish(context, cancelled=True)
+            self._finish(context, canceled=True)
             return {"CANCELLED"}
         if event.type != "TIMER" or run is None:
             return {"PASS_THROUGH"}  # the editor stays usable while proxies build
@@ -258,20 +258,20 @@ class BAC_OT_vse_sequential_proxies(Operator):
 
     def cancel(self, context):
         """Blender ends the modal itself (file load, window closed): release the timer and the progress bar."""
-        self._finish(context, cancelled=True)
+        self._finish(context, canceled=True)
 
     def _status(self, context, text: str) -> None:
         _common.set_status(context.window_manager, STATUS_PROP, text)
         _common.set_status_text(context, text)
 
-    def _finish(self, context, cancelled: bool = False) -> None:
+    def _finish(self, context, canceled: bool = False) -> None:
         _common.stop_timer(self, context)
         wm = context.window_manager
         wm.progress_end()
         if self._selection is not None and context.scene.sequence_editor is not None:
             _common.restore_selection(context.scene.sequence_editor, self._selection)
             self._selection = None
-        text = self._run.summary(cancelled) if self._run else ("Cancelled" if cancelled else "Finished")
+        text = self._run.summary(canceled) if self._run else ("Canceled" if canceled else "Finished")
         _common.set_status(wm, STATUS_PROP, f"Proxies – {text}")
         _common.set_status_text(context, None)
         self.report({"INFO"}, text)

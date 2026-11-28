@@ -115,7 +115,7 @@ def test_out_dir_that_is_a_file(photos: Path, tmp_path: Path):
     assert "not a directory" in result.stderr
 
 
-def test_run_reports_and_summarises(photos: Path, monkeypatch):
+def test_run_reports_and_summarizes(photos: Path, monkeypatch):
     """The GUI is replaced by a stand-in that saves the first image, skips one, fails one and quits."""
 
     def fake_run(jobs, options: ExportOptions, *, report):

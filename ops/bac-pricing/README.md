@@ -49,7 +49,7 @@ base       = unit_price × fx × qty                    per leaf, summed
 + duties   = base × ship × bank × (duties_factor – 1)
 = landed materials
 + consumables (per edge, per parent instance, per unit of root)
-+ labour (minutes → person-days → base currency via salary)
++ labor (minutes → person-days → base currency via salary)
 = direct cost
 × expense_safety × overhead_safety
 = total recoverable cost

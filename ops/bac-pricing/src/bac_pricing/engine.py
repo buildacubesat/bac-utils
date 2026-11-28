@@ -181,7 +181,7 @@ def parent_instances(model: Model, root: str) -> dict[str, float]:
     return inst
 
 
-def labour_minutes_per_unit(model: Model, root: str) -> float:
+def labor_minutes_per_unit(model: Model, root: str) -> float:
     """Total labor minutes (assy+qc+pack+ship) for ONE unit of root."""
     inst = parent_instances(model, root)
     total = 0.0
@@ -263,8 +263,8 @@ class CostRollup:
     duties: float
     landed: float
     consumables: float  # batch total
-    labour_min_per_unit: float
-    labour: float  # batch total
+    labor_min_per_unit: float
+    labor: float  # batch total
     direct: float
     contingency: float
     total: float  # total recoverable cost (batch)
@@ -284,10 +284,10 @@ def rollup(model: Model, root: str, batch: float) -> CostRollup:
     duty = sum(leaf.duties for leaf in leaves)
     landed = base + ship + bank + duty
     cons = consumables_per_unit(model, root) * batch
-    lab_min = labour_minutes_per_unit(model, root)
+    lab_min = labor_minutes_per_unit(model, root)
     day_rate = fin["salary_monthly"] * fin["social_insurance_factor"] / fin["working_days_per_month"]
-    labour = day_rate * (lab_min * batch / (60 * fin["hours_per_day"]))
-    direct = landed + cons + labour
+    labor = day_rate * (lab_min * batch / (60 * fin["hours_per_day"]))
+    direct = landed + cons + labor
     safety = fin["expense_safety_factor"] * fin["overhead_safety_factor"]
     total = direct * safety
     return CostRollup(
@@ -299,8 +299,8 @@ def rollup(model: Model, root: str, batch: float) -> CostRollup:
         duties=duty,
         landed=landed,
         consumables=cons,
-        labour_min_per_unit=lab_min,
-        labour=labour,
+        labor_min_per_unit=lab_min,
+        labor=labor,
         direct=direct,
         contingency=total - direct,
         total=total,
@@ -389,7 +389,7 @@ class PriceResult:
     price_incl_vat: float
     implied_np_discount: float
     net_revenue: float  # cross-check, must equal target
-    realised_margin: float  # cross-check, must equal target margin
+    realized_margin: float  # cross-check, must equal target margin
     absorbed_discounts: float = 0.0  # forgone revenue vs full price across
     # zero-rev units + partial (edu/NP) tiers
     valid: bool = True  # False when the composition is unpriceable
@@ -451,7 +451,7 @@ def derive_root_price(model: Model, ru: CostRollup) -> PriceResult:
             price_incl_vat=0.0,
             implied_np_discount=0.0,
             net_revenue=0.0,
-            realised_margin=0.0,
+            realized_margin=0.0,
             valid=False,
             error=msg,
         )
@@ -492,7 +492,7 @@ def derive_root_price(model: Model, ru: CostRollup) -> PriceResult:
         price_incl_vat=base_price * (1 + fin["vat"]),
         implied_np_discount=(1 - np_basis / base_price) if base_price else 0.0,
         net_revenue=net,
-        realised_margin=(net - total) / net if net else 0.0,
+        realized_margin=(net - total) / net if net else 0.0,
         absorbed_discounts=absorbed,
     )
 

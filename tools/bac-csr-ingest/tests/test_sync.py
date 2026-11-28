@@ -137,7 +137,7 @@ def test_render_refuses_unparsed_and_duplicate_ids(site):
         )
 
 
-def test_render_after_sync_normalises_only_target_block(site):
+def test_render_after_sync_normalizes_only_target_block(site):
     repo, index = ctx(site)
     sync(repo.scan(), index, apply=True)
     tools_before = (site / "docs" / "tools.md").read_text()

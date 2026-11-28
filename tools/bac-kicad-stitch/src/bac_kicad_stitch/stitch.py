@@ -188,7 +188,7 @@ def plan(board: Board, s: Settings) -> Result:
 
     coverage_after = _coverage(dist, target, pitch)
     gap_mask = target & ~coverable
-    gaps = _gap_centres(fx, fy, dist, gap_mask, pitch)
+    gaps = _gap_centers(fx, fy, dist, gap_mask, pitch)
     return Result(
         pitch=pitch,
         fence_pitch=fence_pitch,
@@ -215,7 +215,7 @@ def _coverage(dist: np.ndarray, target: np.ndarray, pitch: float) -> float:
     return float((dist[target] <= pitch).sum()) / n
 
 
-def _gap_centres(
+def _gap_centers(
     fx: np.ndarray, fy: np.ndarray, dist: np.ndarray, gap_mask: np.ndarray, pitch: float
 ) -> list[tuple[float, float, float]]:
     """One representative point per gap region: the farthest-from-any-via point, regions merged within a pitch."""

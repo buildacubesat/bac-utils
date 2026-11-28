@@ -133,12 +133,12 @@ def test_gizmo_axis_length_is_true_scale():
     wide = np.nonzero(counts >= 10)[0]  # the end bar (12 px wide) and the "Zp" letters above it; the axis is 2 px
     bar_rows = np.split(wide, np.nonzero(np.diff(wide) > 1)[0] + 1)[-1]  # the cluster nearest the origin is the bar
     assert bar_rows.size >= 1
-    grey = (
+    gray = (
         (np.abs(out[:, :, 0].astype(int) - 0x6E) < 12)
         & (np.abs(out[:, :, 2].astype(int) - 0x6E) < 12)
         & (out[:, :, 3] > 100)
     )
-    dot_rows = np.nonzero(grey.sum(axis=1) >= 3)[0]  # the origin dot
+    dot_rows = np.nonzero(gray.sum(axis=1) >= 3)[0]  # the origin dot
     assert dot_rows.size >= 1
     unit_px = 2 * 28.7 * np.cos(np.radians(22.5))
     assert dot_rows.mean() - bar_rows.mean() == pytest.approx(unit_px, abs=1.5)

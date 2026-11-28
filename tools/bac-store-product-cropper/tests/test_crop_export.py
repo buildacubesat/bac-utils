@@ -9,7 +9,7 @@ from bac_store_product_cropper.export import ExportOptions, export_sized, prepar
 from PIL import Image
 
 
-def test_initial_crop_is_the_largest_centred_rectangle():
+def test_initial_crop_is_the_largest_centered_rectangle():
     wide = CropState.initial(800, 400, 1.0)
     assert (wide.cw, wide.ch, wide.cx, wide.cy) == (400, 400, 400, 200)
     assert wide.box() == (200, 0, 600, 400)

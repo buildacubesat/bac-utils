@@ -304,7 +304,7 @@ def _read_footprint(
         if prop.value(1) == "Reference":
             reference = prop.value(2)
     courtyard_parts: list[BaseGeometry] = []
-    pad_centres: list[tuple[float, float]] = []
+    pad_centers: list[tuple[float, float]] = []
     for item in fp.children():
         head = item.head or ""
         if head == "pad":
@@ -312,7 +312,7 @@ def _read_footprint(
             pad_net = _net_of(item)
             shape = pad_shape(item, tf)
             at = item.child("at")
-            pad_centres.append(tf.point(float(at.value(1)), float(at.value(2))) if at else tf.point(0, 0))
+            pad_centers.append(tf.point(float(at.value(1)), float(at.value(2))) if at else tf.point(0, 0))
             hole = pad_hole(item, tf)
             if hole is not None:
                 holes.append(hole)
@@ -347,4 +347,4 @@ def _read_footprint(
     courtyard = None
     if courtyard_parts:
         courtyard = shapely.unary_union(courtyard_parts).convex_hull
-    footprints.append(Footprint(reference, courtyard, len(pad_centres), _min_pitch(pad_centres)))
+    footprints.append(Footprint(reference, courtyard, len(pad_centers), _min_pitch(pad_centers)))

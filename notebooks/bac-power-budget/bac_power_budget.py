@@ -2215,7 +2215,7 @@ def _(
             _t0, _t1 = float(t_s[s0]), float(t_s[e0 - 1]) + step_s
             if _hold:
                 _out.append((_t0, _t1))
-            elif at == "centre":
+            elif at == "center":
                 _mid = (_t0 + _t1) / 2
                 _out.append((_mid - _active / 2, _mid + _active / 2))
             else:
@@ -2223,7 +2223,7 @@ def _(
         return _out
 
     if _mode == "Over a location":
-        candidates = _window_from_runs(in_reach, at="centre")
+        candidates = _window_from_runs(in_reach, at="center")
     elif _mode == "Over a region":
         _lat_ok = (sub_lat >= float(ui_region_s.value)) & (sub_lat <= float(ui_region_n.value))
         _w, _e = float(ui_region_w.value), float(ui_region_e.value)

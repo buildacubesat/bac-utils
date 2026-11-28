@@ -165,13 +165,13 @@ def symbol_group(color: str, ox: float = 0, oy: float = 0) -> str:
     left, right = cx - half, cx + half
     outline, on_curve = rounded(cube_hexagon(cx, top), CORNER)
 
-    centre_top, centre_mid = (cx, top + EDGE), (cx, top + 2 * EDGE)
+    center_top, center_mid = (cx, top + EDGE), (cx, top + 2 * EDGE)
     left_mid, right_mid = (left, top + 1.5 * EDGE), (right, top + 1.5 * EDGE)
     # inner edges end on the rounded corners, not at the sharp vertices
     edges = (
-        f"M{_pt(on_curve[5])} L{_pt(centre_top)} L{_pt(on_curve[1])} "
-        f"M{_pt(centre_top)} L{_pt(on_curve[3])} "
-        f"M{_pt(left_mid)} L{_pt(centre_top)} L{_pt(right_mid)} L{_pt(centre_mid)} Z"
+        f"M{_pt(on_curve[5])} L{_pt(center_top)} L{_pt(on_curve[1])} "
+        f"M{_pt(center_top)} L{_pt(on_curve[3])} "
+        f"M{_pt(left_mid)} L{_pt(center_top)} L{_pt(right_mid)} L{_pt(center_mid)} Z"
     )
     ry = DOT_RX / math.sqrt(3)
     return (

@@ -411,7 +411,7 @@ def _(PACK, mo):
     ui_axes = mo.ui.dictionary(_sliders)
     _bands = [_b["name"] for _b in PACK["meta"]["bands"]]
     ui_band = mo.ui.dropdown(options=_bands, value=PACK["meta"]["primary_band"], label="Band for the numbers")
-    ui_freq = mo.ui.dropdown(options=["low", "centre", "high"], value="centre", label="Pattern frequency in the band")
+    ui_freq = mo.ui.dropdown(options=["low", "center", "high"], value="center", label="Pattern frequency in the band")
     ui_planes = mo.ui.multiselect(options=["0", "45", "90", "135"], value=["0", "90"], label="Cut planes (phi, deg)")
     ui_show_geometry = mo.ui.switch(value=True, label="3D geometry")
     ui_show_pattern = mo.ui.switch(value=True, label="3D pattern")
@@ -499,7 +499,7 @@ def _(AXES, PACK, ui_axes, ui_band, ui_freq, ui_planes):
     ACTIVE = max(_dev, key=lambda _k: abs(_dev[_k])) if MOVED else None
     MODE = "nominal" if not MOVED else ("axis" if len(MOVED) == 1 else "estimate")
     BAND = next(_b for _b in PACK["meta"]["bands"] if _b["name"] == ui_band.value)
-    F_PICK = {"low": BAND["low_hz"], "centre": (BAND["low_hz"] + BAND["high_hz"]) / 2, "high": BAND["high_hz"]}[
+    F_PICK = {"low": BAND["low_hz"], "center": (BAND["low_hz"] + BAND["high_hz"]) / 2, "high": BAND["high_hz"]}[
         ui_freq.value
     ]
     PLANES = [float(_p) for _p in ui_planes.value] or [0.0]

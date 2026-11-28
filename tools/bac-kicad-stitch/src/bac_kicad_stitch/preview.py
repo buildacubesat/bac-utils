@@ -101,8 +101,8 @@ def write_svg(path: Path, board: Board, result: Result, *, step: float, avoided:
     ]
     font = f'font-family="sans-serif" font-size="11" fill="{INK}"'
     lx = 10.0
-    for colour, label in legend:
-        swatch = f'fill="{colour}" stroke="{INK}" stroke-width="0.5"'
+    for color, label in legend:
+        swatch = f'fill="{color}" stroke="{INK}" stroke-width="0.5"'
         parts.append(f'<rect x="{lx:.0f}" y="{ly:.0f}" width="12" height="12" {swatch}/>')
         parts.append(f'<text x="{lx + 16:.0f}" y="{ly + 10:.0f}" {font}>{label}</text>')
         lx += 16 + 7 * len(label) + 14
