@@ -4,7 +4,7 @@ Build a CubeSat – the shared scaffold every BAC command-line tool is built on.
 
 Lifted from the CSR Ingest reference implementation (`csr_ingest/ui.py`, `errors.py`, `config.py`, the `main()` boundary in `cli.py`) and generalised.
 
-## 1. What it provides
+## 1. What It Provides
 
 | Module | Contents |
 | :-- | :-- |
@@ -68,11 +68,11 @@ bac-common = { workspace = true }
 
 Interactive prompts are not part of the core; install the `prompts` extra (`InquirerPy`) in tools that need guided selection. The Google client libraries are the `gsheets` extra (`google-api-python-client`, `google-auth`); a tool that reads a spreadsheet depends on `bac-common[gsheets]`, every other tool stays without them.
 
-## 3. Rules the helpers enforce
+## 3. Rules the Helpers Enforce
 
 Every message may contain Rich markup, so anything from outside the tool – file names, model output, user input – goes through `ui.esc()` or `ui.path()`. `summary()` right-aligns values and is meant to be called on every exit path, including partial failure. `make_progress()` shows the task name, the bar and exactly one status column. Errors print to stderr as `ERROR message` with an indented next step; the exit codes are 0, 1 and 2 only.
 
-## 4. Version history
+## 4. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

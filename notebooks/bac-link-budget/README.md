@@ -17,7 +17,7 @@ The file runs on [molab](https://molab.marimo.io) unchanged. The two bac.page li
 
 The panel starts from the BAC demo mission on UHF. `examples/` holds the three profiles the notebook ships, as the "Download profile" button writes them: `bac-link-budget-profile-bac-demo-uhf.toml`, `bac-link-budget-profile-bac-demo-s-band.toml` (full duplex, 100k) and `bac-link-budget-profile-generic-amateur-1u.toml`. Load one with the button at the top of the notebook; a key you leave out keeps the default. The export carries `[results.link_budget]` – usable kB/day, pass statistics, one `[[results.link_budget.modes]]` table per mode – for the siblings, and ignores it when loaded back. An optical payload profile loads with its target as the station, a power budget profile with its orbit, station and downlink share.
 
-## 3. Numbers at the defaults
+## 3. Numbers at the Defaults
 
 Bern, 500 km SSO, 10° minimum elevation, 3 dB target, seven days × eight phases, half duplex, 80 % downlink share: 3.68 passes per day, 5.67 min mean pass, 20.9 min contact per day, 94.47 min period, 1'563 km visibility radius; 50k GFSK 3'171 kB/day at the target margin (2'720 kB on the 10th-percentile day, 5'005 kB at 0 dB), margin 1.0 dB at 10° and 12.7 dB at zenith, uplink 12.6 dB; LoRa SF7 3'559 bps information rate over a 71.9 ms packet, SF12 141 bps over 1'810 ms; the S-band profile 2'395 kB/day (400 kB on the 10th-percentile day). These are the regression figures `tests/test_link_budget.py` holds, from the 0.7.1 handoff. Against 450 km (0.7.0): 0.25 more passes and 2.8 more contact minutes per day, 0.7 dB less margin at 10° on every link, 50 kB/day less on UHF because fewer minutes of each longer pass clear the target.
 
@@ -29,7 +29,7 @@ uv run --no-sync pytest notebooks/bac-link-budget
 
 The notebook runs once per test module through `notebooks/notebook_harness.py` (`app.run()`, then `defs`); profile tests run a patched copy with the profile swapped in for the upload element. The tests check the pass statistics, every row of the mode table, the LoRa airtime formula against the datasheet case, the export contract and its round trip, the S-band and generic profiles, duplicate mode names, and that `examples/` matches the shipped profile strings. `notebooks/tests/test_cross.py` checks the exchange with the siblings.
 
-## 5. Version history
+## 5. Version History
 
 The notebook's revision-history cell has the full text of every row.
 

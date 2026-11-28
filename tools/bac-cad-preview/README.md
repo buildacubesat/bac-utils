@@ -31,7 +31,7 @@ Each input becomes `<stem>.webp` next to it, or in `--out-dir DIR` (created if m
 
 Exit codes: `0` every file rendered or skipped, `1` at least one file failed, `2` bad arguments or an output collision.
 
-## 3. How the view is built
+## 3. How the View Is Built
 
 The view is "one model face toward the viewer, then the kicad-cli oblique". `--face` names the model axis that faces the viewer, in the project's axis letters: `xp`, `xm`, `yp`, `ym`, `zp`, `zm`. Z stays up on screen for the X and Y faces, and Y is up for `zp` and `zm` (the KiCad board frame). The signed spellings (`x`, `-x`, `+y` …) and kicad-cli's side names (`top` = `zp`, `front` = `ym`, `bottom` = `zm` …) are accepted as aliases; the log line always shows the letter form. On top of that base frame the oblique rotation Rx(x) · Ry(y) · Rz(z) is applied exactly as `kicad-cli pcb render --rotate` does it (glm::rotate chain in KiCad's `CAMERA::updateRotationMatrix`), default `22.5,-22.5,0`, orthographic projection, model centred on its bounding box.
 
@@ -41,7 +41,7 @@ The view is "one model face toward the viewer, then the kicad-cli oblique". `--f
 
 Framing is the artifacts pipeline: render at 2160 × 2160 px, crop to the content, pad by 10 % of the content size per side, centre on a square canvas, resize to 720 px, save as lossless WebP (Pillow's libwebp at method 6, as `cwebp -z 9` did).
 
-## 4. Colours and materials
+## 4. Colours and Materials
 
 STEP files carry colours per solid and per face (XCAF). KiCad's and FreeCAD's exporters write them, so a board renders with its mask, pads and the component models' own colours. A face without a colour inherits its solid's, then the assembly instance's, then `--color`. STEP has no material model beyond colour and transparency; transparency is ignored and everything renders opaque.
 
@@ -49,7 +49,7 @@ STL has no colour at all, and 3MF, OBJ and PLY usually none either, so mesh file
 
 Shading is two-sided Lambert with an ambient floor, a camera headlight, a key light from the upper left and a light along the model's Zp axis, which stands in for KiCad's side lights at elevation 90. Thin dark lines mark silhouettes and creases so flat-shaded geometry stays readable (`--no-edges` turns them off). KiCad's raytraced shadows and ambient occlusion are not reproduced.
 
-## 5. Scale gizmo
+## 5. Scale Gizmo
 
 The gizmo bottom left draws the model's Xp (red), Yp (green) and Zp (blue) axes, rotated with the view and projected at the image's own px/mm, so it is a true scale and orientation reference and an axis along the viewing direction is foreshortened like the model. Each axis runs from an origin dot to an end bar one main unit away. The unit text is written along the most horizontal axis, underneath it and rotated with it, so the dot-to-bar distance reads as a dimension. The unit is chosen from the 1-2-5 series (1, 2, 5, 10, 20, 50 mm …) as the largest whose axis stays within 90 px, or set with `--gizmo-unit`; since the arms are true scale, their length only changes when the unit steps. Where the gizmo overlaps the model a faint light halo keeps it legible. `--no-gizmo` omits it.
 
@@ -81,7 +81,7 @@ The STEP loader test runs only when `cadquery-ocp` is importable (`uv pip instal
 
 MIT – see the BAC licensing conventions (software: MIT, hardware: CERN OHL-S 2.0, documentation: CC BY-SA 4.0).
 
-## 10. Version history
+## 10. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

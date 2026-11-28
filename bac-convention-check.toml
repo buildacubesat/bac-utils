@@ -17,3 +17,7 @@ max_hits = 40
 # The Codeberg owner slug and the tokens' reverse-domain extension key are identifiers
 # in these READMEs, not display names.
 B2 = ["tools/bac-issue-print/README.md", "tools/bac-design-tokens/README.md"]
+
+[options.T1]
+# molab is marimo's hosted notebook service and is lowercase by name.
+allow = ["molab"]

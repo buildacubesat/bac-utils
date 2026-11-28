@@ -1,4 +1,4 @@
-# ops – the business operations suite
+# Ops – The Business Operations Suite
 
 Build a CubeSat – the tools that turn hardware into shipped product: what a batch should cost, what was spent and what is in stock, whether each unit is good, and how a paid order becomes a parcel. The suite concept of 2026-07-06 describes four engines over one PostgreSQL store with two run modes, standalone (an engine's own notebook) and orchestrated (one web app with every engine behind a common index). Files are imports and exports, never a second live copy.
 
@@ -10,7 +10,7 @@ Build a CubeSat – the tools that turn hardware into shipped product: what a ba
 
 Inventory and spending, quality control and fulfilment follow as engines of their own, each registering its tables and its notebook through the two entry-point groups `bac_suite.engines` and `bac_suite.apps`.
 
-## 1. Getting started
+## 1. Getting Started
 
 ```sh
 uv run bac-db --init              # backend, data directory, DSN (writes ~/.config/bac/bac-suite.toml and <data_dir>/.env)
@@ -25,7 +25,7 @@ Without Postgres, answer `files` to the backend question: the engines then read 
 
 Two network calls happen at run time: the notebooks load their fonts from Google Fonts, and the pricing notebook's "Sync FX" button fetches exchange rates from frankfurter.dev. Nothing else leaves the machine. Marimo has no authentication: `--host 0.0.0.0` exposes an editable notebook to the network, and both launchers say so.
 
-## 2. Version history
+## 2. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

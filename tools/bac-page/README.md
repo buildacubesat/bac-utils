@@ -28,7 +28,7 @@ Standard flags: `-v/--version`, `-l/--list`, `--init`, `--config PATH`, `--env-f
 
 Exit codes: `0` done, also when `edit` is cancelled; `1` a runtime error – the repository is not configured or missing, a slug is taken, git refused; `2` bad arguments, a malformed slug or target among them.
 
-## 3. Adapting for your own project
+## 3. Adapting for Your Own Project
 
 The domain is `DOMAIN` in `redirects.py`, the redirect page `redirect_html()` there; the repository is whatever `--init` is pointed at – any GitHub Pages (or similar static) repository where a folder with an `index.html` becomes a path. Folders named in `SKIP_DIRS` are left out of `list` and `edit`.
 
@@ -40,7 +40,7 @@ uv run pytest tools/bac-page
 
 The tests run the commands against a throwaway git repository with a bare remote, so `add` and `edit` push for real; the prompts of `edit` are replaced by scripted answers; QR codes are written in the three formats and read back.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

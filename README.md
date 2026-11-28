@@ -99,7 +99,7 @@ Config lives at `~/.config/bac/<tool>.toml`; secrets in a `.env` file loaded wit
 
 Software in this repository is licensed MIT (see `LICENSE`); documentation CC BY-SA 4.0. The design tokens (`tokens.json`) and the reference gallery's stylesheets are both – MIT or CC BY-SA 4.0, at your option – so any software, BAC Ground included, can take the values. The Build a CubeSat name and logo are not covered by this repository's licenses; see the [BAC Trademark Policy](https://github.com/buildacubesat/bac-design/blob/main/guides/bac-trademark-policy.md). Software versions follow SemVer and display with a `v` prefix.
 
-## 6. Adapting for your own project
+## 6. Adapting for Your Own Project
 
 Run `<tool> --init`. It asks for the paths, identifiers and endpoints the tool needs, writes `~/.config/bac/<tool>.toml`, and where secrets are involved, a `.env` next to your working directory with empty values to fill in. Tools that consume data files take a data directory from that config; the copies under each tool's `examples/` show the expected shape and can be copied as a starting point. Nothing in the repository needs editing to point a tool at your own project.
 
@@ -107,7 +107,7 @@ Run `<tool> --init`. It asks for the paths, identifiers and endpoints the tool n
 
 Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md) for how changes land and the sign-off every commit needs. Everyone in BAC's spaces follows the [BAC Code of Conduct](https://bac.page/conduct).
 
-## 8. Version history
+## 8. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

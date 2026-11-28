@@ -24,7 +24,7 @@ bac-kicad-symfields init
 
 `PATH` is a `.kicad_sym` or `.kicad_mod` file, a `.kicad_symdir` or `.pretty` directory, or any parent directory – directories are searched recursively and both file types are handled in one pass. `--rules DIR` may be omitted when the config names a rules directory.
 
-### 2.1 fields
+### 2.1 `fields`
 
 Every rule file that matches an item is applied in filename order; per field name the first matching entry wins. A field that is absent is added after the item's last property, hidden by default, at the size the rule gives (1.27 mm for symbols and 1.0 mm for footprints when it gives none). A field that exists but is empty is filled, unless `--no-fill-empty`. A field that holds a value is left alone – unless the rule says `overwrite = true` *and* the run passes `--allow-overwrite`. Two gates, because a wrong regex here rewrites data across the whole library rather than merely adding a blank field. Without the flag the rule is reported as skipped, with what it would have replaced.
 
@@ -42,7 +42,7 @@ Every rule file that matches an item is applied in filename order; per field nam
 
 Markers: `+` added, `~` filled an empty value, `!` overwrote a value, `·` skipped with a reason.
 
-### 2.2 lint
+### 2.2 `lint`
 
 Reports, per file, everything that deviates from the conventions in the config, as a table (file, item, where, found, expected), and exits 1 when there is anything to report – made for CI on a library repository.
 
@@ -55,13 +55,13 @@ Reports, per file, everything that deviates from the conventions in the config, 
 | UUIDs | – | no value may appear twice in a file |
 | Fields (with `--rules`) | anything `fields` would add, fill or overwrite | same |
 
-### 2.3 fix
+### 2.3 `fix`
 
 Sets every non-conforming size in place: a symbol property size outside `property_sizes` becomes `property_fix_size` (0.762), pin and text sizes become `pin_size`, footprint property and text fonts become `font_size` with `font_thickness` (a missing thickness is inserted). Only the numbers change. The footprint prefix and duplicate UUIDs are reported by `lint` and left to you: which of two identical lines to delete is a decision, not a fix.
 
 Exit codes: `0` done (`lint`: clean), `1` findings or a failed write, `2` bad arguments or an unusable rules directory.
 
-## 3. Rule files
+## 3. Rule Files
 
 TOML, one directory for all the KiCad tools. Each file declares a `target` (`symbol`, the default, or `footprint`; `schematic` files belong to `bac-kicad-schfields` and are skipped here), an optional `[match]` block that picks the population, and `[[field]]` entries. `examples/rules/` holds a commented set that shows the rule syntax in the field vocabulary the BAC library used until October 2026 (`Manufacturer`, `Package`, `Tolerance`, `BOM`, `DNP`, `Max Height`). Since then the library is thin – a symbol carries Reference, Value, Footprint, Datasheet, Description and `Manufacturer PN`, and everything else lives in the part catalogs that `bac-kicad-generate-artifacts` resolves against – so the examples are retired as a description of the BAC workflow and kept as examples of what a rule file can do.
 
@@ -103,11 +103,11 @@ Axes combine with AND, values within an axis with OR; an omitted axis is a wildc
 
 Several entries may share a name; `when` is evaluated before de-duplication, so a file can hold a lookup table – order the entries most specific first, and anchor the regexes (`^1k$`, not `1k`, which also matches `21k`).
 
-## 4. Output shape
+## 4. Output Shape
 
 New symbol properties follow the file's format version: KiCad 10 files (`version 20251024` and later) get `(show_name no)`, `(do_not_autoplace no)` and `(hide yes)` as direct children of the property, KiCad 9 files keep `(hide yes)` inside `(effects …)`. New footprint properties get `(unlocked yes)`, a layer, a fresh UUID and the footprint font. Values with quotes or line breaks are escaped the way KiCad writes them.
 
-## 5. Adapting for your own project
+## 5. Adapting for Your Own Project
 
 `bac-kicad-symfields init` writes the conventions to `~/.config/bac/bac-kicad-symfields.toml`:
 
@@ -128,7 +128,7 @@ font_thickness = 0.1
 
 Change the sizes and the prefix to your library's, point `rules` at your rule directory, and copy `examples/rules/` as a starting point – replace the illustrative heights and the field names with your own vocabulary before running `fields` without `--dry-run`.
 
-## 6. Version history
+## 6. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

@@ -28,7 +28,7 @@ bac-markdown-to-youtube description.md -o description.txt
 
 Exit codes: `0` converted, `1` the input was not UTF-8 or the output could not be written, `2` bad arguments.
 
-## 3. Conversion table
+## 3. Conversion Table
 
 | Markdown | YouTube |
 | :-- | :-- |
@@ -48,7 +48,7 @@ Exit codes: `0` converted, `1` the input was not UTF-8 or the output could not b
 
 Underscores inside words (`snake_case_name`) and asterisks between digits (`2*3*4`) are left alone. Numbered lists, tables and horizontal rules pass through as text.
 
-## 4. Version history
+## 4. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

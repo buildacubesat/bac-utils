@@ -30,7 +30,7 @@ Five files make a data set, with an optional sixth; `examples/` holds Build a Cu
 
 `bac-db import pricing DIR` validates the set – every edge and vendor resolves, no negative quantities, the BOM is acyclic, every SKU follows the scheme, every sellable item has one – and loads it; `bac-db export pricing DIR` writes it back from the database in the same layout and column order, notes included, sorted by key – so the first export of a hand-ordered file is a reordering diff, and every export after that is stable. In files mode the notebook reads and writes the data directory directly. SKUs follow the Tooling Guide's scheme (`bac-dev-kit-2u-v1r1`); the three in the example data were migrated from the earlier `BAC-HW-KIT-0001-R1` form in 1.4.0.
 
-## 3. The notebook
+## 3. The Notebook
 
 One control panel: assembly, batch size, target margin and the batch composition in two columns, with Settings (base currency, markets and FX, market roles, financial assumptions, discounts and rounding, vendors) and Storage (status, Save data, Save config, backup) as accordions. Below it: Headline Numbers (primary and secondary market price, assembly cost, domestic price incl. VAT, realised margin, operating profit), Batch Economics, the Checks callouts (unpriceable composition, data problems, FX sync, quotes pending, higher-bracket fallback), three charts (price against batch size, the batch × margin price landscape, the cost breakdown by subsystem, cost type or vendor), the regional price table, the price list, the BOM editor in its two views and the price-break editor.
 
@@ -38,7 +38,7 @@ Save data replaces the BOM, price breaks and overrides (the three `pricing.*` ta
 
 Two network calls: the fonts come from Google Fonts, and Sync FX fetches rates against the base currency from frankfurter.dev (and its currency list, to flag codes it does not know). Everything else is local.
 
-## 4. The engine
+## 4. The Engine
 
 `bac_pricing.engine` is importable and has no storage opinions: `load_model(dir)`, `validate_model(model)`, `rollup(model, root, batch)`, `derive_root_price(model, rollup)`, `price_list(model, batch)`, `regional_prices(model, base_price, domestic)`, `rebase_fx()`, `sync_fx()`, `dump_config(cfg)`. The cost chain:
 
@@ -66,11 +66,11 @@ BAC_TEST_DSN=postgresql://postgres@localhost/bac_test uv run pytest ops/bac-pric
 
 `tests/fixtures/` is a frozen copy of the data set (the regression anchor), separate from `examples/` so the shipped numbers can change without moving the tests. The engine tests are the parity suite of 1.3.0; the store tests run on `bac_suite_db.testing.FakeConn`; the notebook runs headless in both modes; the live tests need `BAC_TEST_DSN` naming a database with `test` in its name (they drop the schemas).
 
-## 6. Adapting for your own project
+## 6. Adapting for Your Own Project
 
 Copy `examples/` to your data directory and edit: your items, BOM edges, quotes and the config (vendors, tiers, regions, financials). Keep the base-currency suffix on the cost columns in step with `base_currency`; the notebook's base-currency switch does that for you. The notebook binds its two tier controls to the first `percentage` and the first `at_cost` tier by kind, whatever they are called, and defaults the market roles to `US`, `EU` and `CH` where those labels exist, else to the first market; no number in the package is Build a CubeSat's.
 
-## 7. Version history
+## 7. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

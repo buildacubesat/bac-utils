@@ -1,4 +1,4 @@
-# BAC reference gallery – guide map
+# BAC Reference Gallery – Guide Map
 
 This file is a maintenance aid, not a fourth design authority.
 
@@ -12,11 +12,11 @@ This file is a maintenance aid, not a fourth design authority.
 | `physical-interface` | BAC Interface Design Guide | LED semantics, silkscreen/position, shared-indicator accessibility |
 | `product-sheet` | BAC Identity Guide + Interface Design Guide | Mission collateral hierarchy, recessed viewport, paper wells, technical tables, restrained semantic status |
 
-## Authority rule
+## Authority Rule
 
 If a board disagrees with a guide, the guide wins. The board is then corrected and re-rendered.
 
-## Version history
+## Version History
 
 The map follows the gallery's version.
 

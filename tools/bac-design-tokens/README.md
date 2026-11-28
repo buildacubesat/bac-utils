@@ -11,7 +11,7 @@ uv run --no-sync bac-design-tokens --check    # write nothing, exit 1 if a copy 
 
 No `--init` and no config: the tool finds the checkout from the current folder (or `--root PATH`) and writes only inside it.
 
-## 2. What it writes
+## 2. What It Writes
 
 | Copy | What the generator owns |
 | :-- | :-- |
@@ -39,7 +39,7 @@ To change a value: edit `tokens.json`, run `uv run --no-sync bac-design-tokens`,
 
 The code is MIT. `tokens.json` and the stylesheets written from it are MIT or CC BY-SA 4.0, at your option, like the gallery's stylesheets, so any software – BAC Ground included – can take the values.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

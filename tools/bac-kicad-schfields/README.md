@@ -34,7 +34,7 @@ bac-kicad-schfields SCHEMATIC --rules DIR [--dry-run] [--yes] [--no-backup]
 
 Markers: `+` added, `~` filled an empty value, `!` overwrote a value, `*` changed a flag, `·` skipped with a reason.
 
-## 3. Rule files
+## 3. Rule Files
 
 Only files with `target = "schematic"` are used; the same directory can hold the library rules of `bac-kicad-symfields`. `examples/rules/60-project.toml` is a commented example in the field vocabulary the BAC library used until October 2026; the library is thin since then (a symbol carries Reference, Value, Footprint, Datasheet, Description and `Manufacturer PN`, the part data lives in the catalogs), so the example shows the rule syntax, not the current BAC workflow.
 
@@ -78,7 +78,7 @@ The four booleans that are bare tokens in the file rather than properties: `dnp`
 
 A field that already holds a value is replaced only when the rule says `overwrite = true` *and* the run passes `--allow-overwrite`. Without the flag the rule is reported as skipped with the value it would have replaced. Two gates, because a wrong regex here rewrites data across the whole board.
 
-## 4. Hierarchy handling
+## 4. Hierarchy Handling
 
 Two things are reported rather than hidden. A sheet file instantiated by several hierarchical sheets is edited once but affects every instantiation; such files are listed with their count before anything happens. Multi-unit symbols appear once per unit in the file; all units of a reference are edited together and reported as one component with a unit count.
 
@@ -86,7 +86,7 @@ A schematic also holds a cached copy of every library symbol under `lib_symbols`
 
 New properties are placed at the symbol's origin, hidden, at 1.27 mm. The tool was tested on hand-written KiCad 9 schematics; open an edited schematic in the schematic editor before trusting it on anything that matters.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

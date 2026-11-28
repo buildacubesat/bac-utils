@@ -1,4 +1,4 @@
-# Build a CubeSat – EPS board bring-up, part 3
+# Build a CubeSat – EPS Board Bring-up, Part 3
 
 In this episode we power the **EPS board** for the first time, measure the *3V3 rail* under load, and find out why the ***watchdog*** kept resetting the MCU.
 

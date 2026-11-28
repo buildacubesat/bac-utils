@@ -67,7 +67,7 @@ Stages run in this order; `--only` and `--skip` pick from them.
 
 A folder without a `.kicad_sch` file is a **panel**: the tool says so with a `!` line and proceeds; `schematic`, `pinout`, `bom`, `ibom` and `freeze` are skipped, `User.Comments` joins the Gerber layers, and the fills are exported as saved.
 
-## 4. Names and the config file
+## 4. Names and the Config File
 
 The output folder is `<root>/<base>/`, so two projects of the same name in different subsystems never share a folder. The pieces of the scheme:
 
@@ -111,7 +111,7 @@ marker = "QR_MARKER"
 text = ""              # default for --qr; the stage runs whenever a text is known
 ```
 
-## 5. Build BOMs from the part catalogs
+## 5. Build BOMs From the Part Catalogs
 
 The schematic stays thin: a passive carries `Value` and `Footprint`, an IC its `Manufacturer PN`; the plain `…-bom.csv` has exactly those columns (`Reference`, `Qty`, `Value`, `Footprint`, `Manufacturer PN`, `DNP`, `Build`, `Datasheet` – the templates' BOM preset). Which part is bought for a given build is the catalogs' business – the Build a CubeSat part collections in `bac-hardware/resources/catalog/`: `passives/bac-passives-capacitors.csv` and `passives/bac-passives-resistors.csv` with one row per value, package and grade (`dev` for the commercial part at LCSC, `flight` for the AEC-Q200 part), `ics/bac-ics.csv` with the parts of a board grouped in slots (one function in one footprint: the `reference` part fitted on the board, `drop-in` alternatives, the `flight` candidate), and `other/bac-other.csv` – connectors, switches, LEDs, holders, spacers, crystals, discretes – in the ICs' columns. `examples/catalog/` holds a few rows of each. The reader and the resolver live in `bac_common.catalog` since 0.8.0, so `bac-kicad-maintain check --catalog` checks the same files. Name the folders in `[catalog]` (any of the three may stay empty; the 0.7 key `parts` is still read for `other`, with a warning) and the `bom` stage writes, next to the plain export:
 
@@ -128,19 +128,19 @@ An **IC or part** (any other reference with a `Manufacturer PN`) is looked up by
 
 The ✓ line counts: `9/11 dev, 8/11 flight resolved, 5 issues, 3 without LCSC` (`2 flagged` joins when there are any) – issues are lines without a row, flagged are resolved rows the catalog marks `nrnd` or unverified, and the last are dev lines in the JLCPCB file without an LCSC number. The columns the stage reads are `grade`, `value`, `package`, `role`, `status`, `manufacturer`, `mpn`, `lcsc`, `digikey`, `notes`, `tolerance`, `power_w` or `voltage_v`, `dielectric`, `height_max_mm` of a passive and `temp_min_c`, `temp_max_c`, `slot`, `role`, `compat`, `qualification`, `lifecycle`, `verified`, `manufacturer`, `mpn`, `lcsc`, `digikey`, `difference` of an IC; a file missing one of the required columns, or a folder without its files, stops the run before the first project. The resolution export goes to `.work/bom-resolve.csv` and is removed with the work folder (kept with `--debug`).
 
-### 5.1 Build and Qty per footprint
+### 5.1 Build and Qty per Footprint
 
 Two symbol fields shape the lines. **`Build`** – `dev` or `flight` – says a part is fitted in that build only (the EPS module landing headers `61300811821`, dev only; flight modules are soldered directly); a symbol without it is in both. In the other build's BOM the line is marked `DNP` with `dev build only – not fitted in flight` in `Note`, not resolved for that build and not an issue there (the ✓ line counts it as `not fitted` and takes it out of that build's denominator), and the JLCPCB file (the dev build) leaves out a flight-only part; any other value is a usage error naming the reference. **`Qty per footprint`** says how many parts one placed footprint takes (the EPS module landing pad carries `4` for its four 1 × 8 sockets); the quantities of the plain export and the build BOMs are multiplied by it (J401 + J601 → 8 × `61300811821`), the JLCPCB file lists designators and is not. Empty means 1; anything that is not a whole number is a usage error naming the reference. The plain export reads the field through a trailing column the stage adds and removes again, so `[bom] fields` need not name it.
 
-### 5.2 The frozen project
+### 5.2 The Frozen Project
 
 The thin project leaves the part choice to the catalogs, which is right while a board is in development. For a release, an assembler or an archive, `--freeze dev` or `--freeze flight` writes `<project>-frozen-<build>/` next to the project folder (a sibling, so `${KIPRJMOD}/..` library paths keep working): a copy of the folder without backups, caches and lock files, in which every placed symbol and every board footprint whose line the build resolves carries `Manufacturer PN`, `LCSC` and `Digikey` (existing fields are set, missing ones added hidden after the last property; no "Update PCB from Schematic" needed), `Value` stays as the designer wrote it, and a part the `Build` field keeps out of the build gets KiCad's DNP attribute in the sheet and on the board. The first two free comment slots of every title block take `Frozen flight build 2026-11-05 (bac-kicad-generate-artifacts 0.8.0)` and `Catalogs passives 0.3.7, ics 0.5.1, other 0.5.1; source d0923075` (the catalog versions from the folders' README histories, the commit from `git rev-parse` with `+` when the tree is dirty, `unknown` without git); `FROZEN.md` next to the project files repeats them with the lines that stayed unresolved, the rows the catalog flags, the parts not fitted and the references resolved in the schematic but missing on the board. The ✓ line counts symbols and footprints written, parts DNP by `Build` and unresolved lines. A folder of that name from an earlier run is replaced; one open in KiCad (a lock file) stops the stage. The stage needs the thin scheme and the catalogs (a run without them, or `--only freeze` without `--freeze`, is a usage error before the first project; `--freeze` with a stage list that leaves `freeze` out is warned about); it runs its own resolution export, so `--only freeze` works on its own. A frozen folder is not accepted as a source. Sheets whose title block has no two free comment slots are listed in `FROZEN.md`. An `R…`/`C…` line the passives catalog does not match but whose `Manufacturer PN` the ICs or other-parts file knows (an NTC, a resistor network) resolves through that number.
 
-### 5.3 The legacy scheme
+### 5.3 The Legacy Scheme
 
 A project from before the catalogs – the symbols carry `Manufacturer`, `Manufacturer PN`, `Package`, `Tolerance`, `R Rated Power`, `C Class`, `C D Rated Voltage` and `Notes` themselves – runs with `--bom-scheme legacy` (or `scheme = "legacy"` in `[bom]`): the plain export has the 0.7 columns (`#`, `Designator`, `Qty`, `Manufacturer`, `Manufacturer PN`, `Value`, `Package`, `Tolerance`, `R Rated Power`, `C Class`, `C D Rated Voltage`, `Notes`, `DNP`, `Digikey URL`; `Alternative parts` is gone), no catalog is read, and the dev, flight, JLCPCB and issues files are not written; `--freeze` is refused. A thin-scheme run on a project whose sheets carry `C Class` or `R Rated Power` prints a hint. The interactive BOM and the centroid file read KiCad's DNP attribute in both schemes, so a legacy project's `BOM` and `DNP` fields no longer matter. An explicit `fields`/`labels`/`group_by` in `[bom]` overrides the scheme's columns either way.
 
-## 6. QR code
+## 6. QR Code
 
 Place a square text box (`gr_text_box`) with the text `QR_MARKER` on the board where the code should go, on any layer. With `--qr TEXT` (or `text` in `[qr]`) the `qr` stage replaces every such box with the QR code for the text: one filled zero-width `gr_rect` per dark module, the module size the box's side divided by the code's size, error correction level L, the smallest version that holds the text, no quiet zone (leave room around the box). On a back layer the code is mirrored left to right so it reads correctly when the board is turned over. A box that is not square gets the code centred in the square of its shorter side. `${TITLE}`, `${REVISION}`, `${COMPANY}`, `${ISSUE_DATE}` and `${COMMENT1}` … `${COMMENT9}` in the text are replaced from the board's title block, so `--qr '${COMMENT4}'` encodes the bac.page link the deployment switch carries in its fourth comment.
 
@@ -148,7 +148,7 @@ The stage works on a copy of the project folder in `.work/project/` (backups, lo
 
 The stage is a reimplementation of Emil Fresk's [kicad-qr-inserter](https://github.com/korken89/kicad-qr-inserter) (MIT), which does the same with the `pcbnew` Python module. This version reads and edits the board through `bac_common.sexp`, so it needs no KiCad Python and changes nothing in the file but the marker boxes.
 
-## 7. Fixtures and tests
+## 7. Fixtures and Tests
 
 `tests/fixtures/deployment-switch/kicad10/` is the BAC deployment switch (KiCad 10 format, one sheet, two footprints, 4.8 × 8.7 mm) with a `QR_MARKER` text box added on `B.SilkS`; it is the live fixture for a run with the installed KiCad. `tests/fixtures/eps/` holds a hand-written four-layer project with renamed inner layers, a hierarchical sheet and two marker boxes, and a schematic-less copy of it as a panel with a V-cut line on `User.Comments`. `kicad-cli` is not needed to run the tests: a stand-in runner writes the files each subcommand would produce. The 129 tests cover the title block and version tags, the naming, the layer map and the rename pass including the job file, the QR geometry front and back, every stage, the command line and the config, the build BOMs with `Build` and `Qty per footprint`, the two schemes and the frozen project (the catalog reader's own 49 tests are in `bac-common`). The synthetic project places two resistors, a CAN transceiver and a module landing pad (`Build` `dev`, `Qty per footprint` `4`) for the BOM and freeze tests.
 
@@ -158,7 +158,7 @@ A run on the deployment switch with kicad-cli present looks like this:
 bac-kicad-generate-artifacts --desktop ~/Desktop/releases --qr '${COMMENT4}' tests/fixtures/deployment-switch/kicad10
 ```
 
-## 8. Changes against 0.4.2 and 0.5.0
+## 8. Changes Against 0.4.2 and 0.5.0
 
 0.6.0 merges the two earlier lines: the stage architecture, `--only`/`--skip` and the parsing tests of the 0.5.0 candidate of 2026-05, and the behaviour of the installed 0.4.2 (panel mode, the rename pass, UTC timestamps, dry run, summary). On top of that: the package moves onto `bac-common` (Rich output, standard flags, config and `--init`, error boundary); the output folder and the artifacts are named after the project's own name instead of the parent folder (`adcs/magnetorquer-placeholder-XY/1U/kicad9` was `bac-adcs-1U-…`) and the prefix no longer doubles; renamed layers no longer leave spaces in Gerber names; the `.gbrjob` file is rewritten with the renamed paths; the stem is removed from the front of a file name only; collisions count up instead of clobbering `-dup`; a dry run creates nothing; kicad-cli's help text is no longer probed (10.x is the target); the STEP header carries name, author and organisation; `--open` replaces the unconditional launch of the file manager and GerbView; `--patch` replaces `--pcb-patch-rev` and `--schematic-patch-rev`; panel mode proceeds after its warning instead of prompting (`-y` is gone); `--keep-work` is gone, `--debug` keeps the work folder; the iBOM plugin path and interpreter come from the config instead of `--ibom-script` and `--ibom-python`, and the plugin runs with `--no-browser` unless `--open`; a project outside the hardware repository gets no subsystem instead of `unknown`; the WebP encoder is Pillow instead of `cwebp`; a failing stage prints a ✗ line on stdout and marks the project but the remaining stages still run (the top-level `ERROR` line is still stderr); the `kicad` launcher is no longer tried when `gerbview` is missing; `gerber/`, `drill/` and `centroid/` are emptied before an export and the STEP export passes `--force`, so a re-run replaces instead of accumulating. The QR stage is new.
 
@@ -171,7 +171,7 @@ uv run ruff check tools/bac-kicad-generate-artifacts
 
 Modules: `cli` (parser, the per-project loop, output), `project` (discovery, title block, tags, names, layers, the rename pass), `stages` (the twelve stages and their selection), `bom` (the resolution export, `Build` and `Qty per footprint`, the four build files), `freeze` (the frozen project: the copy, the fields by span, the DNP attribute, the title-block comments, `FROZEN.md`), `qr` (marker search and rectangle generation on `bac_common.sexp`), `runner` (program discovery, the subprocess wrapper with dry run and timeout), `config` (settings and the `--init` template).
 
-## 10. Adapting for your own project
+## 10. Adapting for Your Own Project
 
 Set `prefix` and `hardware_root` in `[naming]` to your organisation's prefix and the name of the folder your hardware projects live under, or leave `hardware_root` pointing at a folder that does not exist to get `<prefix>-<name>-<vXrY>` without a subsystem. Put your name and organisation into `[metadata]`. Set `scheme` in `[bom]` to `legacy` if your symbols carry their part data, or replace the field list with the symbol fields your library uses (`${ITEM_NUMBER}`, `${QUANTITY}` and `${DNP}` are KiCad's built-in columns). Leave `[catalog]` empty unless you keep part collections in the shape of §5; the resolver reads `Value`, `Footprint`, `Manufacturer PN`, `Build` and `Qty per footprint`, so a library that names the MPN field differently needs `RESOLVE_FIELDS` in `bom.py` changed; the frozen project writes `Manufacturer PN`, `LCSC` and `Digikey` (`FIELDS` in `freeze.py`). Boards whose title reads `<something> v<N>` with a numeric `rev` get clean `vXrY` tags; anything else still works but produces `r-<text>` or `v-unknownr-unknown`. The render camera and the pinout layers are constants at the top of `stages.py`.
 
@@ -179,7 +179,7 @@ Set `prefix` and `hardware_root` in `[naming]` to your organisation's prefix and
 
 MIT, like the rest of bac-utils. The QR stage follows Emil Fresk's kicad-qr-inserter (MIT, © 2024 Emil Fresk) in its approach; no code of it is included.
 
-## 12. Version history
+## 12. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

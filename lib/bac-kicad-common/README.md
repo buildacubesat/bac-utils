@@ -4,7 +4,7 @@ Build a CubeSat – the KiCad library logic shared by `bac-kicad-symfields`, `ba
 
 Lifted from `bac_kicad_core` of the bac-kicad-tools repository, which is folded into bac-utils.
 
-## 1. What it provides
+## 1. What It Provides
 
 | Module | Contents |
 | :-- | :-- |
@@ -15,11 +15,11 @@ Lifted from `bac_kicad_core` of the bac-kicad-tools repository, which is folded 
 | `bac_kicad_common.files` | `write_back(path, text, backup=)` (backup first, then write), `confirm(question, yes=)` |
 | `bac_kicad_common.report` | `print_item()`, `print_changes()` – the shared step-log lines with `+ ~ ! *` markers |
 
-## 2. Rule files
+## 2. Rule Files
 
 Rules are TOML, one directory for all tools. Each file declares `target = "symbol" | "footprint" | "schematic"`, an optional `[match]` block that picks the population, and `[[field]]` entries (plus `[[flag]]` entries on schematics) that may narrow themselves with `when`, `when_name` and `when_reference`. Filename order is precedence order; first match wins per field name. Match axes that do not apply to a target are rejected at load time. `Reference` is refused on schematics because its value also lives in the `(instances …)` block. The tool READMEs document the keys.
 
-## 3. Version history
+## 3. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

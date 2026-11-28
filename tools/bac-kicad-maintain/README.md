@@ -35,7 +35,7 @@ bac-kicad-maintain [--config PATH] init
 
 `PATH` is a board or schematic file or a directory; directories are searched recursively, `.git` and KiCad's `-backups` folders are skipped, symlinks are not followed, and `--exclude GLOB` (repeatable, also `[files] exclude` in the config) drops paths that match relative to the directory given or by file name. Which files a run looks at follows from the operations: the board operations collect `.kicad_pcb`, `--labels` and `rename-library` collect `.kicad_sch`, `--titleblock` both. A file named on the command line that the run has no operation for is an error (`check sheet.kicad_sch` without `--labels` is told that `.kicad_pcb` was expected), and so is a run that finds no file at all – a `check` that scans the wrong folder must not pass.
 
-### 2.1 check and apply
+### 2.1 `check` and `apply`
 
 Without an operation flag the operations the config enables run – text and courtyards by default. With one or more flags only the flagged operations run, whatever the config says; `--vias`, `--labels` and `--titleblock` are therefore opt-in unless the config enables them, and `--audit` (§2.2) runs on its own. `check` reports and exits 1 when a file would change, 0 when everything is on the conventions; `apply` asks once, then writes every changed file with a `.bak` beside it. `--diff` prints a unified diff per changed file, `--json` a report instead of the panels; the two do not combine, and with `apply`, `--json` needs `--yes`, since a report has no prompt.
 
@@ -58,7 +58,7 @@ Without an operation flag the operations the config enables run – text and cou
 
 **Title block** sets `(title_block (company …))` of every board and sheet to `[titleblock] company` – `nihil.space GmbH` by default, the legal entity, which is what the KiCad field asks for (Project & Tooling Guide, Section 2.3). A block without a company gets the entry as its last line, a file without a block gets `(title_block (company …))` right after `(paper …)`; title, date, revision and comments are not touched. The templates count as sheets and boards like any other.
 
-### 2.2 The library audit
+### 2.2 The Library Audit
 
 ```sh
 bac-kicad-maintain check ~/bac/bac-hardware --audit          # the report; exit 1 while there are findings
@@ -74,7 +74,7 @@ The report has six sections, each with its count: **unused footprints** (and whe
 
 `apply --audit` renames: an unused footprint gets the `#unused-` prefix on its file and on the name inside it, an unused model on its file (the last component of each `(model …)` path that points at it follows, in used and unused footprints alike), and the `#unused` symbols whose default footprint is renamed (now or in an earlier run) follow in the symbol library – a live symbol on a missing footprint stays a broken link for a person. Nothing else is written. Before the prompt every target is checked: a file whose `#unused-` twin exists already is skipped and reported, a locked symbol library (`~<name>.lck` beside it – close the symbol editor first) or a file that changed since it was read stops the batch with nothing moved; a file that changes during the prompt is left alone and reported like the size operations do. A renamed footprint keeps its previous file as `<name>.kicad_mod.bak` and the symbol library its `.bak`; a model is moved, not copied (`--no-backup` leaves no `.bak` at all, the sensible choice inside a git checkout). Known limitations: one symbol library and one `.pretty` per repository, and a `#unused` footprint that a board still places is reported, not un-prefixed.
 
-### 2.3 The catalog check
+### 2.3 The Catalog Check
 
 ```sh
 bac-kicad-maintain check ~/bac/bac-hardware --catalog          # the findings and the stale README tables; exit 1 while there are any
@@ -104,11 +104,11 @@ bac-kicad-maintain showcase ~/bac/bac-hardware --catalog ics   # one catalog
 
 **Writing.** One confirmation (`--yes`) covers the symbol library when the placeholder is new, the project files, sheets of an earlier run that this one no longer writes (removed when they carry this tool's generator name; a sheet of your own is left), and each catalog README, which gets a short marked block – under its "Files" section, otherwise as a "Showcase" section before the version history – refreshed in place on later runs. The README and the symbol library keep a `.bak`; the generated files do not, git has them. A `.kicad_pro` KiCad has saved is left as it is (the tool's own minimal file is kept in step with the sheets); a project open in KiCad (a lock file) stops the run before anything is written; ignore `*.kicad_prl` and `fp-info-cache` in git.
 
-### 2.5 stats
+### 2.5 `stats`
 
 `stats` reads boards and lists the text sizes by layer and the via sizes by type and net; with `--labels` it reads schematics and lists the label sizes. `--json` prints the same as a report.
 
-### 2.6 rename-library
+### 2.6 `rename-library`
 
 ```sh
 bac-kicad-maintain rename-library . --from 'bac Library v1' --to 'bac Library Symbols v1' --dry-run --diff
@@ -117,7 +117,7 @@ bac-kicad-maintain rename-library . --from 'bac Library v1' --to 'bac Library Sy
 
 Changes the library part of every placed symbol's `lib_id` and of the matching cached symbol IDs inside `lib_symbols` – nothing else: no text that happens to contain the name, no symbol or file names, no `sym-lib-table`, no installed library. The new nickname has to exist in KiCad's library tables for future library updates to resolve. When the old and the new name would give two cached symbols the same ID, the run stops before writing and names the ID; the cached definitions have to be resolved by hand first (a BAC power schematic had this exact situation).
 
-## 3. Output and exit codes
+## 3. Output and Exit Codes
 
 Every run opens with the tool's panel, prints one block per file that would change (`pcb` or `sch`, then `~ <what>: <count>` lines, then the diff when asked) or a dim `nothing to change`, then the summary with the totals. `--json` replaces all of that with one JSON document: `tool`, `version`, `command`, `dry_run`, `files` (path, `changed`, `written`, `counts` with the same prose keys as the panels), `changed_files`, `written_files`. The 1.1.0 report had other keys (`text`, `vias_skipped_unknown_net`, a per-file `backup`); a consumer of that report needs updating.
 
@@ -125,7 +125,7 @@ Exit codes: 0 done (`check`: nothing to change; `check --audit` and `check --cat
 
 A backup is restored by copying it over the original: `cp board.kicad_pcb.bak board.kicad_pcb`. The `.bak` is the state before the most recent write – a second `apply` that changes the file replaces it – and the file itself is rewritten in place, as the sibling tools do; copy a board away first when the original has to survive more than one run. Close the board or schematic in KiCad before `apply` and reopen it afterwards; KiCad does not reload a file edited underneath it.
 
-## 4. Adapting for your own project
+## 4. Adapting for Your Own Project
 
 `bac-kicad-maintain init` writes the config with every default; `--config PATH` points one run at another file. The sizes are plain numbers in millimeters (labels in mil), `enabled` per section decides what runs without flags, `[vias] preserve_nets` and `types` are lists, `[text] layers` restricts the text operation, `[files] exclude` is a list of globs, `[titleblock] company` is the legal entity, `[audit] library` and `catalogs` are paths relative to the repository root (or absolute), the latter read by the audit (a row's footprint counts as used) and by the catalog check; the audit has no `enabled`, it runs by its flag only. `[showcase]` holds `kicad_footprints` (KiCad's own footprint folder, `/usr/share/kicad/footprints` by default) and the two nicknames the generated lib tables give the central library, `symbol_library` and `footprint_library`. `examples/bac-kicad-maintain.toml` is the file `init` writes. A project on KiCad 9 or 10 needs nothing else; the tool reads both the single-line layout of older files and the one-child-per-line layout KiCad has written since version 8, and the test texts cover both.
 
@@ -137,7 +137,7 @@ uv run --no-sync pytest tools/bac-kicad-maintain
 
 90 tests: the operations on texts (scope, preservation, idempotence, CRLF and BOM, the one-child-per-line layout with a `render_cache` and a missing `font`, the title block replaced, added and inserted), the config file and its errors, the audit on a small repository (the usage rule with every kind of user, a nickname a project's own table lacks, the broken-link kinds with the `#unused` hints, the field checks, the renames and the references that follow, a live symbol left alone, a model path renamed on its last component only, the twin that exists already, the lock and the changed file, the usage errors, the config paths), the catalog check (the folders found by their files, a clean fixture, the README regenerated and unchanged on a second run, findings in the panel and in JSON, the usage errors), and the command line (discovery, selectors, the via options in both forms, confirmation, backups, a failed write, the concurrent-change refusal, the reports, exit codes, every `--help` within 48 lines of 80 columns). The step-6 fixtures of `bac-kicad-generate-artifacts` (a KiCad 10 board with tabs, a synthetic two-sheet project) were run through `check --diff`, `apply` and a second `check` by hand. KiCad itself was not involved: the tests prove the file edits and their structure, not that KiCad renders the result – open one edited board in KiCad once. The showcase tests run on the catalog fixture of `bac-common` and a small library: every row placed once and every generated file parsing, the symbol rules (own, slot, placeholder, `#unused`), the footprint rules and their report lines, board paths and pad nets, the title block from the catalog README, a second run changing nothing, a new row leaving the other identifiers alone, stale sheets, the README block, the placeholder's place in the library, the command's flags, the audit over the result, and the cold review's cases: a second unit's fields and net names, a part number on two symbols, a KiCad 9 footprint's zone net, CRLF inputs, half a README block, a locked project; and the symbols from boards: the most-placed symbol, the first sheet, frozen and generated sheets left out, the added part-number field, a second run changing nothing, the cache entry copied byte for byte with its pins flagged, a showcase sheet KiCad saved, parked and modified symbols and further units, the ties, the footprint most instances name, a part-number field spelled in another case, a `private` property.
 
-## 6. Version history
+## 6. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

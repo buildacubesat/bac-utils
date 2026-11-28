@@ -26,7 +26,7 @@ A Codeberg access token in `CODEBERG_TOKEN` – from a `.env` in the working dir
 
 Exit codes: `0` printed, `1` the API refused or could not be reached (the message names the HTTP status and a next step), `2` bad arguments (unknown key, non-numeric issue number).
 
-## 3. Output shape
+## 3. Output Shape
 
 ```markdown
 # Watchdog resets the MCU (buildacubesat-project/bac-hardware #42)
@@ -67,7 +67,7 @@ This still runs from the ISR.
 
 One H1 per issue; a pull request shows `State: pull request, open` (or `merged <date>`, or `(draft)`) and its branches; metadata lines that are empty (no labels, no milestone) are omitted; entries are separated by rules and headed `user verb – date`; pushes list their commits as short hashes; a review's line comments follow its summary under the file path and line; `_Nothing happened after the description._` marks an issue without a timeline. With `--comments-only` the section is `## Comments`, the headings are `user – date`, and `_No comments._` marks an empty thread.
 
-## 4. Adapting for your own project
+## 4. Adapting for Your Own Project
 
 `bac-issue-print --init` writes:
 
@@ -87,7 +87,7 @@ structure = "bac-structure"
 
 Point `host` at your own Forgejo or Gitea instance, `owner` at your organisation, and list the repositories you reach for most often under `[repos]`. Anything not listed is still reachable as `owner/repo`.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

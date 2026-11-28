@@ -12,7 +12,7 @@ bac-suite                              # http://127.0.0.1:2718
 
 Inside the checkout, `uv run bac-suite`. `-l` lists the registered notebooks with their routes; `--dry-run` prints what would be served and stops. The shell binds to localhost; `--host 0.0.0.0` prints a warning, because marimo has no authentication and anyone who reaches the port can edit and save. Ctrl-C stops the server.
 
-## 2. How a notebook joins
+## 2. How a Notebook Joins
 
 ```toml
 [project.entry-points."bac_suite.apps"]
@@ -21,7 +21,7 @@ pricing = "bac_pricing:APP"
 
 where `APP` is `{"label": "Pricing", "route": "/pricing", "notebook": <path>}`. The notebook resolves the backend itself through the suite config and `BAC_DB_DSN`, which the shell exports into its own environment before marimo starts. The index page links every engine and takes its colours, fonts and motion from `/tokens.css`, which the shell serves from a copy of the reference gallery's shared stylesheet (`src/bac_suite/static/tokens.css`; a test keeps it identical to `tools/bac-reference-gallery/css/tokens.css`, so after a change there, copy the file over): it follows the system's light or dark setting, shows the yellow accent and a visible focus ring, and respects reduced motion.
 
-## 3. Version history
+## 3. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

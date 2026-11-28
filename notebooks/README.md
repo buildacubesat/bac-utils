@@ -1,4 +1,4 @@
-# Engineering notebooks
+# Engineering Notebooks
 
 Build a CubeSat – the marimo notebooks that estimate a mission's numbers: link budget, optical payload, power budget, orbital lifetime, and the antenna visualizer. Each one is a single Python file with PEP 723 metadata, runs on its own with `uvx marimo edit --sandbox <file>`, and – except the visualizer – in the browser, which is where the bac.page links go: `bac.page/molab-<tool>-app` opens a notebook in app mode on marimo.app, ready to use, and `bac.page/molab-<tool>` opens it as a notebook in [molab](https://molab.marimo.io)'s editor. Both read the file from this repository's `main` branch, so a merged change is live at once and there is no copy to keep in step.
 
@@ -15,7 +15,7 @@ Build a CubeSat – the marimo notebooks that estimate a mission's numbers: link
 
 Every notebook directory has the same shape: the notebook, a `README.md` with a version history, `tests/` with the headless checks, for the four published notebooks `examples/` with the profiles they ship as TOML files, and a small `pyproject.toml` that makes the directory a workspace member so `uv sync --all-packages` installs what the tests need; its version follows the notebook's `TOOL_VERSION`. The orbital lifetime also carries `scripts/`, the offline builders of its embedded data tables.
 
-## 2. Rules of the class
+## 2. Rules of the Class
 
 - **The file is the tool.** A notebook stays one file with PEP 723 metadata in minimum bounds (`numpy>=2.0`, never `==`), so molab and `uvx marimo edit --sandbox` resolve it alike. It cannot depend on `bac-common` or on anything outside Pyodide's package list; `rich`, `python-dotenv`, `sgp4` and `pymsis` are out. The visualizer is the exception: it runs locally and imports the optimizer; its demo under `demo/` is a frozen copy of it without that import, which is how it runs on molab (`bac-antenna-visualizer/README.md` §6).
 - **The repository is the source; the links read it.** Since 0.8.2 the four published notebooks are edited here, formatted and linted by the repository's ruff like every other file (the notebook-specific exemptions are E501, B018 and F841 – see the root `pyproject.toml`), and `marimo check` is their second lint. An edit that changes numbers is a new version with a revision-history row and re-recorded regression figures in the tool's README and handoff. Since 0.14.1 the bac.page links open the files from `main` on molab and marimo.app, so a merge publishes; nothing is copied anywhere.
@@ -23,7 +23,7 @@ Every notebook directory has the same shape: the notebook, a `README.md` with a 
 - **One profile contract.** The notebooks exchange TOML mission profiles (`tool`, `tool_version`, `[orbit]`, `[ground_station]`, `[target]`, `[map]`, `[results.<tool>]`; Tooling Guide §2.7.1). A tool loads what it understands from a sibling's profile and says what it ignored. `tests/test_cross.py` checks the exchange.
 - **US spelling and title-case headings** inside the notebooks, as the guide's §4 says for this class.
 
-## 3. Running and testing
+## 3. Running and Testing
 
 ```sh
 uvx marimo edit --sandbox notebooks/bac-link-budget/bac_link_budget.py   # interactive, in its own environment
@@ -34,7 +34,7 @@ uv run --no-sync pytest notebooks                                         # ever
 
 `notebook_harness.py` is the shared headless helper: `run(path)` executes a notebook with `app.run()` and returns its `defs`; `run(path, profile_toml)` does the same on a temporary copy with the profile swapped in for the upload element, which is how the tests load profiles without a browser. `conftest.py` puts it on the path for every notebook's `tests/`; run pytest from the repository root (any path under `notebooks/` works as the argument) so that this conftest is picked up.
 
-## 4. Version history
+## 4. Version History
 
 This page follows the repository version; each notebook keeps its own history in its README and its revision-history cell.
 

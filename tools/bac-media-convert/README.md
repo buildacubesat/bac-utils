@@ -26,11 +26,11 @@ Before anything is converted the run is planned: two inputs that would write the
 
 Each output is written as `<name>.part<ext>` and renamed into place when the conversion has finished, so an interrupted run (Ctrl-C, a crash) leaves no half-written file that the next run would skip as done. A file that cannot be read or encoded fails with a ✗ line and the run continues; the exit code is then 1. The summary (inputs, converted, skipped, failed) is printed on every path.
 
-### 2.1 webp-square
+### 2.1 `webp-square`
 
 Centre crop to `min(width, height)`, downscale so the longer side is at most `--max-side` (default 3840 px, never upscaled), export as WebP with `--quality` (default 90) and encoder method 6. The EXIF orientation of phone photos is applied before cropping, so what you see is what gets cropped; the ICC colour profile is kept, camera EXIF is not. Alpha is kept for PNGs that have it. Output name: `<stem>.webp`.
 
-### 2.2 cfr
+### 2.2 `cfr`
 
 ```
 ffmpeg -hide_banner -loglevel error -n -i IN
@@ -42,11 +42,11 @@ ffmpeg -hide_banner -loglevel error -n -i IN
 
 Exit codes: `0` everything converted or skipped, `1` at least one file failed or ffmpeg is missing, `2` bad arguments or an output collision.
 
-## 3. Reusing the WebP export
+## 3. Reusing the WebP Export
 
 `bac_media_convert.webp` is importable: `load_oriented(path)`, `square_crop(image)`, `fit_max_side(image, px)`, `export_webp(image, target, quality=, method=)` returning the file size, and `convert_square_webp(source, target, max_side=, quality=)`. `bac-store-product-cropper` builds its size-targeted export on `export_webp`.
 
-## 4. Version history
+## 4. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

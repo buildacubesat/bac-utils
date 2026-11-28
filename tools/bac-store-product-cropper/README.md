@@ -40,15 +40,15 @@ The terminal prints one `✓` line per saved file with its pixel size, kilobytes
 | `--force` | off | redo outputs that already exist |
 | `--dry-run` | off | print the plan, open no window |
 
-## 4. What changed against 0.1.0
+## 4. What Changed Against 0.1.0
 
 Four bugs: pressing Enter a second time during the 800 ms pause saved the current crop under the next file's name (the window is now busy until the next image is on screen); the preview was drawn into a square and stretched every crop that was not 1:1 (the canvas now has the crop's ratio); `--start-q` below `--min-q` crashed with a `TypeError` (now a usage error); on a case-insensitive file system every file was listed twice (the listing de-duplicates by resolved path). Also: packaging with an entry point (0.1.0 had no build system and the name `product-cropper`), `-v`, errors to stderr, the opening panel and the summary, `--out-dir`, the collision check, `--force` and the skip of existing outputs, the WebP writer shared with `bac-media-convert`, more input formats, the `--method` option dropped (always 6, the slowest and smallest).
 
-## 5. Adapting for your own project
+## 5. Adapting for Your Own Project
 
 Nothing here is specific to Build a CubeSat but the defaults. For reuse: `bac_store_product_cropper.crop.CropState` is the crop rectangle (`initial()`, `pan()`, `zoom()`, `reset()`, `box()`), `preview_size()` fits a ratio into a square canvas; `bac_store_product_cropper.export.ExportOptions` holds the numbers, `prepare(image, box, max_width)` crops and downscales, `export_sized(image, target, options)` steps the quality until the file is under the target, `save_crop()` does all three and returns size, quality and pixel dimensions. The GUI is `bac_store_product_cropper.gui.run(jobs, options, report=)` over `bac_media_convert.batch.Job` objects and imports Tk only when called.
 
-## 6. Version history
+## 6. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

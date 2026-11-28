@@ -1,4 +1,4 @@
-# Example part catalogs
+# Example Part Catalogs
 
 A few rows in the shape of the Build a CubeSat catalogs (`bac-hardware/resources/catalog/`): `passives/` with one row per value, package and grade, `ics/` with the reference part of a slot and its flight candidate, and `other/` – connectors, switches, LEDs and the like – in the ICs' columns. Enough to see what the `bom` and `freeze` stages write; the tests use these files (a copy of them is the fixture of `bac_common.catalog`'s own tests).
 
@@ -11,7 +11,7 @@ other = "~/bac/bac-utils/tools/bac-kicad-generate-artifacts/examples/catalog/oth
 
 The columns the stage reads: `grade`, `value`, `package`, `role`, `status`, `manufacturer`, `mpn`, `lcsc`, `digikey`, `notes`, `tolerance`, `power_w` or `voltage_v`, `dielectric`, `height_max_mm` of a passive; `slot`, `role`, `compat`, `qualification`, `lifecycle`, `verified`, `temp_min_c`, `temp_max_c`, `manufacturer`, `mpn`, `lcsc`, `digikey`, `difference` of an IC or a part. The other columns are kept in the files because the real catalogs carry them.
 
-## Version history
+## Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

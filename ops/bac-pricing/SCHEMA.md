@@ -79,7 +79,7 @@ Break selection (the caution logic): for a required quantity `q`, pick the large
 
 One row per item needing adjustment: `item_id`, `factor`, `additive_<base>`, `absolute_<base>`, `round_direction`, `round_multiple`, `notes`. All columns except `item_id` are nullable; unset is a no-op. Application order on the per-unit cost: absolute replaces, then factor multiplies, then additive shifts. The rounding columns override the global `[rounding]` rule for that item's final price.
 
-## 6. SKU scheme
+## 6. SKU Scheme
 
 SKUs follow the Project & Tooling Guide §2.9:
 
@@ -91,7 +91,7 @@ Every field lowercase; hyphens between fields and inside a name, which may carry
 
 Open for the identity specification (suite concept §9): whether a board kitted with its buck or charger modules is a variant of the board or a bundle item of its own.
 
-## 7. Migration notes (flat Dev Kit → hierarchy, 2026-06)
+## 7. Migration Notes (Flat Dev Kit → Hierarchy, 2026-06)
 
 - The 46 flat line items became 1 assembly, 10 subassemblies, 41 parts and 5 services. Edge quantities are chosen so each leaf's effective per-kit quantity equals the original `pcs/kit`, preserving cost parity.
 - Shared parts: `M3x30`, `M3 Nuts`, `M3 Washers` <!-- convention-check: allow A2 (a screw size) --> appeared in both the Fasteners and Packaging sections. They are single items referenced by both subassemblies with their respective quantities – the first use of shared nodes.
@@ -117,7 +117,7 @@ Postgres is the single source of truth; the files above are the import source an
 
 Bootstrap configuration (backend, data directory, DSN) is `bac-suite-db`'s: `~/.config/bac/bac-suite.toml` and `BAC_DB_DSN` in `.env`.
 
-## 10. Version history
+## 10. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

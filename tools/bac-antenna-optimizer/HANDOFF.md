@@ -4,7 +4,7 @@
 **Handoff date:** 2026-09-23
 **Status:** cavity-model design space explored; openEMS backend runs end-to-end (coarse mesh only so far)
 
-## 1. Objective and constraints
+## 1. Objective and Constraints
 
 The goal is a fixed S-band antenna on a CubeSat face that leaves a central optical path for a camera, avoiding a deployable camera or antenna.
 
@@ -21,7 +21,7 @@ The goal is a fixed S-band antenna on a CubeSat face that leaves a central optic
 
 **Regulatory note.** 2025–2110 and 2200–2290 MHz are space research / space operation allocations. The amateur-satellite S-band is 2400–2450 MHz. The antenna design is unaffected, but the licensing route differs: a filing through the national administration versus amateur coordination. `cross_2400.toml` covers the amateur band.
 
-## 2. Current state
+## 2. Current State
 
 | Area | State | Evidence / caveat |
 |---|---|---|
@@ -33,7 +33,7 @@ The goal is a fixed S-band antenna on a CubeSat face that leaves a central optic
 | Tests | 20 passing | geometry, solver, cross-patch physics, scoring |
 | Hardware readiness | Not ready | No full-wave result yet |
 
-## 3. Repository map
+## 3. Repository Map
 
 ```text
 config/cross_2200.toml        Lead config: 2200–2290 MHz Tx
@@ -50,7 +50,7 @@ src/bac_antenna/vtk.py        ParaView preview of the metal parts
 tests/                        Unit tests
 ```
 
-## 4. Findings from the cavity model (2026-09-21)
+## 4. Findings From the Cavity Model (2026-09-21)
 
 All numbers are cavity-model estimates for a 5.9 mm stack: 1.0 mm ground board, 4.4 mm air gap and a 0.508 mm RO4003C-class top board. Confirm them in openEMS.
 
@@ -65,14 +65,14 @@ All numbers are cavity-model estimates for a 5.9 mm stack: 1.0 mm ground board, 
 9. **Larger bores:** 16 and 20 mm designs came out near or at the targets, at about 1 dB gain cost. The results were noisy across runs, so rerun with more candidates. Bore isolation drops to 1.55 dB/mm at 20 mm, so the sleeve must roughly double in length for the same isolation.
 10. **The annular ring is dominated.** On an air gap with a shorted inner edge it cannot reach 2.2 GHz inside the cross (largest circle r = 28.3 mm), and it scored worst of all variants.
 
-### Findings carried over from 0.2.0
+### Findings Carried Over From 0.2.0
 
 - **Zero-height CSXCAD cylinders cover the whole domain.** All planar copper is now polygons, and `check_model` rejects degenerate primitives.
 - **Resonance is searched over the whole excited span**, not only the band.
 - **Port priority sits below the metals.**
 - **The bore acts as a waveguide below cutoff.** At 10 mm it gives 3.17 dB/mm, so 25 dB over the 8 mm sleeve.
 
-## 4a. First openEMS runs (2026-09-21, sandbox, 1 core)
+## 4a. First openEMS Runs (2026-09-21, Sandbox, 1 Core)
 
 **Bugs found and fixed in 0.3.1**
 
@@ -95,7 +95,7 @@ All numbers are cavity-model estimates for a 5.9 mm stack: 1.0 mm ground board, 
 - **Scaled design.** `designs/cross_2200_single_x094.json` has arms and feed scaled by 0.94. On a coarse mesh it puts the S11 minimum at 2.221 GHz, gives ≥ 7.0 dBic over 2200–2290 MHz and 96.5 % efficiency.
 - **Single-feed CP not yet achieved in openEMS.** Axial ratio is about 20 dB, so the two modes are not split as the cavity model predicts. The next tuning job is the arm-length difference and feed position, done in openEMS, or the dual feed.
 
-## 4b. Dual-feed result and hand calibration (2026-09-22)
+## 4b. Dual-Feed Result and Hand Calibration (2026-09-22)
 
 **Dual feed, full mesh (user's machine), `designs/cross_2200_dual_v1.json`, 60.7 × 60.7 × 37 mm, feed 13.97 mm, pad 2.51 mm, ideal hybrid:**
 
@@ -113,11 +113,11 @@ All Tx targets met on the first full-mesh run; cavity model within 0.5 dB on gai
 
 **Real hybrid.** The X3C22E3-03S (1800–2700 MHz) has ±0.3 dB amplitude and 90 ± 4° phase balance (datasheet p. 1), which sets an AR floor of about 0.6 dB and costs ~0.2 dB; expect ~1.5 dB AR and ~9.3 dBic in practice. Swapping hybrid pins 1 and 2 flips the hand.
 
-## 4c. Robustness sweep (0.3.5)
+## 4c. Robustness Sweep (0.3.5)
 
 `bac-antenna sweep` runs every case of a plan file (`plans/robustness.toml`, `plans/hybrid.toml`), skips finished cases, and appends one row per case to `sweep_summary.csv`. `scripts/run_robustness.sh` runs both plans in sequence; the hybrid plan reuses the nominal case's field data through symlinks, so hybrid phase/amplitude imbalance costs no FDTD time. `polarization.hybrid_phase_deg` and `hybrid_amplitude_db` set the imperfection (ideal: 90, 0). Coarse-mesh results from the sweep runner are not comparable with full-mesh ones – the `mesh_fine` case exists to bound the mesh error of the full mesh itself.
 
-## 4d. Laminate choice: FR4 versus RF laminates (2026-09-22)
+## 4d. Laminate Choice: FR4 Versus RF Laminates (2026-09-22)
 
 The air gap carries ~97 % of the field energy, so the top board's laminate barely matters electrically. What laminate quality buys is (a) feed-line loss on the ground board, (b) frequency stability over temperature and lot, and (c) moisture/outgassing behaviour. Estimates: cavity model for the patch, closed-form microstrip (Wheeler width, Hammerstad loss) for 4 cm of 50 Ω line at 2.245 GHz. Datasheet values: Rogers RO4000 datasheet p. 3 (design Dk 3.55, Df 0.0021 at 2.5 GHz, TCDk +40 ppm/°C, moisture 0.06 %); Shengyi S7136H datasheet p. 2 (design Dk 3.61, Df 0.0030 at 10 GHz, TCDk 50 ppm/°C, moisture 0.06 %, standard thicknesses 0.254 / 0.51 / 0.76 / 1.52 mm); FR4 figures are generic (Dk 4.3 ± 0.2, Df 0.020, TCDk roughly −200 ppm/°C, moisture 0.1–0.2 %).
 
@@ -139,17 +139,17 @@ Conclusion: the RF laminates are worth about a quarter of a dB, essentially all 
 
 **Prototype-to-flight transfer.** The `proto_fr4`, `proto_fr4_er4.0/4.6` and `flight_stack` cases in the robustness sweep give the model's prediction of the FR4→flight shift directly (expected: under 1 % in frequency, ~0.3 dB in gain). The plan is: measure the FR4 prototype, correlate it with the `proto_fr4` case, carry the residual correction over to the `flight_stack` case, and confirm with one openEMS run. A full re-tune is only needed if the prototype disagrees with the model by more than the FR4-to-flight difference itself.
 
-## 4e. Mounting outline (0.3.6)
+## 4e. Mounting Outline (0.3.6)
 
 The mounting area is an 80 × 80 mm square with 12 mm corner chamfers (96 mm across the chamfers). Proposal: make both boards that chamfered square – the ground board with full ground copper, the top board with the copper cross – and mount the sandwich with four corner standoffs plus the centre tube. The corners lie between the arms where the fields are weakest, ~16 mm beyond the ends of the radiating edges; bare laminate there costs nothing. No aluminium plate: if the structure under the board is conductive it extends the ground anyway (`ground_panel_94` case). Config: `outline.boards = "square"`, `outline.ground = "square"`, `panel_mm`, `panel_chamfer_mm`; the `boards_square` case in `plans/robustness.toml` simulates it.
 
 **Mounting holes (0.3.7).** The actual pattern is (35, −25), (25, 35), (−35, 25), (−25, −35) mm from the board centre – 90° rotationally symmetric, not on the diagonals, and only ~8 mm from the patch tip corners (30.4, ±18.5), where the fringing field is strongest. The rotational symmetry means both modes see the same environment, so the posts shift the resonance but do not split the modes. `outline.posts`, `post_diameter_mm`, `post_material` (`peek` between the copper layers, or `metal` as a screw through both boards) model them; the `boards_square`, `boards_square_metal_posts` and `boards_square_no_posts` cases quantify the effect. Default: PEEK. The 3 mm fillets on the octagon corners are ignored.
 
-## 4f. Mesh-line merging (0.3.8) – rerun everything before this
+## 4f. Mesh-Line Merging (0.3.8) – Rerun Everything Before This
 
 The first robustness sweep exposed two mesh bugs. (1) The second feed pad's edge at 2.51 mm sat 10 µm from a bore-refinement grid line at 2.50 mm; that 10 µm cell set the FDTD time step for the whole domain, so every full-mesh run so far (nominal, single v2/v3, dual v1, sweep nominal) took ~7× longer than necessary. Results are unaffected – only the speed. (2) With `refine_cell_mm = 0.15` the grid produced a line at 10⁻¹⁵ mm next to the fixed line at 0: a zero-width cell, and the `mesh_fine` case ran 400 000 timesteps with zero energy, then crashed in post-processing. `merge_lines()` now treats fixed lines as authoritative, drops grid lines within `mesh.merge_tolerance_mm` (0.05) of them, and averages fixed lines that are closer than that; the port's z-line is part of the gap grid; the smallest cell is printed; a port with no incident wave raises a clear error. Smallest cell on the nominal mesh: 169 µm (was 10). Because the discretisation changed slightly, the sweep should be restarted from scratch (`rm -r runs/robustness`) so all cases share one mesh; the new nominal must reproduce the old one (2.2533 GHz, −26.6 dB, 9.66 dBic, AR 0.89) within ~1 %.
 
-## 4g. Robustness sweep results (2026-09-22, v0.3.9, `runs/robustness/sweep_summary.csv`)
+## 4g. Robustness Sweep Results (2026-09-22, v0.3.9, `runs/robustness/sweep_summary.csv`)
 
 All 24 FDTD cases and 5 hybrid cases completed (~150 s per dual case after the mesh fix). Nominal reproduced the earlier run (2.2500 vs 2.2533 GHz, 9.7 dBic, AR 0.87). Findings:
 
@@ -168,7 +168,7 @@ All 24 FDTD cases and 5 hybrid cases completed (~150 s per dual case after the m
 
 Still to evaluate before layout: axial ratio and gain over angle (±60°), front-to-back ratio, and one run at feed 12.5 with the square boards and posts as the frozen design.
 
-## 4h. Freeze plan and pattern cuts (0.3.11, 2026-09-22)
+## 4h. Freeze Plan and Pattern Cuts (0.3.11, 2026-09-22)
 
 **Reading the feed-offset result.** For the dual feed, `resonance_hz` in the summary is the hybrid-input S11 minimum, which is set by port-to-port coupling and asymmetry, not by the probes' own match: with two identical probes the hybrid cancels their reflections at its input and sums them in the load. The load fraction over the band is governed by where each probe's *own* S11 minimum sits. From `sparams.csv` that is 2.273 GHz at feed 13.97 and 2.263 GHz at 12.5 – above the 2.245 GHz band centre – which is why the Tx low edge carries 22–25 % into the load at either offset (per-probe |S11|² at 2.200 GHz: 0.247 / 0.215) and why the Tx gain minimum always sits at 2.200 GHz. The −20 MHz that the square boards (−13) and the flight stack (−6.5) bring should land the probe minimum on band centre without touching the arms. The backend now reports `probe_resonance_hz` (mean over ports of the per-port S11 minimum) in the diagnostics and as `probe_res_hz` in the summary; centre *that*, not `resonance_hz`.
 
@@ -178,7 +178,7 @@ Still to evaluate before layout: axial ratio and gain over angle (±60°), front
 
 **Pattern over angle.** Every openEMS evaluation now also computes the far field on θ = 0…180° (1° step) in the φ = 0/45/90/135° planes (both halves), at the primary band's low, centre and high frequency, from the same nf2ff box dumps (`nf2ff_cuts.h5`, a few seconds, no FDTD). Per direction it gives realized RHCP/LHCP gain (normalised to incident power, so hybrid-load loss stays inside) and axial ratio, using the broadside polarization helpers with (E_θ, E_φ) in place of (E_x, E_y) – valid because (θ̂, φ̂, r̂) is right-handed like (x̂, ŷ, ẑ). Outputs: `farfield_cuts.csv` (one row per frequency/φ/θ), `openems_diagnostics.json["pattern"]` (per-frequency and worst-case: gain and AR at 45° and 60° in the worst plane, front-to-back, rear-hemisphere power share from the full-sphere grid at band centre), and summary columns `tx_gain_45`, `tx_ar_45`, `tx_gain_60`, `tx_ar_60`, `fb_db`, `back_fraction`. `[pattern]` in the config sets the step, planes and summary angles. 60° off nadir is a 20° elevation pass from 500 km; `tx_gain_60` is the number the low-elevation link budget uses. Verified against a crossed Huygens source (directivity 3, perfect CP, 1/8 of the power behind, −2.50 dB at 60°) in `tests/test_pattern.py`. `scripts/plot_cuts.py` (`uv run --with matplotlib`) draws the cuts and prints the summary.
 
-## 4i. Pattern over angle – result (2026-09-22, reprocessed `runs/robustness`)
+## 4i. Pattern Over Angle – Result (2026-09-22, Reprocessed `runs/robustness`)
 
 RHCP realized gain at 2.245 GHz, feed 12.5: 10.8 dBic at boresight, −3 dB at ±23°, −10 dB at 45°, −16 dB at 60° (−5 dBic), then flat at −5 to −6.5 dBic to the horizon. AR ≤ 3 dB to 35° in the worst plane, ~5 dB from 45° outward. Front-to-back 11 dB, 13 % of the power behind the panel (10 % with the conducting bus, `ground_panel_94`). Every case in the sweep shows the same shape within 0.5 dB and `mesh_fine` agrees at 60° to 0.4 dB, so the wide-angle numbers are good to about ±0.5 dB.
 
@@ -190,7 +190,7 @@ RHCP realized gain at 2.245 GHz, feed 12.5: 10.8 dBic at boresight, −3 dB at �
 
 **`gap_3.9` note.** The 0.3.10 rerun of `gap_3.9` had been written outside `runs/robustness/gap_3.9`, so the first reprocess picked up the failed run's patchless field data (probe minimum at 2.9 GHz, 99 % into the load). The data has since been copied into place; a summary row with those numbers is stale, not a model result.
 
-## 4j. Freeze confirmed – v0.4.0 (2026-09-23, `runs/freeze`, `runs/beamwidth`)
+## 4j. Freeze Confirmed – v0.4.0 (2026-09-23, `runs/freeze`, `runs/beamwidth`)
 
 **Frozen design** (`config/cross_2200_dual_v2.toml` + `designs/cross_2200_dual_v2.json`, 135 s): probe minimum 2.247 GHz (band centre, as the −20 MHz estimate said), hybrid-input minimum 2.231 GHz, load fraction 3.2 %, Tx S11 ≤ −26.9 dB, gain ≥ 10.2 dBic, AR ≤ 0.7 dB, efficiency 93.5 %, score 0. Gap ±0.3 mm: 2.240–2.253 GHz, load 2.8–4.1 %. Arms ±0.5 mm: 26 MHz/mm. Metal screws instead of PEEK posts: 2.240 GHz, load 2.5 % – equivalent, so the fastener choice is mechanical. Pattern: −3 dB at ±22–25°, 8.1 dBic at 20° and 5.3 dBic at 30° in the worst plane, −3.9 dBic at 60°, AR ≤ 2.6 dB to 30°, F/B 11.6 dB, 11 % behind. No arm trim needed. **This is the v0.4.0 reference; layout starts from it.**
 
@@ -204,7 +204,7 @@ RHCP realized gain at 2.245 GHz, feed 12.5: 10.8 dBic at boresight, −3 dB at �
 
 **Hole pattern correction (0.4.1).** The spacecraft hole pattern in the model frame (x right, y up from the antenna side) is (35, 25), (−25, 35), (−35, −25), (25, −35), each 20° clockwise of a cable egress point at 56°, −34°, −124°, 146°. Until 0.4.0 the configs carried the mirror image across the diagonal. The structure is symmetric under that mirror except for the CP hand, and `metal_posts` showed the posts do not register, so `runs/freeze` stands; rerun `frozen` on the corrected config if you want the reference geometry file to match the hardware exactly.
 
-## 4k. Feed pin construction – through the top board (0.4.2, 2026-09-23)
+## 4k. Feed Pin Construction – Through the Top Board (0.4.2, 2026-09-23)
 
 The pad is etched on the underside of the top board, so the pin has to be joined to it. A butt joint of a 1 mm pin to a pad face is not a flight joint, and a top-side solder joint would need a hole through the patch and solder next to it. The construction chosen for layout: the pin passes through a plated 1.2 mm hole at the pad centre, inserted from the patch side and soldered on the pad side before the boards are stacked; the patch copper is cleared 2.4 mm dia around it with the plated hole's 1.6 mm top land inside the clearance; no solder on the patch side. The pin then goes through the ground board and is soldered on its underside. Pin: 1.0 mm dia, about 7 mm long (gap + both boards + fillet).
 
@@ -212,7 +212,7 @@ The clearance removes ~20 % of the pad-to-patch overlap, and the pad radius was 
 
 Top board (drawing `top_board_layout.svg`): no solder mask on either side (matches the model), ENIG; patch ordered at 62.5 × 37 mm and trimmed 0.9 mm per arm end to 60.7, then to 58.9 for the FR4 in-band variant, silk ticks at both lengths; bare copper ring around the 11.2 mm bore hole out to 15 mm for the tube joint. Ground board (`ground_board_placement.svg`): mask on both sides, top mask opened 11.2 → 15 mm at the bore and at the four post holes; probe holes 1.2 mm plated with 2.6 mm clearance in the ground; mask over the 50 Ω lines accepted (~1 Ω).
 
-## 4l. 2400–2450 MHz amateur variant (0.4.3)
+## 4l. 2400–2450 MHz Amateur Variant (0.4.3)
 
 Same stack, outline, hybrid and ground-board layout as the frozen design; only the patch and the feed offset scale. Cavity model on the v2 stack: ~54 mm arms (the edge extension does not scale, so not 60.7 × 2245/2425), feed ~11.6 mm, 5 % bandwidth against the 2 % band. `config/cross_2400_dual_v2.toml`, `designs/cross_2400_dual_v2.json`, `plans/s2400.toml` (arm and feed brackets, five cases). Tx-only as configured; a shared 2.4 GHz uplink would be a diplexer on the ground board. Supersedes `config/cross_2400.toml` (v1 stack, single feed) as the starting point.
 
@@ -228,7 +228,7 @@ Same stack, outline, hybrid and ground-board layout as the frozen design; only t
 
 **0.4.8.** `report_charts.py` clips the curves to the axes in data (some SVG viewers ignore clip paths) and copies its inputs into `<out>/data/` for notebooks (`--no-data` to skip); `draw_boards.py` adds `<out>_stack.svg`, a stack section through the bore with z drawn 3x. The bac-hardware docs folder carries a marimo notebook (`docs/sim/report.py`) that redraws the charts from those data folders.
 
-## 5. Reports and the antenna folder (0.5.0)
+## 5. Reports and the Antenna Folder (0.5.0)
 
 The drawing, chart and KiCad generators moved from `scripts/` into `bac_antenna.report` (`drawings.py`, `charts.py`, `kicad.py`) behind one command, `bac-antenna report antenna.toml`, driven by a manifest in the antenna's folder of the hardware repo (`bac-hardware/rf/antenna/s-band-cross-patch` on Codeberg). The tool lives in the bac-utils repo on GitHub (`bac-utils/tools/bac-antenna-optimizer/`, tags `bac-antenna-optimizer-vX.Y.Z`), with `.venv/` and `runs/` gitignored; the manifest's `tool_project` is the relative path between the two checkouts and `regenerate.sh` in the antenna folder resolves it. That folder is the source of truth for the antenna: `design/<band>.toml|json` and `design/plans/` (the tool's `config/` and `designs/` stay as examples and test fixtures), `sim/runs/` holds the copied result directories (a `.gitignore` drops the field data), `templates/` the prose with `{{ key }}` placeholders, and `generated/` everything derived: `drawings/<band>_{ground,top,stack}.svg`, `charts/<band>/` (+ `summary.md`, `data/`), `boards/*.kicad_pcb`, `values.json` (every placeholder value), `STATUS.md` (what was produced, what is missing and the exact commands). `README.md` and `docs/simulation.md` are rendered from the templates. Numbers come from each band's `reference_run` (a `simulate --set dump.efield=true` run, or any sweep case; a list of candidates is allowed, the first existing directory wins; a case without `result.json` falls back to its sweep summary row). Run it from the antenna folder: `uv run --project <tool> --extra report bac-antenna report antenna.toml` (the `report` extra brings matplotlib, h5py, cairosvg). `tests/test_report.py` covers the renderer and the manifest path without matplotlib.
 
@@ -238,25 +238,25 @@ The drawing, chart and KiCad generators moved from `scripts/` into `bac_antenna.
 
 **0.5.4.** Every `[antenna]` key of the manifest is available to the templates (`tool_url`, `repo_url`, …).
 
-## 6. General-purpose core (0.6.0, 2026-09-24)
+## 6. General-Purpose Core (0.6.0, 2026-09-24)
 
 The tool is now a generic core plus antenna types. `bac_antenna.antennas` holds the interface (`AntennaType`: `params`, `valid`, `model`, optional `shape` for the cavity estimator, `report_values`/`report_globals`/`exporters` for the report) and the built-ins `cross_patch`, `annular_ring` (moved from `topologies.py`, which stays as a shim), `dipole` (the example and openEMS smoke test) and `turnstile` (four tape elements on the end face of a body, four ports, elements in the face plane; not yet run in openEMS). A config picks the type with `[antenna] type`, or `type = "file:path.py"` for a type defined next to the design. `Model` gained `grid_lines`, `bounds`, `phase_centre`, `edge_props` and `field_planes`, and the openEMS backend reads only those: no `[stack]`/`[outline]`/`[feed]` knowledge is left in it (`build_lines()` is the mesh-line assembly, testable without openEMS). `[feed_network]` (`feednetwork.py`) replaces the built-in hybrid assumption: single / quadrature / turnstile / custom weights, the network's phase and amplitude errors, both hands evaluated and the better one kept; the legacy `[polarization] hybrid_*` keys still map. `CoarseBackend` (`--backend coarse`) is the fast estimator for types without a cavity model.
 
 Config layout: the type's section is `[geometry]` (`[geometry.stack]` etc. for the patches). Legacy top-level sections and `stack.*` overrides in plans still load and are routed into `[geometry]`; `bac-antenna migrate` rewrites configs and plans (comments preserved). The report reads the type's values and exporters, so the antenna folder, its templates and its result files are unchanged. `tests/golden/*.json` were captured with 0.5.4 for the two frozen designs; `test_golden.py` asserts the 0.6 types build the identical primitives, ports, fixed lines and pre-smoothing mesh lines, and `test_antennas.py` checks that the legacy and migrated configs build the same model, so no rerun was needed to prove the refactor changed nothing.
 
-### 6.1 End criterion and run-to-run reproducibility (0.6.1, 2026-09-24)
+### 6.1 End Criterion and Run-to-Run Reproducibility (0.6.1, 2026-09-24)
 
 Repeating the frozen 2200 MHz run showed that openEMS stops at a different timestep every time (identical `geometry.xml`, port files 203/214/221 samples long on three runs, dumps on or off). At `end_criteria = 1e-4` the truncated ringing moves the results between runs by 0.006 dB gain, 0.03 dB AR and 0.5 points of efficiency, and biases the absolute efficiency about a point low (Tx 93.1–93.6 % vs 94.1–94.2 % converged; 2400 MHz band 96–97 % vs 98.7 %; resonance one 3.25 MHz bin). At `1e-5` the spread is 0.0002 dB, 0.004 dB and 0.09 points in the primary band (0.2 points off-band) for ~15 % more runtime. All configs now use 1e-5; the sweeps in `sim/runs` were run at 1e-4 and are consistent among themselves but carry the efficiency bias. The refactor itself was confirmed on the way: model and mesh identical (`geometry.xml` byte-identical), so the only differences between 0.5.4 and 0.6.0 results were this stopping-point effect.
 
-### 6.2 Sensitivity packs (0.7.0, 2026-09-24)
+### 6.2 Sensitivity Packs (0.7.0, 2026-09-24)
 
 `pack.py` / `bac-antenna pack`: the axes file `design/sensitivity.toml` defines the sliders of the antenna visualizer (bac-utils `notebooks/bac-antenna-visualizer`). Matching is by effective state – design parameters plus the flattened config with the case's overrides applied – so any existing case on the same stack qualifies and a case on another stack is excluded on its own; `ignore` lists keys allowed to differ (validation limits), `also` carries extra overrides into the plan for an axis. The pack ships the case files reduced to gzipped CSV (cases, sweeps, samples, cuts, sphere), the primitives of every case's model (`models.json`) and the nominal config and design, so a notebook can rebuild geometry live where the tool is importable. 0.7.1 adds the complex probe S-parameters to `sweeps.csv.gz` (for the Smith chart) and `efield.csv.gz`: |E| of the combined excitation on every dumped plane, resampled to `efield_grid_mm` (2 mm), for the cases run with dumps – needs the `report` extra (h5py). `tests/test_pack.py` builds a mini antenna folder with the cavity backend and checks the matching, the plan and the files. The S-band axes file lives in the antenna folder; its sensitivity plan (about 15 openEMS runs) still has to be run before the shipped pack carries FDTD numbers.
 
-### 6.3 WebP, pack zips, local-only visualizer (0.7.2, 2026-09-28)
+### 6.3 WebP, Pack Zips, Local-Only Visualizer (0.7.2, 2026-09-28)
 
 Raster output is lossless WebP through Pillow (`report/charts.py` `save_raster`, `report/drawings.py`); the 3D pattern went from 160 kB PNG to 65 kB. `pack --zip` writes `<name>-pack.zip` beside the pack folder for the antenna's release; `pack.json` carries `tool_version`, `source` and `release`. Decision of 2026-09-28: the visualizer no longer targets molab (WebAssembly). Consequences: packs are not tracked in any repo (gitignored in bac-hardware, none in bac-utils; the release zip is the archive), the visualizer discovers packs on the local machine or takes a path/URL/upload, the optimizer is its hard dependency so geometry is always live, and the wheel-release workflow was dropped. The cavity estimator behind the sliders (patches) is the next visualizer step.
 
-### 6.4 Idempotent regenerate and the missing-runs guard (0.7.3, 2026-09-28)
+### 6.4 Idempotent Regenerate and the Missing-Runs Guard (0.7.3, 2026-09-28)
 
 `regenerate` on an unchanged folder must leave git clean; three sources of noise are gone: KiCad UUIDs are now `uuid5` from a fixed namespace and a per-file counter (`kicad.uid_scope`), the chart SVGs carry no Date metadata and use a fixed `svg.hashsalt`, and the drawings no longer get raster copies (cairo's text rendering differed run to run, and the templates only embed the SVGs). `STATUS.md` still carries the generation date, the one line that legitimately changes. Second, since `sim/runs` is not tracked, `bac-antenna report` in a checkout without the reference runs used to overwrite the finished datasheet with one full of dashes; it now stops after the drawings with a message and exit 1 unless `--allow-missing` is given. `tests/test_report.py` checks the board files are byte-identical across two runs.
 
@@ -264,7 +264,7 @@ Open: run `config/turnstile_435.toml` in openEMS (first real exercise of a multi
 
 **Refreshing old sweeps.** `bac-antenna sweep --reprocess` re-evaluates every case of a plan from its existing field data (no FDTD) and replaces its summary row in place, adding any new columns; `scripts/reprocess_robustness.sh` does this for `runs/robustness` (both plans, ~5–10 s per case). The summary writer now appends under the file's existing header, so an old file is never misaligned by new columns – columns appear when the file is created or reprocessed. Reprocessing is only valid while the mesh generation is unchanged from the run (true for 0.3.8–0.3.11).
 
-## 5. openEMS model
+## 5. openEMS Model
 
 The model is built from the same `Model` the preview uses:
 
@@ -286,7 +286,7 @@ Each port gets its own run. S-parameters and far fields are then combined with t
 - `[feed]` sets single or dual feed, the SMP keep-out (`min_offset_mm`) and the probe.
 - `--set section.key=value` overrides any value. Bands are addressed by name, e.g. `band.tx.cp_span_hz=10e6`.
 
-## 7. First openEMS validation sequence
+## 7. First openEMS Validation Sequence
 
 1. **Install and smoke-test** on the lead design. Build openEMS, then install the bindings with `CSXCAD_INSTALL_PATH`/`OPENEMS_INSTALL_PATH` set via `uv pip install <openEMS-Project>/CSXCAD/python <openEMS-Project>/openEMS/python`. A plain `uv sync` removes the bindings again; `uv run` and `uv sync --inexact` keep them.
    ```bash
@@ -302,7 +302,7 @@ Each port gets its own run. S-parameters and far fields are then combined with t
 8. **Check mesh convergence** on one candidate.
 9. **Only then run a coarse openEMS batch**, seeded near the cavity optimum by narrowing `[search]`.
 
-## 8. Known limitations and risks
+## 8. Known Limitations and Risks
 
 - **The cavity model is approximate.** It assumes an infinite ground plane, a uniform field across the gap, and edge extension from Hammerstad's strip formula. It gives a probe reactance plus an ideal parallel-plate pad capacitance, and it samples far fields at the band centre.
 - **The real ground is the 80 × 80 cross.** Expect more back radiation and somewhat lower gain than modelled, unless the spacecraft face behind it is conductive.
@@ -311,7 +311,7 @@ Each port gets its own run. S-parameters and far fields are then combined with t
 - **The air gap needs venting and mechanical support in flight.** Foam (εr ≈ 1.07) is the alternative.
 - **Nothing has been qualified** for tolerance, thermal, vibration or EMC.
 
-## 9. Recommended next work
+## 9. Recommended Next Work
 
 **P0**
 - Freeze confirmed (§4j); tag v0.4.0. Layout starts from `config/cross_2200_dual_v2.toml` + `designs/cross_2200_dual_v2.json`: feed offset 12.5 = probe via positions, chamfered square outline, spacecraft hole pattern, metal screws allowed.

@@ -17,7 +17,7 @@ The file runs on [molab](https://molab.marimo.io) unchanged. The two bac.page li
 
 The panel starts from the BAC primary imager (IMX477, C-mount 16 mm f/1.4, 500 km, Bern). `examples/` holds the three shipped profiles: `bac-optical-payload-profile-bac-demo-primary-imager.toml`, `bac-optical-payload-profile-bac-demo-boom-camera.toml` and `bac-optical-payload-profile-generic-1u-camera-module-3.toml`. The export carries `[map]` and `[results.optical_payload]` (frames, sizes, reach) for the siblings. A link budget profile loads with its station as the target and its usable kB/day as the downlink volume; a power budget profile with its activation location, planned activations and Sun-elevation gate.
 
-## 3. Numbers at the defaults
+## 3. Numbers at the Defaults
 
 48.4 m GSD at nadir, 196.5 × 147.3 km swath, 22.23° × 16.75° field, 29.4 m Rayleigh spot, Q 0.50, 0.07 px motion smear, 2.9 px skew, 18'495 kB raw and 1'850 kB compressed per frame, 94.47 min period, 98.2 km reach at nadir and 54.5 km net of the pointing error, four accesses over Bern in 30 days of 14.7, 14.2, 13.2 and 12.2 s. Boom profile: 38.4 % fill, 8 of 8 corners, 598 mm to the center, hyperfocal 11'437 mm, depth of field 569–631 mm. Generic 1U: 147.7 m GSD, 0.53 accesses per day. These are the regression figures `tests/test_optical_payload.py` holds, from the 0.7.1 handoff. Against 450 km (0.7.0): 11 % coarser GSD and wider swath, 11 % more reach, and twice the accesses over the station in the same 30 days.
 
@@ -29,7 +29,7 @@ uv run --no-sync pytest notebooks/bac-optical-payload
 
 Through `notebooks/notebook_harness.py` as the siblings: the Earth geometry, data volume, reach and solved accesses, the spherical ground-offset helper, the boom and generic profiles, the focus refusal, the export contract and that `examples/` matches the shipped profile strings. `notebooks/tests/test_cross.py` checks the exchange with the siblings, including the 5.74 days to downlink a raw frame on the link budget's 3'221 kB/day.
 
-## 5. Version history
+## 5. Version History
 
 The notebook's revision-history cell has the full text of every row.
 

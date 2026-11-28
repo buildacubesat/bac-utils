@@ -13,11 +13,11 @@ uv run --no-sync marimo edit notebooks/bac-orbital-lifetime/bac_orbital_lifetime
 
 The file is about 175 kB because the density table and the solar snapshot are embedded as a few long data lines; the code itself is about 2'300 lines after the repository's formatter. It runs on [molab](https://molab.marimo.io) unchanged; the two bac.page links open this file from the repository's `main` branch – the app link on marimo.app in read mode with the code hidden, the notebook link in molab's editor – so a merged change is live at once and there is no copy to keep in step. With the NOAA switch on it fetches the current prediction (`urllib` on CPython, `pyodide.http` in the browser); otherwise it uses the embedded snapshot and says so.
 
-## 2. Data tables and their builders
+## 2. Data Tables and Their Builders
 
 `scripts/build_density_table.py` builds the orbit-averaged NRLMSIS 2.1 table (altitude × F10.7 × Ap × inclination) with `pymsis`; `scripts/build_solar_snapshot.py` assembles the observed record and the NOAA prediction, with `scripts/noaa_predicted_f107_2026-09-17.txt` as the snapshot it was built from. Both run as `uv run scripts/<name>.py` and print the string the notebook's data cell carries; the data cell is pasted from them, never edited by hand.
 
-## 3. Numbers at the defaults
+## 3. Numbers at the Defaults
 
 BAC demo mission, 500 km SSO, 2.0 kg, four tape antennas, launch 2027-06, NOAA snapshot: 5.90 years in the NOAA nominal case, 4.90 years in the shortest and 7.14 years in the longest scenario, 478.2 km at end of mission, ballistic coefficient 38.5 kg/m², 0.0236 m² drag area before and after the attitude switch, 4.89 min/yr local-time drift at start; the 5-year rule is met in the nominal case and missed in the longest, the 25-year rule is met throughout. These are the regression figures `tests/test_orbital_lifetime.py` holds, from the 0.2.1 edit. At 450 km (0.2.0) they were 2.39 / 1.47 / 4.21 years, 350.6 km and 2.45 min/yr – the 50 km lift more than doubles the lifetime, which is what moves the five-year rule from comfortable to marginal.
 
@@ -33,11 +33,11 @@ uv run --no-sync pytest notebooks/bac-orbital-lifetime
 
 Sixteen checks through `notebooks/notebook_harness.py`: the regression figures above, plausible defaults, the drag-area geometry, the density table against `pymsis` recomputed along the orbit, the propagator against `scipy`'s integrator on the same rate function, monotonic sweeps, the decay-rate sign and scale, the profile round trip, the generic profile, a sibling's profile taking the orbit only, out-of-range and bad values clamped and reported, the analog scenarios bracketing the band, the small LTDN drift of an SSO, the launch-date sweep's shape, deployment at end of mission, and that `examples/` matches the shipped profile strings. `pymsis` and `scipy` are test dependencies only.
 
-## 6. Open items
+## 6. Open Items
 
 From the 0.2.0 handoff: validate against flown CubeSats' TLE histories and against DAS; eccentric orbits, propulsion and re-entry date prediction are out of scope by decision; the BAC placeholders (antenna geometry, launch date, delivered inclination). Since 0.2.1 the style cell is the siblings' byte-identical one and the chart-conventions cell follows their shape (palette list, `style_chart(chart)`, `rule_x`/`rule_y`) plus this tool's scenario map.
 
-## 7. Version history
+## 7. Version History
 
 The notebook's revision-history cell has the full text of every row.
 

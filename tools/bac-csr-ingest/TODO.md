@@ -2,7 +2,7 @@
 
 Updated 2026-09-02 (v0.4.0). Completed items are kept in the "Done" section for one release, then removed.
 
-## Blocking / next
+## Blocking / Next
 
 - [ ] **Run `check-blocks` and `sync-blocks` against the real site** and fix whatever the parser reports (unparsed lines, duplicate URLs, marker problems). Ingest stays paused until `check-blocks` is clean.
 - [ ] **Correct the product-specific block id** `lightfoundry-space-grade-30-percent-gaas-14466-datasheet` → `solar-cell-datasheets` in the markdown; `check-blocks` will keep warning about it until then.
@@ -23,7 +23,7 @@ Updated 2026-09-02 (v0.4.0). Completed items are kept in the "Done" section for 
 - [ ] **Concurrent URL fetching** – `resolve_many` is serial; add a bounded `ThreadPoolExecutor`.
 - [ ] **Extraction caching** – cache Docling/OCR output keyed by SHA256 at `~/.cache/bac/bac-csr-ingest/extracted/<sha>.json`.
 
-## New features
+## New Features
 
 - [ ] **`list` / `status` subcommand** – query the index by tag, section, type.
 - [ ] **`remove` subcommand** – remove a resource from the index, render its block, optionally delete the GCS blob, commit.

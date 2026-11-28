@@ -52,7 +52,7 @@ Exit codes: `0` written, `1` no names in the input or the output could not be wr
 )
 ```
 
-## 4. Version history
+## 4. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

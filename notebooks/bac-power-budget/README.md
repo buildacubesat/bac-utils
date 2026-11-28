@@ -17,7 +17,7 @@ The file runs on [molab](https://molab.marimo.io) unchanged. The two bac.page li
 
 The panel starts from the BAC demo mission (1.5U, LG MJ1 2S2P, Anysolar SM141K10TF modules on the four side faces, the placeholder loads). `examples/` holds the two shipped profiles: `bac-power-budget-profile-bac-demo-1u5.toml` and `bac-power-budget-profile-generic-1u.toml`. Loads travel in the profile as `[[loads]]` tables; the export adds `[results.power_budget]` for the siblings. A link budget profile loads with its station, downlink share and the LoRa SF12 packet airtime for the backstop beacon, and its pass statistics feed a cross-check callout; an optical payload profile with its target, half its swath as the reach, its frames per day and its Sun-elevation gate, its 30-day span clamped to the 7-day slider.
 
-## 3. Numbers at the defaults
+## 3. Numbers at the Defaults
 
 500 km SSO, LTDN 10:30, epoch 2027-06-21, two days, tumbling, 50 °C cells, 2S2P modules as shipped: 50.3 Wh/day generated at the battery against 89.5 Wh/day asked by the nominal schedule; requested margin −1.63 W, run margin −0.30 W after 23.2 h of safe mode; worst state of charge 39 %; eclipse fraction 37 %; CW beacon 5.76 Wh/day; pack 50.9 Wh with 15.3 Wh usable at 30 % depth of discharge; module MPP 10.0 V hot against the 11.7 V the LTM8062 needs, so the charger-headroom callout fires; 4.0 passes per day over Bern; sustainable pass minutes and frames 0 because the nominal watts alone exceed generation. These are the regression figures `tests/test_power_budget.py` holds, from the 0.5.1 handoff; every load in the BAC profile is a labelled placeholder.
 
@@ -29,7 +29,7 @@ uv run --no-sync pytest notebooks/bac-power-budget
 
 Through `notebooks/notebook_harness.py` as the siblings: the energy balance, pack and charger figures, single-phase pass statistics, the order of the mode totals, the export contract and its round trip, the generic profile, invalid loads reported, and that `examples/` matches the shipped profile strings. `notebooks/tests/test_cross.py` checks the exchange with the siblings.
 
-## 5. Version history
+## 5. Version History
 
 The notebook's revision-history cell has the full text of every row.
 

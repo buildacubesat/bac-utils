@@ -17,7 +17,7 @@ uv run python -m unittest discover -s tests                 # headless checks; n
 
 `--no-sandbox` keeps marimo in the workspace environment. Without it marimo offers to build a sandbox from the notebook's inline metadata; that works too (the metadata names the optimizer as a path source), but it builds a second environment for nothing.
 
-## 2. Where it finds packs
+## 2. Where It Finds Packs
 
 At start the notebook looks, in this order, for pack folders and pack zips:
 
@@ -57,7 +57,7 @@ Axes are defined in the antenna's `design/sensitivity*.toml`: each axis names th
 
 Technical terms in the notebook link to the CubeSat Resources glossary (`cubesat-resources.space/references/glossary/#<slug>`). Slugs used that the glossary does not carry yet, to be added: `resonance`, `realized-gain`, `impedance-matching`, `hybrid-coupler`, `smith-chart`, `boresight`, `radiation-pattern`, `beamwidth`, `fdtd`. `axial-ratio` exists.
 
-## 5. What it is not
+## 5. What It Is Not
 
 Every number between simulated levels is a linear interpolation along one axis. With several sliders off nominal the headline numbers add the single-axis changes and say so; interactions are not modeled, and the charts follow the axis moved furthest. For the combined case, simulate it – the optimizer takes the same config and design.
 
@@ -84,7 +84,7 @@ pyproject.toml                dependencies; the optimizer as a workspace depende
 tests/conftest.py             puts the notebook and the test helper on the path for the workspace pytest
 ```
 
-## 8. Version history
+## 8. Version History
 
 The notebook's own revision history (its last cell) has the detail per version.
 
