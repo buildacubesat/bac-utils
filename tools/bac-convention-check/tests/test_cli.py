@@ -36,6 +36,23 @@ def test_report_format_and_exit_codes(dirty, clean):
     assert "verdict: clean, no blocking findings" in r.stdout
 
 
+def test_project_config_sets_options_and_severity(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text("# Notes on grey50\n\n## Getting started\n")
+    r = invoke(cli._main, [str(root), "--format", "report", "--only", "S2,T1"])
+    assert r.exit_code == 0 and "--- CHECK T1 | advisory |" in r.stdout and "grey → gray" in r.stdout
+    (root / "bac-convention-check.toml").write_text(
+        '[options.S2]\nallow = ["grey50"]\n\n[severity]\nT1 = "blocking"\n', encoding="utf-8"
+    )
+    r = invoke(cli._main, [str(root), "--format", "report", "--only", "S2,T1"])
+    assert r.exit_code == 1 and "--- CHECK T1 | blocking |" in r.stdout and "grey → gray" not in r.stdout
+    assert "Getting started  →  Getting Started" in r.stdout
+    (root / "bac-convention-check.toml").write_text('[severity]\nT1 = "fatal"\n', encoding="utf-8")
+    r = invoke(cli._main, [str(root)])
+    assert r.exit_code != 0 and "[severity]" in r.output
+
+
 def test_tsv_format(dirty):
     r = invoke(cli._main, [str(dirty), "--format", "tsv", "--only", "A1,R1"])
     rows = [line.split("\t") for line in r.stdout.splitlines()]

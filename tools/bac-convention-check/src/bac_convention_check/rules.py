@@ -174,6 +174,13 @@ def apply_options(rules: list[Rule], overrides: dict[str, dict[str, object]]) ->
                 rule.options[key] = list(value) if isinstance(value, list) else value
 
 
+def apply_severities(rules: list[Rule], overrides: dict[str, str]) -> None:
+    """Set the severity a project chose for a rule: a repository that is clean promotes an advisory rule."""
+    for rule in rules:
+        if rule.id in overrides:
+            rule.severity = overrides[rule.id]  # type: ignore[assignment]
+
+
 def load_rules(specs: list[str], relative_to: Path | None = None) -> list[Rule]:
     """Load several sets in order; ids must be unique across them."""
     rules: list[Rule] = []

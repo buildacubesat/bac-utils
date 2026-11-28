@@ -154,6 +154,9 @@ allow = ["grey50"]              # a third-party name that keeps its spelling
 
 [options.T1]
 allow = ["molab"]               # a product name that is lowercase by nature
+
+[severity]                      # this repository's severity for a rule
+S2 = "blocking"                 # the tree is clean here, so a British spelling fails the run
 ```
 
 A single line opts out with a marker in a comment: `# convention-check: allow A1` (several ids comma-separated, or `all`). A project with its own conventions replaces `guide` with its own set; the bundled sets are plain TOML to copy from.
@@ -162,7 +165,7 @@ A single line opts out with a marker in a comment: `# convention-check: allow A1
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
-| 0.3.0 | 2026-11-28 | Three rules from the Project & Tooling Guide, Sections 6 and 2.11, advisory for now: S2 (British spellings, in prose and in identifiers, from the word data in `data/spelling.toml`), T1 (Markdown headings in Title Case; the finding prints the corrected heading) and T2 (status values that are not one of the seven uppercase inline-code labels). A rule can carry an `options` table that its builtin reads, and a project adds to it under `[options.<ID>]` in `bac-convention-check.toml`. The tool's own headings and spelling follow the two rules. |
+| 0.3.0 | 2026-11-28 | Three rules from the Project & Tooling Guide, Sections 6 and 2.11, advisory in the bundled set: S2 (British spellings, in prose and in identifiers, from the word data in `data/spelling.toml`), T1 (Markdown headings in Title Case; the finding prints the corrected heading) and T2 (status values that are not one of the seven uppercase inline-code labels). A rule can carry an `options` table that its builtin reads, and a project adds to it under `[options.<ID>]` in `bac-convention-check.toml`; `[severity]` there sets a rule's severity for one repository, so a tree that is clean promotes a rule to blocking. The tool's own headings and spelling follow the two rules. |
 | 0.2.3 | 2026-10-29 | U1 allows `buildacubesat/bac-design` (on GitHub since 2026-10-27) and `buildacubesat/bac-ops` (moving to GitHub, decided 2026-10-29). |
 | 0.2.2 | 2026-10-24 | U1 (GitHub URL for a Codeberg-hosted repository) allows `buildacubesat/bac-page`, the Pages repository's name since 2026-10-21, beside the old `bac.page`. |
 | 0.2.1 | 2026-10-02 | P2 (build backend) no longer fires on a pyproject under `notebooks/`, or one with `[tool.uv] package = false`, that has neither a `[build-system]` nor `[project.scripts]`: a marimo notebook is not built, so it has no backend to check. A library that lost its build system is still flagged. |
