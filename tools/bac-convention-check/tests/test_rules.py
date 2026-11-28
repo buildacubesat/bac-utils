@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from bac_convention_check.builtins import BUILTINS
 from bac_convention_check.engine import FileIndex, enumerate_files, path_matches, run_rules
-from bac_convention_check.rules import Rule, load_rule_set, load_rules
+from bac_convention_check.prose import LEGACY_STATUSES, STATUS_LABELS, speller, status_problem, title_case
+from bac_convention_check.rules import Rule, apply_options, load_rule_set, load_rules
 
 from bac_common.errors import ConfigError
 
@@ -47,6 +48,9 @@ EXPECTED = {
     "R2": (1, "README.md"),
     "U1": (1, "bac-hardware"),
     "S1": (1, "SPI master"),
+    "S2": (2, "centre → center"),
+    "T1": (1, "Getting Started With the Boards"),
+    "T2": (1, "available is not a status label"),
 }
 
 
@@ -160,3 +164,161 @@ def test_firmware_rules_load_and_analyse(tmp_path):
     assert results["C1"].count == 1 and "both prefixes" in " ".join(results["C1"].notes)
     orphan_parts = [h.text.split(":")[0] for h in results["E9"].hits]
     assert orphan_parts == ["BNO086", "TCAN1042"]  # ADS1113 is in the overlay; TJA1051 is not a tracked family
+
+
+# --- S2, T1, T2: the prose rules -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("british", "american"),
+    [
+        ("colour", "color"),
+        ("centred", "centered"),
+        ("recentring", "recentering"),
+        ("greyscale", "grayscale"),
+        ("kilometres", "kilometers"),
+        ("normalised", "normalized"),
+        ("organisation", "organization"),
+        ("reinitialise", "reinitialize"),
+        ("serialisable", "serializable"),
+        ("colourise", "colorize"),
+        ("unlabelled", "unlabeled"),
+        ("cancelled", "canceled"),
+        ("licence", "license"),
+        ("analyse", "analyze"),
+        ("aluminium", "aluminum"),
+    ],
+)
+def test_speller_respells_british_words(british, american):
+    assert speller().american(british) == american
+
+
+@pytest.mark.parametrize(
+    "word",
+    ["raise", "otherwise", "precise", "noise", "promise", "exercise", "clockwise", "expertise", "analyses",
+     "cancellation", "color", "center", "parameters", "literal", "programmed"],
+)  # fmt: skip
+def test_speller_leaves_american_words_alone(word):
+    assert speller().american(word) is None
+
+
+def test_speller_reads_identifiers_and_keeps_case():
+    found = speller().findings("centre_hz = backgroundColour or GREY  # assertRaises, grey50", frozenset({"grey50"}))
+    assert found == [("centre", "center"), ("Colour", "Color"), ("GREY", "GRAY")]
+
+
+def test_speller_allow_list_is_exact_for_names_with_a_capital():
+    allow = frozenset({"CANCELLED", "CancelledError", "mitre_limit"})
+    text = 'return {"CANCELLED"}  # cancelled; except asyncio.CancelledError; buffer(MITRE_LIMIT=2, mitre=1)'
+    assert speller().findings(text, allow) == [("cancelled", "canceled"), ("mitre", "miter")]
+
+
+@pytest.mark.parametrize(
+    ("heading", "fixed"),
+    [
+        ("Version history", "Version History"),
+        ("3.2 the plan for a tool", "3.2 The Plan for a Tool"),
+        ("Day In The Life", "Day In the Life"),
+        ("Quick reference – the non-negotiables", "Quick Reference – The Non-negotiables"),
+        ("Rules: a summary", "Rules: A Summary"),
+        ("What it is for", "What It Is For"),
+        ("Installing from source", "Installing From Source"),
+        ("`bac-page` commands", "`bac-page` Commands"),
+        ("[Getting started](docs/start.md) with marimo", "[Getting Started](docs/start.md) With marimo"),
+        ("Shell Scripts (not covered – apply the spirit)", "Shell Scripts (Not Covered – Apply the Spirit)"),
+    ],
+)
+def test_title_case_corrects(heading, fixed):
+    assert title_case(heading, allow=frozenset({"marimo"})) == fixed
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "What This Is, in One Paragraph",
+        "Uses Allowed Without Prior Permission",
+        "Brand & Status (Constant Across Light/Dark)",
+        "`--init` and `--dry-run`",
+        "Orbit Altitude (km)",
+        "Download Report (.md)",
+        "bac-convention-check v0.3.0",
+        "pyproject.toml and README.md",
+        "v0.2.3 – 2026-11-01",
+        "Setting Up the Toolchain",
+        "Log In to Codeberg",
+        "Offset in x and y",
+        "Class A Amplifier",
+        "I2C and SPI on the bacBus With openEMS",
+        "Q&A",
+    ],
+)
+def test_title_case_leaves_alone(heading):
+    assert title_case(heading, allow=frozenset({"km"})) == heading
+
+
+def test_status_values():
+    labels, legacy = frozenset(STATUS_LABELS), frozenset(LEGACY_STATUSES)
+
+    def problem(value, strict=False):
+        return status_problem(value, labels, legacy, strict=strict)
+
+    assert problem("`RELEASED`") is None and problem("`DO NOT USE`") is None
+    assert problem("`TESTING` – samples ordered", strict=True) is None
+    assert "`RELEASED`" in problem("Released") and "`DO NOT USE`" in problem("do not use")
+    assert problem("`WIP`") == "`WIP` is not a status label"
+    assert problem("available (v0.2)") == "available is not a status label"
+    assert problem("first article built") is None
+    assert problem("first article built", strict=True) == "no status label"
+    assert problem("–", strict=True) is None
+
+
+def test_status_column_is_strict_once_it_uses_a_label(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text(
+        "| Board | Status |\n| :-- | :-- |\n| EPS | `RELEASED` |\n| OBC | planned |\n| RF | `BETA` |\n\n"
+        "| **Status** | Testing |\n| :-- | :-- |\n\n"
+        "| Field | Value |\n| :-- | :-- |\n| **Status** | released |\n\n- **Status:** stable\n"
+    )
+    hits = [h.text for h in scan(root)["T2"].hits]
+    assert len(hits) == 4, hits
+    assert hits[0].startswith("no status label: | OBC")
+    assert hits[1].startswith("`BETA` is not a status label")
+    assert hits[2].startswith("released → `RELEASED`")
+    assert hits[3].startswith("stable is not a status label")
+
+
+def test_prose_rules_skip_fences_front_matter_and_marked_lines(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text(
+        "---\n# not a heading\n---\n# Title\n\n~~~\n## not a heading either\n~~~\n\n"
+        "## the colour table <!-- convention-check: allow T1, S2 -->\n\n<!--\n## commented out\n-->\n"
+    )
+    results = scan(root)
+    assert results["T1"].count == 0 and results["S2"].count == 0
+
+
+def test_options_from_the_project_add_to_the_rule(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text("# Notes on grey50\n\n## Wiring the candlelight Adapter\n")
+    rules = load_rules(["guide"])
+    index = FileIndex(root, ["a.md"])
+    before = {r.rule.id: r for r in run_rules(rules, index, builtins=BUILTINS)}
+    assert before["S2"].count == 1 and before["T1"].count == 1
+    apply_options(rules, {"S2": {"allow": ["grey50"]}, "T1": {"allow": ["candlelight"]}, "ZZ": {"x": 1}})
+    after = {r.rule.id: r for r in run_rules(rules, index, builtins=BUILTINS)}
+    assert after["S2"].count == 0 and after["T1"].count == 0
+    t1 = next(r for r in rules if r.id == "T1")
+    assert "mm" in t1.options["allow"] and "candlelight" in t1.options["allow"]  # added, not replaced
+
+
+def test_rule_options_must_be_a_table(tmp_path):
+    bad = tmp_path / "bad.toml"
+    bad.write_text(
+        '[[rules]]\nid = "X1"\ntitle = "t"\nseverity = "advisory"\nkind = "builtin"\n'
+        'builtin = "heading_case"\noptions = ["mm"]\n'
+    )
+    with pytest.raises(ConfigError, match="options must be a table"):
+        load_rule_set(bad)

@@ -1,13 +1,14 @@
 # bac-convention-check – rule set "guide"
 # Build a CubeSat – conventions from the BAC Project & Tooling Guide v0.11 and
-# the BAC Interface Design Guide v0.1. Ids: A typography, B naming, F retired
+# the BAC Interface Design Guide v0.1; S2, T1 and T2 from Sections 6 and 2.11
+# of the Project & Tooling Guide v0.20. Ids: A typography, B naming, F retired
 # names, H secrets and formats, L licensing, P packaging, V versioning,
-# R READMEs, U URLs, S terminology.
+# R READMEs, U URLs, S terminology and spelling, T titles and status labels.
 #
 # Rules without `include` apply to every text file. `drop` discards matching
 # lines; `keep` keeps only matching lines. A line may opt out with
-# `convention-check: allow <ID>`; a project excludes paths per rule in
-# bac-convention-check.toml.
+# `convention-check: allow <ID>`; a project excludes paths per rule and adds
+# to a builtin rule's `options` in bac-convention-check.toml.
 
 [[rules]]
 id = "A1"
@@ -72,7 +73,7 @@ note = "CHF and metric values use ' (12'059 CHF); USD keeps the comma."
 [[rules]]
 id = "B1"
 severity = "blocking"
-title = "Mixed-case BAC (always fully capitalised in prose; lowercase bac in code)"
+title = "Mixed-case BAC (always fully capitalized in prose; lowercase bac in code)"
 kind = "regex"
 pattern = "\\b(Bac|BaC|bAC)\\b"
 
@@ -239,3 +240,58 @@ ignore_case = true
 include = ["*.md", "*.txt", "*.rst", "*.py", "*.c", "*.h", "*.cpp", "*.hpp", "*.html", "*.kicad_sch", "*.kicad_pcb"]
 drop = "git|branch|origin/"
 note = "Main or Primary, and Secondary."
+
+[[rules]]
+id = "S2"
+severity = "advisory"
+title = "British spelling (American everywhere, identifiers included)"
+kind = "builtin"
+builtin = "british_spelling"
+include = [
+  "*.md", "*.txt", "*.rst", "*.py", "*.toml", "*.html", "*.css", "*.js", "*.sh",
+  "*.c", "*.h", "*.cpp", "*.hpp", "*.yml", "*.yaml",
+]
+exclude = ["**/bac_convention_check/data/spelling.toml"]
+note = "color, gray, behavior, license, center, program, labeled. Inline code in Markdown is not judged; a third-party name goes into [options.S2] allow."
+
+[rules.options]
+# third-party names that keep their spelling; an entry with a capital matches as written
+allow = ["CANCELLED", "CancelledError"]  # Blender's operator result, asyncio's exception
+
+[[rules]]
+id = "T1"
+severity = "advisory"
+title = "Heading not in Title Case"
+kind = "builtin"
+builtin = "heading_case"
+include = ["*.md"]
+note = "Articles, conjunctions and prepositions of up to three letters are lowercase; a command or file name in a heading is set as inline code."
+
+[rules.options]
+small = ["a", "an", "the", "and", "but", "or", "nor", "for", "of", "to", "at", "by", "per", "via", "vs"]
+# a preposition in one heading, part of a verb in the next (Log In, Power On): either case stands
+flexible = ["as", "if", "in", "on", "off", "out", "so", "up", "yet"]
+# lowercase by nature: units and command names
+allow = [
+  "mm", "cm", "km", "nm", "kg", "mg", "ms", "ns", "ps", "px", "em", "rem", "pt", "rpm", "bps", "kbps",
+  "dpi", "ppm", "deg", "rad", "mil", "mils",
+  "uv", "git", "pip", "npm", "marimo", "pytest", "ruff", "kicad-cli", "mkdocs", "cron", "systemd",
+  "ssh", "sudo", "bash", "zsh", "make", "west", "gdb", "openocd", "dfu-util", "slcand", "candump",
+  "cansend", "ffmpeg", "pandoc", "stdout", "stderr", "stdin", "localhost",
+]
+
+[[rules]]
+id = "T2"
+severity = "advisory"
+title = "Status that is not one of the status labels"
+kind = "builtin"
+builtin = "status_labels"
+include = ["*.md"]
+note = "A status is an uppercase label set as inline code, never an emoji (Project & Tooling Guide, Section 2.11)."
+
+[rules.options]
+labels = ["DEVELOPMENT", "TESTING", "RELEASED", "DEPRECATED", "DO NOT USE", "ARCHIVED", "EXTERNAL"]
+legacy = [
+  "alpha", "available", "beta", "discontinued", "eol", "experimental", "obsolete", "prototype",
+  "retired", "stable", "unreleased", "wip", "work in progress",
+]
