@@ -354,7 +354,7 @@ def run_report(manifest_path: Path, skip: set[str] = frozenset(), allow_missing:
 
     today = datetime.date.today().isoformat()
     lines = [
-        f"# Generated {today} with {context['tool']} {context['tool_tag']} (design date "
+        f"# Generated {today} With {context['tool']} {context['tool_tag']} (Design Date "
         f"{man.get('antenna', {}).get('date', '?')})",
         "",
         "Everything in this tree is produced by `bac-antenna report antenna.toml`; edit `design/`, `templates/` or "

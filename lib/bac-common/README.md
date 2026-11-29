@@ -1,4 +1,4 @@
-# bac-common v0.5.1
+# bac-common v0.6.0
 
 Build a CubeSat – the shared scaffold every BAC command-line tool is built on. It implements the parts of the BAC Project & Tooling Guide §3 and the BAC Interface Design Guide §10 that are the same for every tool, so a tool contains only its own logic.
 
@@ -76,6 +76,7 @@ Every message may contain Rich markup, so anything from outside the tool – fil
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.6.0 | 2026-11-28 | New module `titlecase`: `title_case()` is the Title Case rule of the Project & Tooling Guide, Section 6, as code, moved here from bac-convention-check so that tools set generated headings with the function the checker judges them by. `catalog`: the slot headings of the catalog README are written in Title Case; the Function cell of the slot table stays as the CSV has it. |
 | 0.5.1 | 2026-11-28 | American spelling in messages, comments and docstrings. `catalog`: the heading the generated sections end at is `## 5. Column Reference`, and the three headings are found in any letter case, so a README from before the Title Case pass is still rebuilt. |
 | 0.5.0 | 2026-11-05 | `bac_common.catalog`: the catalog reader and resolver moved here from `bac-kicad-generate-artifacts` 0.7 (so `bac-kicad-maintain` can check the catalogs), with the third collection named `other` (`bac-other.csv`; a folder still holding `bac-parts.csv` gets the rename as the error's hint), `BomLine.build` and `per_footprint` from the `Build` and `Qty per footprint` fields, the README version per collection (the highest in the history), `check()` and `regenerate_readme()`; a passive the passives catalog cannot match resolves through its `Manufacturer PN` when the ICs or other-parts file knows it. `testing.HELP_MAX_LINES` is 48: the guide's 24-line root help became 48 for every help (Mänu, 2026-11-05). |
 | 0.4.2 | 2026-10-27 | The terminal colors follow the 1.0 guides: success `#3FB950` and error `#E94538` (were `#84C45A` and `#CE6C63`); warning, progress fill and inline bars stay `#F7D400`. `ui.py`'s three color lines are written by `bac-design-tokens` from `tokens.json` between marker comments. |

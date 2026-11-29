@@ -226,6 +226,12 @@ def test_speller_allow_list_is_exact_for_names_with_a_capital():
         ("`bac-page` commands", "`bac-page` Commands"),
         ("[Getting started](docs/start.md) with marimo", "[Getting Started](docs/start.md) With marimo"),
         ("Shell Scripts (not covered – apply the spirit)", "Shell Scripts (Not Covered – Apply the Spirit)"),
+        ("`charger-wqfn16` – 1 to 2 cell Li-ion charger", "`charger-wqfn16` – 1 to 2 Cell Li-ion Charger"),
+        ("Simulation report – {{ name }}", "Simulation Report – {{ name }}"),
+        (
+            "{{ 2200.label }} ({{ 2200.ref_case }}, arms {{ 2200.arm }})",
+            "{{ 2200.label }} ({{ 2200.ref_case }}, Arms {{ 2200.arm }})",
+        ),
     ],
 )
 def test_title_case_corrects(heading, fixed):
@@ -249,6 +255,9 @@ def test_title_case_corrects(heading, fixed):
         "Offset in x and y",
         "Class A Amplifier",
         "I2C and SPI on the bacBus With openEMS",
+        "{{ name }}",
+        "bac ICs Catalog Showcase – Report",
+        "Passive Packages Without a bac Footprint (10)",
         "Q&A",
     ],
 )
@@ -311,7 +320,11 @@ def test_options_from_the_project_add_to_the_rule(tmp_path):
     after = {r.rule.id: r for r in run_rules(rules, index, builtins=BUILTINS)}
     assert after["S2"].count == 0 and after["T1"].count == 0
     t1 = next(r for r in rules if r.id == "T1")
-    assert "mm" in t1.options["allow"] and "candlelight" in t1.options["allow"]  # added, not replaced
+    assert t1.options["allow"] == ["candlelight"]  # added to the built-in units and command names
+    (root / "b.md").write_text("# Thickness in mm With uv\n")
+    assert (
+        next(r for r in run_rules(rules, FileIndex(root, ["b.md"]), builtins=BUILTINS) if r.rule.id == "T1").count == 0
+    )
 
 
 def test_rule_options_must_be_a_table(tmp_path):
