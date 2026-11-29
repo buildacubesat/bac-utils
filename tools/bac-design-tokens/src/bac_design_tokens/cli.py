@@ -11,9 +11,10 @@ from pathlib import Path
 
 from bac_common import cli as bac_cli
 from bac_common import ui
+from bac_common.errors import ConfigError
 
 from . import __version__
-from .build import find_root, targets
+from .build import find_root, render_css, targets
 
 TOOL = "bac-design-tokens"
 
@@ -27,7 +28,11 @@ def _main(argv: list[str], debug: bool) -> int:
         TOOL,
         __version__,
         "Write tokens.css, the Rich colors and the notebook style cells from tokens.json.",
-        examples=["bac-design-tokens", "bac-design-tokens --check"],
+        examples=[
+            "bac-design-tokens",
+            "bac-design-tokens --check",
+            "bac-design-tokens --export ../bac-docs/docs/stylesheets/tokens.css --self-hosted-fonts",
+        ],
         init=False,
         dry_run=False,
         env_file=False,
@@ -35,7 +40,14 @@ def _main(argv: list[str], debug: bool) -> int:
     )
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if any copy is stale")
     parser.add_argument("--root", metavar="PATH", help="the bac-utils checkout (default: found from here)")
+    parser.add_argument("--export", metavar="FILE", help="write only a copy of tokens.css to FILE (another repo)")
+    parser.add_argument("--self-hosted-fonts", action="store_true", help="with --export: no Google Fonts imports")
     args = parser.parse_args(argv)
+
+    if args.self_hosted_fonts and not args.export:
+        raise ConfigError("--self-hosted-fonts needs --export FILE.", "The copies inside bac-utils keep the imports.")
+    if args.export:
+        return _export(Path(args.export).expanduser(), not args.self_hosted_fonts, args.check)
 
     root = Path(args.root).resolve() if args.root else find_root(Path.cwd().resolve())
     stale = written = current = 0
@@ -58,4 +70,22 @@ def _main(argv: list[str], debug: bool) -> int:
     if stale:
         ui.error("Copies are out of date with tokens.json.", f"Run `{TOOL}` and commit the result.")
         return 1
+    return 0
+
+
+def _export(path: Path, font_imports: bool, check: bool) -> int:
+    """One copy of tokens.css outside the checkout: for a repository that takes the tokens as a file."""
+    new = render_css(font_imports=font_imports)
+    old = path.read_text(encoding="utf-8") if path.exists() else None
+    if old == new:
+        ui.dim(f"{path} is current")
+        return 0
+    if check:
+        ui.fail(f"Stale: {ui.path(path)}")
+        ui.error("The exported copy is out of date with tokens.json.", f"Run `{TOOL} --export` again and commit it.")
+        return 1
+    if not path.parent.is_dir():
+        raise ConfigError(f"No such folder: {path.parent}", "Create it first; the tool writes the file only.")
+    path.write_text(new, encoding="utf-8")
+    ui.ok(f"Written: {ui.path(path)}")
     return 0

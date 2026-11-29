@@ -132,8 +132,14 @@ def _declarations(toks: list[Token], indent: str, dark: bool) -> list[str]:
     return lines
 
 
-def render_css() -> str:
-    """The full ``tokens.css``."""
+SELF_HOSTED_NOTE = (
+    "/* Fonts: this copy loads none. The site that uses it serves Nunito Sans and IBM Plex Mono itself\n"
+    "   (the files are in bac-design `fonts/`), so a visitor's browser makes no request to a font service. */"
+)
+
+
+def render_css(font_imports: bool = True) -> str:
+    """The full ``tokens.css``; without ``font_imports`` for a site that hosts the fonts itself."""
     canonical = [t for t in tokens() if t.section == "canonical"]
     semantic = [t for t in tokens() if t.section == "semantic"]
     dark = [t for t in semantic if t.dark is not None]
@@ -151,7 +157,7 @@ def render_css() -> str:
    data-theme="light" or data-theme="dark" attribute on any element pins its
    subtree to one mode, text color included (Interface Design Guide §3). */
 """
-    out = [head, *FONT_IMPORTS, ""]
+    out = [head, *(FONT_IMPORTS if font_imports else (SELF_HOSTED_NOTE,)), ""]
     out.append("/* 1. Canonical tokens – the same in light and dark */")
     out.append(":root {")
     out += _declarations(canonical, "  ", dark=False)

@@ -486,7 +486,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-design-tokens"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "tools/bac-design-tokens" }
 dependencies = [
     { name = "bac-common" },
