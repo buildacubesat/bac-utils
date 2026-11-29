@@ -1,4 +1,4 @@
-# bac-vse-tools v1.0.0
+# bac-vse-tools v1.0.1
 
 Build a CubeSat – one Blender extension for the Video Sequencer with the three helpers the BAC video work keeps needing: a bulk importer that lays a folder of clips end to end, a proxy builder that takes one strip at a time, and a meta separator that keeps the trim. They appear as three panels in the VSE sidebar's VSE Tools tab (press N in the sequencer), and the meta separator also in the Strip menu.
 
@@ -10,7 +10,7 @@ Blender 4.2 LTS or newer. Build the zip from `src/bac_vse_tools/` (the manifest 
 
 ```sh
 cd blender/bac-vse-tools/src/bac_vse_tools
-zip -r ../../bac_vse_tools-1.0.0.zip . -x '__pycache__/*'
+zip -r ../../bac_vse_tools-1.0.1.zip . -x '__pycache__/*'
 # or, with Blender on the PATH, the validating way:
 blender --command extension build --source-dir . --output-dir ../..
 ```
@@ -37,9 +37,9 @@ Separate Meta (Preserve Trim) ungroups the selected meta strips and clips their 
 
 The settings of all three tools are one property group on the scene (`scene.bac_vse_tools`), saved with the `.blend` file. Labels are title case and carry units in parentheses, every property has a description for the tooltip, and each panel is laid out label → button → properties, as the BAC Project & Tooling Guide §5 asks (the guide calls them sub-panels; in Blender's terms they are the three panels of the VSE Tools category).
 
-## 5. What changed against the 1.x add-ons
+## 5. What Changed Against the 1.x Add-ons
 
-Must-fix items from the batch review: Bulk Import no longer saves the open file after every clip and no longer writes copies into the media folder (autosave is opt-in, into a folder of your choice, confirmed before the run); the proxy timeout now covers the whole wait and a proxy left over from an earlier build no longer counts as done; Separate Meta asks before it removes strips. Found while porting: the 1.x proxy builder called the synchronous path of Rebuild Proxy, so each encode blocked the interface and the file-watching that followed waited on a file that was already complete – the build is now a background job and the wait clock starts after it is triggered; its proxy path used the strip's name where Blender uses the file's, so a renamed strip's proxy was never found, and the project proxy directory was not resolved at all; its modal swallowed every click and key for the whole run. Also: settings in a property group instead of operator properties the panel reset on every redraw (the 1.x Bulk Import rows did nothing), the folder is a setting instead of a file browser, the Add Movie operator is called with explicit arguments and `set_view_transform` off (it otherwise switches the scene's colour management on the first import), the scene frame rate is written in the `fps / fps_base` form (Blender's `use_framerate` writes `3 / 0.1` for 30 fps), unreadable files are retried and then reported, the orphan sound datablocks of removed strips are cleaned up, Skip Existing and the custom and project proxy directories, movie strips inside metas and duplicate files handled, proxy size and scope as settings, the strips' selection restored after a proxy run, natural file order, the `strips` API with a fallback to `sequences` for 4.2 and 4.3, `cancel()` on both modal operators so a file load mid-run releases the timer, one extension with a manifest instead of three `bl_info` add-ons, MIT.
+Must-fix items from the batch review: Bulk Import no longer saves the open file after every clip and no longer writes copies into the media folder (autosave is opt-in, into a folder of your choice, confirmed before the run); the proxy timeout now covers the whole wait and a proxy left over from an earlier build no longer counts as done; Separate Meta asks before it removes strips. Found while porting: the 1.x proxy builder called the synchronous path of Rebuild Proxy, so each encode blocked the interface and the file-watching that followed waited on a file that was already complete – the build is now a background job and the wait clock starts after it is triggered; its proxy path used the strip's name where Blender uses the file's, so a renamed strip's proxy was never found, and the project proxy directory was not resolved at all; its modal swallowed every click and key for the whole run. Also: settings in a property group instead of operator properties the panel reset on every redraw (the 1.x Bulk Import rows did nothing), the folder is a setting instead of a file browser, the Add Movie operator is called with explicit arguments and `set_view_transform` off (it otherwise switches the scene's color management on the first import), the scene frame rate is written in the `fps / fps_base` form (Blender's `use_framerate` writes `3 / 0.1` for 30 fps), unreadable files are retried and then reported, the orphan sound datablocks of removed strips are cleaned up, Skip Existing and the custom and project proxy directories, movie strips inside metas and duplicate files handled, proxy size and scope as settings, the strips' selection restored after a proxy run, natural file order, the `strips` API with a fallback to `sequences` for 4.2 and 4.3, `cancel()` on both modal operators so a file load mid-run releases the timer, one extension with a manifest instead of three `bl_info` add-ons, MIT.
 
 ## 6. Tests
 
@@ -52,8 +52,9 @@ uv run pytest blender                    # the logic tests; the Blender ones ski
 
 The repository's CI runs the Blender tests in a job of their own (`.github/workflows/blender.yml`: Python 3.11, the `bpy` wheel, ffmpeg) when something under `blender/` changes, and on request.
 
-## 7. Version history
+## 7. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.0.1 | 2026-11-28 | American spelling: the summary of a stopped run reads "Canceled". Blender's own `CANCELLED` result is unchanged. |
 | 1.0.0 | 2026-10-07 | The three 1.x add-ons (`vse_bulk_import_addon.py` 1.3.0, `vse_build_proxies_addon.py` 1.2.0, `unmeta_trim_addon.py` 1.0.0) as one Blender extension with a manifest, three panels under VSE Tools, settings in a property group on the scene, and the changes in §5. 34 tests, 26 of them inside a headless Blender 4.5. |

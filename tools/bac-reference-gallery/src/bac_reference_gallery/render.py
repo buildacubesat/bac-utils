@@ -2,7 +2,7 @@
 """Board pages to PNG and PDF through a headless Chromium.
 
 Each board is opened from its file URL, exactly as a browser shows it, in
-the requested colour scheme. The board element's own box sets the output
+the requested color scheme. The board element's own box sets the output
 size, so a portrait board needs no special case. Playwright is imported
 when a run starts rendering (and by ``browser.managed_path`` to find its
 Chromium), never at import time, so ``-v``, ``--help`` and ``-l`` stay fast.

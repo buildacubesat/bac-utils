@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Polarization helpers. Convention: IEEE, e^{jwt}, wave travelling along +z (broadside)."""
+"""Polarization helpers. Convention: IEEE, e^{jwt}, wave traveling along +z (broadside)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def axial_ratio_db(ex: complex, ey: complex) -> float:
 
 
 def circular_components(ex: complex, ey: complex) -> tuple[complex, complex]:
-    """(E_rhcp, E_lhcp) for a +z travelling wave; RHCP unit vector (x - jy)/sqrt2."""
+    """(E_rhcp, E_lhcp) for a +z traveling wave; RHCP unit vector (x - jy)/sqrt2."""
     return (ex + 1j * ey) / math.sqrt(2), (ex - 1j * ey) / math.sqrt(2)
 
 
@@ -34,7 +34,7 @@ def hybrid_weights(phase_deg: float = 90.0, amplitude_db: float = 0.0) -> list:
     """Incident-wave weights for a two-feed 90 deg hybrid, both orientations.
 
     Port B lags port A by `phase_deg`; `amplitude_db` is B relative to A. Ideal: 90, 0.
-    Normalised to unit incident power.
+    Normalized to unit incident power.
     """
     import cmath
 

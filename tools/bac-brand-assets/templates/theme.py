@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
-"""Write the theme colours slides.js records in theme.json into a deck pptxgenjs wrote.
+"""Write the theme colors slides.js records in theme.json into a deck pptxgenjs wrote.
 
-pptxgenjs sets the theme fonts but hard-codes Office's palette, so scheme colours resolve to
-Office blue and orange until the deck's own colours are written into ppt/theme/theme1.xml.
+pptxgenjs sets the theme fonts but hard-codes Office's palette, so scheme colors resolve to
+Office blue and orange until the deck's own colors are written into ppt/theme/theme1.xml.
 python theme.py bac-slides-template-v1r1.pptx
 """
 

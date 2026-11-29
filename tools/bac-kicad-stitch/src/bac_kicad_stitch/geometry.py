@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Shapely shapes for the KiCad primitives the stitcher has to keep clear of.
 
-Coordinates are board millimetres with Y pointing down, as in the file. A
+Coordinates are board millimeters with Y pointing down, as in the file. A
 footprint rotation of ``θ`` degrees is counter-clockwise on screen, so a
 local point ``(x, y)`` lands at ``(X + x cos θ + y sin θ, Y − x sin θ + y cos θ)``.
 """
@@ -181,7 +181,7 @@ def track_shape(node: Node) -> BaseGeometry | None:
 
 
 def _pad_outline(pad: Node) -> BaseGeometry:
-    """The pad's copper in its own frame (unrotated, centred on the origin)."""
+    """The pad's copper in its own frame (unrotated, centered on the origin)."""
     shape = pad.value(3)
     size = pad.child("size")
     w, h = (float(size.value(1)), float(size.value(2))) if size else (0.0, 0.0)

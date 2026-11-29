@@ -63,7 +63,7 @@ arm_width_mm = 40.0
 edge_clearance_mm = 1.5
 bore_diameter_mm = 10.0
 bore_wall_mm = 0.5
-bore_short = true          # tube joins patch and ground at the centre
+bore_short = true          # tube joins patch and ground at the center
 patch_to_bore_clearance_mm = 1.0   # used when bore_short = false
 sleeve_length_mm = 8.0
 boards = "square"          # dielectric outline of both boards: cross | square (chamfered, fills the mounting area)
@@ -123,16 +123,16 @@ modes = 12
 extension_scale = 2.05
 
 [dump]
-# frequency-domain E-field planes at the primary band centre for the report (E_gap.h5, E_top.h5, E_xz.h5 per port
+# frequency-domain E-field planes at the primary band center for the report (E_gap.h5, E_top.h5, E_xz.h5 per port
 # run; needs a fresh FDTD run, not --reuse). Off by default: ~100 MB per run.
 efield = false
 above_patch_mm = 1.0
 
 [pattern]
-# far-field cuts written to farfield_cuts.csv for the primary band (low, centre, high)
+# far-field cuts written to farfield_cuts.csv for the primary band (low, center, high)
 cut_step_deg = 1.0
 cut_phi_deg = [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0]
-angles_deg = [45.0, 60.0]  # off-axis angles summarised in the diagnostics and the sweep summary
+angles_deg = [45.0, 60.0]  # off-axis angles summarized in the diagnostics and the sweep summary
 
 [mesh]
 cells_per_wavelength = 22

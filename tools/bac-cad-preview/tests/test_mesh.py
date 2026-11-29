@@ -69,7 +69,7 @@ def test_load_step_colors(tmp_path):
     ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
     red = st.AddShape(BRepPrimAPI_MakeBox(gp_Pnt(0, 0, 0), 10, 10, 2).Shape(), False)
     ct.SetColor(red, Quantity_Color(0.8, 0.2, 0.1, Quantity_TypeOfColor.Quantity_TOC_sRGB), XCAFDoc_ColorSurf)
-    st.AddShape(BRepPrimAPI_MakeBox(gp_Pnt(20, 0, 0), 5, 5, 5).Shape(), False)  # no colour
+    st.AddShape(BRepPrimAPI_MakeBox(gp_Pnt(20, 0, 0), 5, 5, 5).Shape(), False)  # no color
     st.UpdateAssemblies()
     w = STEPCAFControl_Writer()
     w.SetColorMode(True)

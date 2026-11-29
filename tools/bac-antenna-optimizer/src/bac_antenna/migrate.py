@@ -3,7 +3,7 @@
 
 Config:  `[stack]`, `[outline]`, `[feed]`, `[cavity]` -> `[geometry.stack]` …; `[project] topology = "x"` gains an
          `[antenna] type = "x"` table (the [project] table stays for its name); `[polarization] hybrid_*` are left
-         alone (still honoured) but a `[feed_network]` block is added when they are present.
+         alone (still honored) but a `[feed_network]` block is added when they are present.
 Plans:   `set = ["stack.gap_mm=…"]` -> `geometry.stack.gap_mm=…` for the four geometry sections.
 Both layouts keep loading; migration only makes the files say what the tool now means.
 """

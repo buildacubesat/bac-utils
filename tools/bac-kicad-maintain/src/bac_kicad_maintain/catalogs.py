@@ -2,7 +2,7 @@
 """The catalog check: the part catalogs as data, and the README tables generated from them.
 
 ``check ROOT --catalog`` reads the catalog folders of ``[audit] catalogs``
-(each recognised by the CSV files it holds) and reports what
+(each recognized by the CSV files it holds) and reports what
 :func:`bac_common.catalog.check` finds – vocabularies, ids, values against
 packages, slot shapes – plus every ICs-shaped README whose generated sections
 (3 Slots, 4 Catalog) no longer match its CSV. ``apply ROOT --catalog``

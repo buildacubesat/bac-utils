@@ -125,7 +125,7 @@ def _():
 def _(np):
     # Constants, reference data and the formulas everything uses.
 
-    TOOL_VERSION = "0.7.7"
+    TOOL_VERSION = "0.7.8"
 
     R_EARTH_KM = 6371.0
     MU_KM3_S2 = 398600.4418
@@ -416,7 +416,7 @@ def _(np):
 
     # Target presets, degrees N and E. The link budget's four stations first,
     # then a spread of latitudes and longitudes so the illumination and access
-    # behaviour can be seen from the equator to the Arctic.
+    # behavior can be seen from the equator to the Arctic.
     TARGETS = {
         "Bern": (46.95, 7.45),
         "San Marcos": (29.88, -97.94),
@@ -623,7 +623,7 @@ def _(mo):
     ui_profile = mo.ui.file(
         kind="button",
         filetypes=[".toml"],
-        label="Load mission profile (.toml)",
+        label="Load Mission Profile (.toml)",
     )
     return (ui_profile,)
 
@@ -868,21 +868,21 @@ def _(
         step=10,
         value=P("orbit", "altitude_km", 500),
         show_value=True,
-        label="Orbit altitude (km)",
+        label="Orbit Altitude (km)",
     )
 
     # Custom sensor and lens fields; the dropdowns are in the cell above.
-    ui_sensor_w = N(start=64, stop=20000, step=1, value=P("sensor", "width_px", 4056), label="Custom width (px)")
-    ui_sensor_h = N(start=64, stop=20000, step=1, value=P("sensor", "height_px", 3040), label="Custom height (px)")
-    ui_sensor_pitch = N(start=0.5, stop=20, step=0.01, value=P("sensor", "pitch_um", 1.55), label="Custom pitch (µm)")
-    ui_sensor_bits = N(start=8, stop=16, step=1, value=P("sensor", "bits", 12), label="Custom bit depth")
+    ui_sensor_w = N(start=64, stop=20000, step=1, value=P("sensor", "width_px", 4056), label="Custom Width (px)")
+    ui_sensor_h = N(start=64, stop=20000, step=1, value=P("sensor", "height_px", 3040), label="Custom Height (px)")
+    ui_sensor_pitch = N(start=0.5, stop=20, step=0.01, value=P("sensor", "pitch_um", 1.55), label="Custom Pitch (µm)")
+    ui_sensor_bits = N(start=8, stop=16, step=1, value=P("sensor", "bits", 12), label="Custom Bit Depth")
     ui_sensor_global = mo.ui.switch(
-        value=P("sensor", "global_shutter", False), label="Custom sensor has a global shutter"
+        value=P("sensor", "global_shutter", False), label="Custom Sensor Has a Global Shutter"
     )
-    ui_focal = N(start=1, stop=1000, step=0.1, value=P("lens", "focal_mm", 16.0), label="Custom focal length (mm)")
+    ui_focal = N(start=1, stop=1000, step=0.1, value=P("lens", "focal_mm", 16.0), label="Custom Focal Length (mm)")
     ui_fnum = N(start=0.8, stop=32, step=0.1, value=P("lens", "f_number", 1.4), label="Custom f-number")
     ui_circle = N(
-        start=1, stop=100, step=0.1, value=P("lens", "image_circle_mm", 16.0), label="Custom image circle (mm)"
+        start=1, stop=100, step=0.1, value=P("lens", "image_circle_mm", 16.0), label="Custom Image Circle (mm)"
     )
 
     # Earth observation
@@ -896,20 +896,20 @@ def _(
         label="Exposure (ms)",
     )
     ui_readout = N(
-        start=0.1, stop=200, step=0.1, value=P("imaging", "readout_ms", 20.0), label="Rolling-shutter readout (ms)"
+        start=0.1, stop=200, step=0.1, value=P("imaging", "readout_ms", 20.0), label="Rolling-shutter Readout (ms)"
     )
     ui_att_rate = N(
-        start=0, stop=10, step=0.01, value=P("imaging", "attitude_rate_deg_s", 0.5), label="Attitude rate (deg/s)"
+        start=0, stop=10, step=0.01, value=P("imaging", "attitude_rate_deg_s", 0.5), label="Attitude Rate (deg/s)"
     )
     ui_point_err = N(
-        start=0, stop=45, step=0.1, value=P("imaging", "pointing_error_deg", 5.0), label="Pointing error (deg)"
+        start=0, stop=45, step=0.1, value=P("imaging", "pointing_error_deg", 5.0), label="Pointing Error (deg)"
     )
     ui_point_know = N(
-        start=0, stop=45, step=0.01, value=P("imaging", "pointing_knowledge_deg", 5.0), label="Pointing knowledge (deg)"
+        start=0, stop=45, step=0.01, value=P("imaging", "pointing_knowledge_deg", 5.0), label="Pointing Knowledge (deg)"
     )
     ui_wavelength = N(start=300, stop=1100, step=10, value=P("imaging", "wavelength_nm", 550), label="Wavelength (nm)")
     ui_compression = N(
-        start=1, stop=100, step=0.5, value=P("imaging", "compression_ratio", 10.0), label="Compression ratio (n:1)"
+        start=1, stop=100, step=0.5, value=P("imaging", "compression_ratio", 10.0), label="Compression Ratio (n:1)"
     )
     # A power budget profile plans its activations as a per-day cap, or, with
     # no cap, as whatever its triggers scheduled; either is the frames per day
@@ -918,7 +918,7 @@ def _(
     _pb_sched = P("results.power_budget", "activations_scheduled_per_day", 0)
     _frames_default = int(round(_pb_cap)) if _pb_cap > 0 else (int(round(_pb_sched)) if _pb_sched > 0 else 4)
     ui_frames_day = N(
-        start=0, stop=1000, step=1, value=P("imaging", "frames_per_day", _frames_default), label="Frames per day"
+        start=0, stop=1000, step=1, value=P("imaging", "frames_per_day", _frames_default), label="Frames per Day"
     )
     # A link budget profile carries one usable-data figure under
     # [results.link_budget]; it lands in the slot its "role" key names, low
@@ -933,24 +933,24 @@ def _(
         stop=1_000_000,
         step=1,
         value=P("imaging", "low_rate_kb_per_day", _low_default),
-        label="Low-rate downlink (kB/day)",
+        label="Low-rate Downlink (kB/day)",
     )
     ui_high_rate = N(
         start=0,
         stop=10_000_000,
         step=1,
         value=P("imaging", "high_rate_kb_per_day", _high_default),
-        label="High-rate downlink (kB/day)",
+        label="High-rate Downlink (kB/day)",
     )
 
     # Boom
-    ui_cubesat = mo.ui.dropdown(options=list(CUBESATS), value=P("boom", "cubesat", "1.5U"), label="CubeSat size")
-    ui_face = mo.ui.dropdown(options=list(FACES), value=P("boom", "face", "+Z"), label="Deploying face")
+    ui_cubesat = mo.ui.dropdown(options=list(CUBESATS), value=P("boom", "cubesat", "1.5U"), label="CubeSat Size")
+    ui_face = mo.ui.dropdown(options=list(FACES), value=P("boom", "face", "+Z"), label="Deploying Face")
     ui_off_x = N(
-        start=-200, stop=200, step=1, value=P("boom", "offset_x_mm", 35.0), label="Root offset, first face axis (mm)"
+        start=-200, stop=200, step=1, value=P("boom", "offset_x_mm", 35.0), label="Root Offset, First Face Axis (mm)"
     )
     ui_off_y = N(
-        start=-200, stop=200, step=1, value=P("boom", "offset_y_mm", 35.0), label="Root offset, second face axis (mm)"
+        start=-200, stop=200, step=1, value=P("boom", "offset_y_mm", 35.0), label="Root Offset, Second Face Axis (mm)"
     )
     ui_boom_len = S(
         start=50,
@@ -959,29 +959,29 @@ def _(
         value=P("boom", "length_mm", 500),
         show_value=True,
         include_input=True,
-        label="Boom length (mm)",
+        label="Boom Length (mm)",
     )
     ui_sweep = N(
-        start=0, stop=90, step=1, value=P("boom", "sweep_deg", 0.0), label="Boom sweep from the face normal (deg)"
+        start=0, stop=90, step=1, value=P("boom", "sweep_deg", 0.0), label="Boom Sweep From the Face Normal (deg)"
     )
     ui_sweep_dir = N(
         start=0,
         stop=360,
         step=1,
         value=P("boom", "sweep_dir_deg", 45.0),
-        label="Sweep direction in the face plane (deg)",
+        label="Sweep Direction in the Face Plane (deg)",
     )
-    ui_aim = mo.ui.switch(value=P("boom", "aim_at_center", True), label="Aim the boresight at the spacecraft center")
+    ui_aim = mo.ui.switch(value=P("boom", "aim_at_center", True), label="Aim the Boresight at the Spacecraft Center")
     ui_pitch = N(
-        start=0, stop=90, step=0.5, value=P("boom", "pitch_deg", 15.0), label="Camera pitch from the boom axis (deg)"
+        start=0, stop=90, step=0.5, value=P("boom", "pitch_deg", 15.0), label="Camera Pitch From the Boom Axis (deg)"
     )
     ui_yaw = N(
-        start=0, stop=360, step=1, value=P("boom", "yaw_deg", 225.0), label="Pitch direction in the face plane (deg)"
+        start=0, stop=360, step=1, value=P("boom", "yaw_deg", 225.0), label="Pitch Direction in the Face Plane (deg)"
     )
     ui_focus = N(
-        start=0, stop=5000, step=1, value=P("boom", "focus_mm", 0.0), label="Focus distance (mm, 0 = at the center)"
+        start=0, stop=5000, step=1, value=P("boom", "focus_mm", 0.0), label="Focus Distance (mm, 0 = at the Center)"
     )
-    ui_show_focus = mo.ui.switch(value=P("boom", "show_focus", False), label="Show depth of field in the views")
+    ui_show_focus = mo.ui.switch(value=P("boom", "show_focus", False), label="Show Depth of Field in the Views")
 
     # Target, access and illumination. A preset city or "Custom" with the
     # fields below it; a profile that names coordinates but no preset is Custom.
@@ -1002,43 +1002,43 @@ def _(
     if _tname not in TARGETS:
         _tname = "Custom" if _tname == "Custom" or PH("target", "latitude_deg") else "Bern"
     ui_target = mo.ui.dropdown(options=list(TARGETS) + ["Custom"], value=_tname, label="Target")
-    ui_target_lat = N(start=-90, stop=90, step=0.01, value=_tlat, label="Custom target latitude (deg N)")
-    ui_target_lon = N(start=-180, stop=180, step=0.01, value=_tlon, label="Custom target longitude (deg E)")
+    ui_target_lat = N(start=-90, stop=90, step=0.01, value=_tlat, label="Custom Target Latitude (deg N)")
+    ui_target_lon = N(start=-180, stop=180, step=0.01, value=_tlon, label="Custom Target Longitude (deg E)")
     ui_inclination = N(
         start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
     )
     ui_ltdn = N(
-        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local time of descending node (h)"
+        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local Time of Descending Node (h)"
     )
     ui_epoch = mo.ui.text(value=str(P("orbit", "epoch", "2027-06-21")), label="Epoch (YYYY-MM-DD)")
     ui_sim_days = S(
-        start=1, stop=60, step=1, value=P("orbit", "sim_days", 30), show_value=True, label="Days to simulate"
+        start=1, stop=60, step=1, value=P("orbit", "sim_days", 30), show_value=True, label="Days to Simulate"
     )
     ui_off_nadir = N(
         start=0,
         stop=60,
         step=1,
         value=P("imaging", "max_off_nadir_deg", 0),
-        label="Maximum off-nadir angle for targeting (deg)",
+        label="Maximum Off-nadir Angle for Targeting (deg)",
     )
     ui_min_sun = N(
         start=-10,
         stop=90,
         step=1,
         value=P("imaging", "min_sun_elevation_deg", P("payload", "min_sun_elevation_deg", 20)),
-        label="Minimum Sun elevation at the target (deg)",
+        label="Minimum Sun Elevation at the Target (deg)",
     )
 
     # Map. The three keys live under [map], shared with the link budget;
     # profiles from before 0.7.0 kept them under [target].
-    ui_tiles = mo.ui.switch(value=P("map", "tiles", P("target", "map_tiles", True)), label="Map tiles from CARTO")
+    ui_tiles = mo.ui.switch(value=P("map", "tiles", P("target", "map_tiles", True)), label="Map Tiles From CARTO")
     ui_map_zoom = S(
         start=2,
         stop=9,
         step=1,
         value=P("map", "zoom", P("target", "map_zoom", 5)),
         show_value=True,
-        label="Map zoom (tile level)",
+        label="Map Zoom (Tile Level)",
     )
     # CARTO basemaps need a key since August 2026; a free one comes from
     # carto.com/basemaps/apikey. Without it the tiles still load, watermarked.
@@ -1046,10 +1046,10 @@ def _(
     # which CARTO expects for browser use.
     ui_tile_key = mo.ui.text(
         value=str(P("map", "key", P("target", "map_key", "cb1_3hdr_1_de5c1c882378bcd2934e6ba2"))),
-        label="CARTO basemap key (free)",
+        label="CARTO Basemap Key (Free)",
     )
 
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
 
     # The libraries as tables, for reference; a sensor or lens that is not in
     # them goes in through the Custom fields.
@@ -1058,14 +1058,14 @@ def _(
         selection=None,
         show_column_summaries=False,
         pagination=False,
-        label="Sensor library",
+        label="Sensor Library",
     )
     lens_table = mo.ui.table(
         pd.DataFrame([[_k, *_v] for _k, _v in LENSES.items()], columns=LENS_KEYS),
         selection=None,
         show_column_summaries=False,
         pagination=False,
-        label="Lens library",
+        label="Lens Library",
     )
     return (
         lens_table,
@@ -1188,15 +1188,15 @@ def _(
             ui_sensor,
             mo.accordion(
                 {
-                    "Custom sensor": mo.vstack(
+                    "Custom Sensor": mo.vstack(
                         [ui_sensor_w, ui_sensor_h, ui_sensor_pitch, ui_sensor_bits, ui_sensor_global]
                     )
                 }
             ),
             mo.md("**Lens**"),
             ui_lens,
-            mo.accordion({"Custom lens": mo.vstack([ui_focal, ui_fnum, ui_circle])}),
-            mo.md("**Data and link**"),
+            mo.accordion({"Custom Lens": mo.vstack([ui_focal, ui_fnum, ui_circle])}),
+            mo.md("**Data and Link**"),
             ui_compression,
             ui_frames_day,
             ui_low_rate,
@@ -1206,16 +1206,16 @@ def _(
     if ui_mode.value == "Earth observation":
         _right = mo.vstack(
             [
-                mo.md("**Earth observation**"),
+                mo.md("**Earth Observation**"),
                 ui_exposure,
                 ui_readout,
                 ui_att_rate,
                 ui_point_err,
                 ui_point_know,
                 ui_wavelength,
-                mo.md("**Target, access and illumination**"),
+                mo.md("**Target, Access and Illumination**"),
                 ui_target,
-                mo.accordion({"Custom target": mo.vstack([ui_target_lat, ui_target_lon])}),
+                mo.accordion({"Custom Target": mo.vstack([ui_target_lat, ui_target_lon])}),
                 ui_inclination,
                 ui_ltdn,
                 ui_epoch,
@@ -2331,7 +2331,7 @@ def _(
                     title="No Lit Access",
                 )
             )
-        _items.append(mo.accordion({f"Access list, first {min(len(accesses), 40)} of {len(accesses)}": _table}))
+        _items.append(mo.accordion({f"Access List, First {min(len(accesses), 40)} of {len(accesses)}": _table}))
         _out = mo.vstack(_items)
     else:
         _out = None
@@ -2383,8 +2383,8 @@ def _(
             alt.Chart(_sun)
             .mark_line(color=MUTED, strokeWidth=1)
             .encode(
-                x=alt.X("day:Q", title="Days from the epoch"),
-                y=alt.Y("sun_el_deg:Q", title="Sun elevation at the target (deg)"),
+                x=alt.X("day:Q", title="Days From the Epoch"),
+                y=alt.Y("sun_el_deg:Q", title="Sun Elevation at the Target (deg)"),
             )
         )
         _acc_pts = (
@@ -2398,7 +2398,7 @@ def _(
                 ),
                 tooltip=[
                     alt.Tooltip("day:Q", title="Day", format=".2f"),
-                    alt.Tooltip("sun_el_deg:Q", title="Sun elevation", format=".0f"),
+                    alt.Tooltip("sun_el_deg:Q", title="Sun Elevation", format=".0f"),
                 ],
             )
         )
@@ -2411,7 +2411,7 @@ def _(
             (_sun_line + _floor + _acc_pts).properties(
                 width="container",
                 height=240,
-                title="Sun elevation at the target, with each access marked – dashed is the illumination floor",
+                title="Sun Elevation at the Target, With Each Access Marked – Dashed Is the Illumination Floor",
             )
         )
 
@@ -2454,16 +2454,16 @@ def _(
                 alt.Chart(_off)
                 .mark_line(strokeWidth=2)
                 .encode(
-                    x=alt.X("off_nadir_deg:Q", title="Off-nadir angle (deg)"),
-                    y=alt.Y("meters:Q", title="Meters per pixel"),
+                    x=alt.X("off_nadir_deg:Q", title="Off-nadir Angle (deg)"),
+                    y=alt.Y("meters:Q", title="Meters per Pixel"),
                     color=alt.Color(
                         "series:N", title=None, sort=_order, scale=alt.Scale(domain=_order, range=PALETTE[:2])
                     ),
                     tooltip=[
                         alt.Tooltip("series:N", title="Series"),
-                        alt.Tooltip("off_nadir_deg:Q", title="Off nadir (deg)", format=".1f"),
-                        alt.Tooltip("meters:Q", title="Meters per pixel", format=".1f"),
-                        alt.Tooltip("ground_km:Q", title="Ground distance from nadir (km)", format=".0f"),
+                        alt.Tooltip("off_nadir_deg:Q", title="Off Nadir (deg)", format=".1f"),
+                        alt.Tooltip("meters:Q", title="Meters per Pixel", format=".1f"),
+                        alt.Tooltip("ground_km:Q", title="Ground Distance From Nadir (km)", format=".0f"),
                     ],
                 )
                 + rule_x(float(ui_off_nadir.value))
@@ -2471,7 +2471,7 @@ def _(
                 width="container",
                 height=280,
                 title=chart_title(
-                    "Resolution against off-nadir angle",
+                    "Resolution Against Off-nadir Angle",
                     "The dashed line is the targeting slew in use; hover for the ground distance",
                 ),
             )
@@ -2497,8 +2497,8 @@ def _(
                 alt.Chart(_df)
                 .mark_line(strokeWidth=2)
                 .encode(
-                    x=alt.X("focal_mm:Q", title="Focal length (mm)", scale=alt.Scale(type="log")),
-                    y=alt.Y("meters:Q", title="Meters on the ground", scale=alt.Scale(type="log")),
+                    x=alt.X("focal_mm:Q", title="Focal Length (mm)", scale=alt.Scale(type="log")),
+                    y=alt.Y("meters:Q", title="Meters on the Ground", scale=alt.Scale(type="log")),
                     color=alt.Color("series:N", title=None, scale=alt.Scale(range=PALETTE[:2])),
                     tooltip=[
                         alt.Tooltip("series:N", title="Series"),
@@ -2510,7 +2510,7 @@ def _(
             ).properties(
                 width="container",
                 height=280,
-                title=f"{sensor['name']} at {fmt_num(h_km, 0)} km – the dashed line is the selected lens",
+                title=f"{sensor['name']} at {fmt_num(h_km, 0)} km – The Dashed Line Is the Selected Lens",
             )
         )
         _out = mo.vstack(
@@ -2660,8 +2660,8 @@ def _(
             alt.Chart(_frame)
             .mark_line(color=MUTED, strokeDash=[6, 4])
             .encode(
-                x=alt.X("x:Q", scale=_lim_x, title="Sensor width (mm)"),
-                y=alt.Y("y:Q", scale=_lim_y, title="Sensor height (mm)"),
+                x=alt.X("x:Q", scale=_lim_x, title="Sensor Width (mm)"),
+                y=alt.Y("y:Q", scale=_lim_y, title="Sensor Height (mm)"),
                 order="order:O",
             )
         )
@@ -2691,7 +2691,7 @@ def _(
                     legend=None,
                 ),
                 tooltip=[
-                    alt.Tooltip("blur_px:Q", title="Blur circle (px)", format=".1f"),
+                    alt.Tooltip("blur_px:Q", title="Blur Circle (px)", format=".1f"),
                     alt.Tooltip("depth_mm:Q", title="Distance (mm)", format=".0f"),
                 ],
             )
@@ -2800,8 +2800,8 @@ def _(
             alt.Chart(_side)
             .mark_line(strokeWidth=2)
             .encode(
-                x=alt.X("x:Q", title="Along the face, from the root direction (mm)"),
-                y=alt.Y("y:Q", title="Along the face normal (mm)"),
+                x=alt.X("x:Q", title="Along the Face, From the Root Direction (mm)"),
+                y=alt.Y("y:Q", title="Along the Face Normal (mm)"),
                 color=alt.Color(
                     "what:N",
                     title=None,
@@ -2824,7 +2824,7 @@ def _(
                 width="container",
                 height=340,
                 title=chart_title(
-                    "Side view in the plane of the sweep (or the tilt)",
+                    "Side View in the Plane of the Sweep (or the Tilt)",
                     "The envelope is its projection onto that plane"
                     + ("; green marks the depth-of-field limits" if _show_focus else ""),
                 ),
@@ -2838,12 +2838,12 @@ def _(
                 alt.Chart(_sw)
                 .mark_line(strokeWidth=2, color=PALETTE[0])
                 .encode(
-                    x=alt.X("length_mm:Q", title="Boom length (mm)"),
-                    y=alt.Y("fill_pct:Q", title="Frame filled (%)"),
+                    x=alt.X("length_mm:Q", title="Boom Length (mm)"),
+                    y=alt.Y("fill_pct:Q", title="Frame Filled (%)"),
                     tooltip=[
                         alt.Tooltip("length_mm:Q", title="Boom (mm)"),
                         alt.Tooltip("fill_pct:Q", title="Fill (%)", format=".1f"),
-                        alt.Tooltip("corners_in:Q", title="Corners in frame"),
+                        alt.Tooltip("corners_in:Q", title="Corners in Frame"),
                     ],
                 )
                 + alt.Chart(_sw[_sw["corners_in"] == 8])
@@ -2856,7 +2856,7 @@ def _(
                 width="container",
                 height=260,
                 title=chart_title(
-                    "Fill against boom length at the same aim",
+                    "Fill Against Boom Length at the Same Aim",
                     "Copper marks where all eight corners are in the frame",
                 ),
             )
@@ -3651,13 +3651,13 @@ def _(
                         data=report_md.encode("utf-8"),
                         filename=f"bac-optical-payload-{_slug}-{_today}.md",
                         mimetype="text/markdown",
-                        label="Download report (.md)",
+                        label="Download Report (.md)",
                     ),
                     mo.download(
                         data=profile_toml.encode("utf-8"),
                         filename=f"bac-optical-payload-profile-{_today}.toml",
                         mimetype="application/toml",
-                        label="Download profile (.toml)",
+                        label="Download Profile (.toml)",
                     ),
                 ],
                 justify="start",
@@ -3809,6 +3809,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.7.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.7.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fifth series of the focus chart takes the palette's green, as before (index 4 is now red). No number changes. |
     | 0.7.6 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. The face labels of the frame view are in the muted gray. |
     | 0.7.5 | 2026-10-12 | Two bac.page links per tool in the intro: `bac.page/molab-optical-pld-app` opens the notebook in app mode, ready to use, and `bac.page/molab-optical-pld` opens it as a notebook on molab, code and all; both run this file from the repository's `main`, so there is no copy to keep in step. Sibling links point at the app links; the closing section carries both for each sibling. This tool's short link is `molab-optical-pld` (was `molab-optical-payload`); the export footer follows. No change to the numbers. |

@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from ..antennas import get_antenna
+from ..compat import TEMPLATE_KEYS, note, read_diagnostics
 from ..config import load_config
 from ..pattern import read_cuts_csv, signed_cut
 from .charts import make_charts
@@ -30,6 +31,9 @@ DASH = "–"
 def resolve(context: dict, key: str):
     cur = context
     for part in key.strip().split("."):
+        if isinstance(cur, dict) and part not in cur and TEMPLATE_KEYS.get(part) in cur:
+            note(part, TEMPLATE_KEYS[part], "a template")
+            part = TEMPLATE_KEYS[part]
         if isinstance(cur, dict) and part in cur:
             cur = cur[part]
         else:
@@ -79,7 +83,7 @@ def band_values(root: Path, band_id: str, b: dict, options: dict | None = None) 
         "label": b.get("label", band_id),
         "low_mhz": f"{primary.low_hz / 1e6:.0f}",
         "high_mhz": f"{primary.high_hz / 1e6:.0f}",
-        "centre_mhz": f"{primary.centre_hz / 1e6:.0f}",
+        "center_mhz": f"{primary.center_hz / 1e6:.0f}",
         "band_name": primary.name,
         "config": b["config"],
         "design": b["design"],
@@ -121,11 +125,7 @@ def band_values(root: Path, band_id: str, b: dict, options: dict | None = None) 
             }
     if res is None:
         return v
-    diag = (
-        json.loads((ref / "openems_diagnostics.json").read_text())
-        if (ref / "openems_diagnostics.json").exists()
-        else {}
-    )
+    diag = read_diagnostics(ref / "openems_diagnostics.json")
     pb = res["metrics"]["bands"].get(primary.name, {})
     v.update(
         {
@@ -146,12 +146,12 @@ def band_values(root: Path, band_id: str, b: dict, options: dict | None = None) 
             v[f"other_{name}_gain"] = fmt(other.get("gain_min_dbic"))
     if "probe_resonance_hz" in diag:
         v["probe_res_ghz"] = f"{diag['probe_resonance_hz'] / 1e9:.4f}"
-    if "hybrid_load_fraction_at_primary_centre" in diag:
-        lf = diag["hybrid_load_fraction_at_primary_centre"]
+    if "hybrid_load_fraction_at_primary_center" in diag:
+        lf = diag["hybrid_load_fraction_at_primary_center"]
         v["load_pct"] = fmt(100 * lf)
         v["load_db"] = fmt(-10 * math.log10(1 - lf), 2)
         v["load_mw_2w"] = f"{2000 * lf:.0f}"
-    pp = diag.get("per_port_at_primary_centre", {})
+    pp = diag.get("per_port_at_primary_center", {})
     if "s11_db" in pp:
         v["probe_rl"] = fmt(-pp["s11_db"], 0)
     w = (diag.get("pattern") or {}).get("worst") or {}
@@ -164,13 +164,13 @@ def band_values(root: Path, band_id: str, b: dict, options: dict | None = None) 
                 "ar60": fmt(w["ar_max_60"]),
                 "fb": fmt(w["front_to_back_db"]),
                 "back_pct": fmt(100 * w["back_fraction"], 0),
-                "gain_centre": fmt(w.get("gain_co_broadside")),
+                "gain_center": fmt(w.get("gain_co_broadside")),
             }
         )
     per = (diag.get("pattern") or {}).get("per_frequency") or {}
     if per:
-        centre_key = sorted(per)[len(per) // 2]
-        v["gain_centre"] = fmt(per[centre_key]["gain_co_broadside"])
+        center_key = sorted(per)[len(per) // 2]
+        v["gain_center"] = fmt(per[center_key]["gain_co_broadside"])
     cuts = ref / "farfield_cuts.csv"
     if cuts.exists():
         c = read_cuts_csv(cuts)
@@ -360,13 +360,13 @@ def run_report(manifest_path: Path, skip: set[str] = frozenset(), allow_missing:
         "Everything in this tree is produced by `bac-antenna report antenna.toml`; edit `design/`, `templates/` or "
         "`sim/runs/` and rerun.",
         "",
-        "## What was produced",
+        "## What Was Produced",
         *status,
         "",
     ]
     if missing_cmds:
         lines += [
-            "## Missing – run on the simulation machine, from the tool checkout, with `ANT` = this folder",
+            "## Missing – Run on the Simulation Machine, From the Tool Checkout, With `ANT` = This Folder",
             "",
             "```bash",
             *missing_cmds,
@@ -374,7 +374,7 @@ def run_report(manifest_path: Path, skip: set[str] = frozenset(), allow_missing:
             "",
         ]
     lines += [
-        "## To update",
+        "## To Update",
         "",
         "```bash",
         "# 1. new or changed runs: copy the run directories into sim/runs/ (the .gitignore drops the field data)",

@@ -19,8 +19,9 @@ from bac_common import cli as bac_cli
 from bac_common.errors import UsageError
 
 from . import __version__
+from .compat import read_diagnostics
 from .config import load_config
-from .core import MockBackend, optimise
+from .core import MockBackend, optimize
 
 TOOL = "bac-antenna"
 DESCRIPTION = "CubeSat antennas around openEMS: optimize, simulate, sweep, pack, report."
@@ -45,7 +46,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--output", type=Path, default=None, help="output directory (default: runs/)")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    opt = sub.add_parser("optimize", help="run the adaptive optimiser")
+    opt = sub.add_parser("optimize", help="run the adaptive optimizer")
     opt.add_argument("-c", "--config", type=Path, required=True)
     opt.add_argument("--backend", choices=("mock", "cavity", "coarse", "openems"), default="cavity")
     opt.add_argument("--runs", type=int)
@@ -165,7 +166,7 @@ def _check(config_path: Path, overrides: list[str]) -> int:
         f"eps_eq {config.epsilon_eq():.3f}, tan_d_eq {config.loss_tangent_eq():.4f}"
     )
     bore = float(o["bore_diameter_mm"])
-    att = bore_isolation_db_per_mm(bore, band.centre_hz)
+    att = bore_isolation_db_per_mm(bore, band.center_hz)
     print(
         f"  bore {bore:.1f} mm: {att:.2f} dB/mm below TE11 cutoff -> {att * float(o['sleeve_length_mm']):.0f} dB over "
         f"the "
@@ -183,14 +184,14 @@ def _check(config_path: Path, overrides: list[str]) -> int:
     def broadside_f(x: float) -> float:
         p = dict(mid, **{t: x for t in tune})
         cav = Cavity.build(topo.shape(p, config), config, grid_mm=0.5)
-        table = cav.mode_table(2 * math.pi * band.centre_hz / C0)
+        table = cav.mode_table(2 * math.pi * band.center_hz / C0)
         return next(m["f_hz"] for m in table if m["kind"].startswith("broadside"))
 
     try:
-        x = brentq(lambda v: broadside_f(v) - band.centre_hz, lo, hi, xtol=0.05)
+        x = brentq(lambda v: broadside_f(v) - band.center_hz, lo, hi, xtol=0.05)
     except ValueError:
         print(
-            f"  WARNING: no {'/'.join(tune)} within [{lo}, {hi}] puts the broadside mode at {band.centre_hz / 1e9:.3f} "
+            f"  WARNING: no {'/'.join(tune)} within [{lo}, {hi}] puts the broadside mode at {band.center_hz / 1e9:.3f} "
             f"GHz"
         )
         return 1
@@ -202,7 +203,7 @@ def _check(config_path: Path, overrides: list[str]) -> int:
         f"{topo.valid(p, config)}"
     )
     print("  cavity modes:")
-    for m in cav.mode_table(2 * math.pi * band.centre_hz / C0)[:7]:
+    for m in cav.mode_table(2 * math.pi * band.center_hz / C0)[:7]:
         if m["f_hz"] > 1e6:
             q = m["q_rad"]
             bw = (
@@ -214,7 +215,7 @@ def _check(config_path: Path, overrides: list[str]) -> int:
     for b in config.bands:
         print(
             f"  band {b.name:6s} {b.low_hz / 1e9:.3f}–{b.high_hz / 1e9:.3f} GHz "
-            f"({100 * (b.high_hz - b.low_hz) / b.centre_hz:.1f} %), weight {b.weight}"
+            f"({100 * (b.high_hz - b.low_hz) / b.center_hz:.1f} %), weight {b.weight}"
         )
     return 0
 
@@ -280,13 +281,13 @@ def _simulate(args, output: Path) -> int:
     )
     diag_path = output / "openems_diagnostics.json"
     if args.backend == "openems" and diag_path.exists():
-        diag = json.loads(diag_path.read_text())
+        diag = read_diagnostics(diag_path)
         if "probe_resonance_hz" in diag:
             print(
                 f"per-probe S11 minimum: {diag['probe_resonance_hz'] / 1e9:.4f} GHz"
                 + (
-                    f", hybrid load fraction {100 * diag['hybrid_load_fraction_at_primary_centre']:.1f} %"
-                    if "hybrid_load_fraction_at_primary_centre" in diag
+                    f", hybrid load fraction {100 * diag['hybrid_load_fraction_at_primary_center']:.1f} %"
+                    if "hybrid_load_fraction_at_primary_center" in diag
                     else ""
                 )
             )
@@ -362,6 +363,6 @@ def _main(argv: list[str], debug: bool) -> int:
         from .openems_backend import OpenEMSBackend
 
         backend = OpenEMSBackend()
-    ranked = optimise(config, backend, output, args.runs)
+    ranked = optimize(config, backend, output, args.runs)
     print(f"Best: candidate_{ranked[0].index:04d}, score={ranked[0].score:.4f}")
     return 0

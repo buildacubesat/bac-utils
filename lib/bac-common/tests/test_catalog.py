@@ -286,4 +286,6 @@ def test_regenerate_readme_rebuilds_the_two_sections():
         "### `can-xcvr-sot23-8` –" in new and "Intro line." in new and new.endswith("## 5. Column reference\n\n| a |\n")
     )
     assert "stale" not in new and regenerate_readme(new, full.ics) == new  # idempotent
+    titled = text.replace("Column reference", "Column Reference")  # the heading after the Title Case pass
+    assert regenerate_readme(titled, full.ics) == new.replace("Column reference", "Column Reference")
     assert regenerate_readme("# no sections\n", full.ics) is None

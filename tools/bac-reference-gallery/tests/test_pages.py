@@ -41,7 +41,7 @@ def _block(css: str, opener: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.stem)
-def test_every_page_declares_language_and_colour_schemes(page):
+def test_every_page_declares_language_and_color_schemes(page):
     html = _text(page)
     assert '<html lang="en">' in html
     assert '<meta name="color-scheme"' in html
@@ -191,7 +191,7 @@ def test_nothing_spills_out_of_a_board_or_a_card(scheme):
 @pytest.mark.parametrize(
     ("scheme", "pinned", "expected"), [("dark", "light", "rgb(63, 63, 63)"), ("light", "dark", "rgb(229, 229, 229)")]
 )
-def test_a_pinned_subtree_takes_its_own_text_colour(tmp_path, scheme, pinned, expected):
+def test_a_pinned_subtree_takes_its_own_text_color(tmp_path, scheme, pinned, expected):
     from playwright.sync_api import sync_playwright
 
     page_file = tmp_path / "pinned.html"

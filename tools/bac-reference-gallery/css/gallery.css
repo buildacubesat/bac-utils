@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT OR CC-BY-SA-4.0 */
 /* gallery.css – components of the reference boards.
-   Build a CubeSat – every colour goes through the tokens in tokens.css, so a
+   Build a CubeSat – every color goes through the tokens in tokens.css, so a
    board follows light and dark mode. Mission surfaces keep their own fixed
-   colours: the dark viewport is dark in both modes, and paper areas carry
+   colors: the dark viewport is dark in both modes, and paper areas carry
    data-theme="light" in the markup. The component language is the BAC Ground
    console's (Interface Design Guide 1.0 §6): pill controls with uppercase mono
    labels, 6 and 10 px corners, no shadows – depth comes from background steps
@@ -144,7 +144,7 @@ a:hover { text-decoration-thickness: 2px; }
 .hero-card .hero-rule { height: 2px; background: var(--hero-rule); margin: 12px 0 10px; }
 .hero-card .hero-figure { font: 500 44px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 
-/* Chips: colour plus shape plus word. */
+/* Chips: color plus shape plus word. */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -164,7 +164,7 @@ a:hover { text-decoration-thickness: 2px; }
 .pill.red { background: var(--bac-red-tint); border-color: color-mix(in srgb, var(--bac-red) 55%, transparent); color: var(--bac-red-ink); }
 .pill.blue { background: var(--bac-blue-tint); border-color: color-mix(in srgb, var(--bac-blue-ink) 45%, transparent); color: var(--bac-blue-ink); }
 .pill.planned { border-style: dashed; color: var(--text-muted); }
-/* The state accent marks the current selection: yellow in light, light grey in dark. */
+/* The state accent marks the current selection: yellow in light, light gray in dark. */
 .pill.state { background: var(--accent-state); border-color: var(--accent-state); color: var(--accent-state-text); }
 /* State shapes (the five-state system): nominal circle, caution triangle, alarm square,
    info diamond, no data / planned dashed hollow circle. Decorative – the word carries the state. */
@@ -175,7 +175,7 @@ a:hover { text-decoration-thickness: 2px; }
 .shape.planned { background: transparent; border: 1px dashed currentColor; border-radius: 50%; }
 
 /* Buttons: pills with uppercase mono labels. The primary action is yellow in light
-   and grey in dark, where yellow means caution only. */
+   and gray in dark, where yellow means caution only. */
 .btn {
   display: inline-flex;
   height: 38px;
@@ -226,7 +226,7 @@ a:hover { text-decoration-thickness: 2px; }
 .stat .label { font: 500 10px var(--font-mono); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--text-muted); }
 .stat .value { margin-top: 8px; font: 500 30px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-strong); }
 .stat .sub { margin-top: 6px; font: 400 10px var(--font-mono); color: var(--text-muted); }
-/* The current selection: the state accent, yellow in light and light grey in dark. */
+/* The current selection: the state accent, yellow in light and light gray in dark. */
 .stat.current { border-color: var(--accent-state); box-shadow: 0 0 0 1px var(--accent-state); }
 
 .callout { padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); font: 400 12px/1.45 var(--font-body); color: var(--text); }

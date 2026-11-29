@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Regenerate the example models: bracket.stl (trimesh), demo-board.step and assembly-board.step (OCP, with colours).
+"""Regenerate the example models: bracket.stl (trimesh), demo-board.step and assembly-board.step (OCP, with colors).
 
 From the bac-utils root: uv run --extra step python tools/bac-cad-preview/examples/make_examples.py
 """

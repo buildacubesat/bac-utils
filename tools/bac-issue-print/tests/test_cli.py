@@ -124,7 +124,7 @@ def test_pull_request_154_from_the_real_timeline(server):
     )
     assert "### buildacubesat approved – 2026-10-13T18:07:28+02:00\n\nThanks Gui!" in out
     assert out.count("\n### ") == 19  # 20 entries, one null skipped
-    assert "1 timeline entry the server could not serialise, skipped" in r.stderr
+    assert "1 timeline entry the server could not serialize, skipped" in r.stderr
     assert "null" not in out and "None" not in out
     reviews_url = [u for u in server.urls if u.endswith("/pulls/154/reviews?limit=50")]
     assert len(reviews_url) == 1 and sum("/reviews/2104177/comments" in u for u in server.urls) == 1

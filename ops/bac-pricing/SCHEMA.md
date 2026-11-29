@@ -9,7 +9,7 @@ Software MIT; tabular data is CSV, hand-edited configuration is TOML.
 | File | Holds |
 | :-- | :-- |
 | `bac-items.csv` | The item register – one row per node (assembly, subassembly, part, service). Identity only. |
-| `bac-bom.csv` | The BOM edges – one row per parent→child link, with the quantity and the labour and consumables incurred by that usage. |
+| `bac-bom.csv` | The BOM edges – one row per parent→child link, with the quantity and the labor and consumables incurred by that usage. |
 | `bac-price-breaks.csv` | Vendor quantity-price breaks – one row per (item, break). Currency inherited from the item's vendor. |
 | `bac-price-overrides.csv` | Manual per-item cost overrides and per-item rounding rules. |
 | `bac-pricing-config.toml` | Global parameters, vendors, FX rates, discount tiers, batch disposition. |
@@ -32,7 +32,7 @@ The separation is deliberate: items are what things are, edges are how they are 
 | `country_of_origin` | string | Optional. |
 | `unit` | string | `pcs`, `service`, `kit`, … |
 | `sellable` | bool | `true` → the node gets a price and appears in the price list. |
-| `domain` | enum | `ground`, `flight`, `both`. Keeps flight and ground-only catalogue cleanly separated. |
+| `domain` | enum | `ground`, `flight`, `both`. Keeps flight and ground-only catalog cleanly separated. |
 | `notes` | string | Free text. |
 
 ## 3. `bac-bom.csv`
@@ -42,15 +42,15 @@ The separation is deliberate: items are what things are, edges are how they are 
 | `parent_id` | string | Item containing the child. |
 | `child_id` | string | Item contained. |
 | `qty_per_parent` | number | How many of `child` per one `parent`. Multiplies down the tree. |
-| `assy_min` | number | Assembly labour (minutes) for this usage, per parent instance. |
-| `qc_min` | number | QC labour, minutes. |
-| `pack_min` | number | Packing labour, minutes. Conventionally only on the top assembly. |
-| `ship_min` | number | Shipping labour, minutes. |
+| `assy_min` | number | Assembly labor (minutes) for this usage, per parent instance. |
+| `qc_min` | number | QC labor, minutes. |
+| `pack_min` | number | Packing labor, minutes. Conventionally only on the top assembly. |
+| `ship_min` | number | Shipping labor, minutes. |
 | `consumables_<base>` | number | Consumables in the base currency (`consumables_chf` when `base_currency = "CHF"`), per parent instance. |
 | `ref` | string | Reference designator or position. Optional. |
 | `notes` | string | Free text. |
 
-Labour and consumables live on the edge, not the item, so the same shared part can carry different labour and consumables in different contexts (an M3 screw is threadlocked in the Fasteners usage but not in the Packaging usage). They are counted per parent instance and are not multiplied by `qty_per_parent` – a per-line, per-kit cost, matching the original spreadsheet's treatment.
+Labor and consumables live on the edge, not the item, so the same shared part can carry different labor and consumables in different contexts (an M3 screw is threadlocked in the Fasteners usage but not in the Packaging usage). They are counted per parent instance and are not multiplied by `qty_per_parent` – a per-line, per-kit cost, matching the original spreadsheet's treatment.
 
 ## 4. `bac-price-breaks.csv`
 
@@ -61,7 +61,7 @@ Labour and consumables live on the edge, not the item, so the same shared part c
 | `unit_price` | number | Price per unit, in the vendor's currency. |
 | `notes` | string | Quote reference or date. Optional. |
 
-Break selection (the caution logic): for a required quantity `q`, pick the largest break at or below `q` – the conservative, more expensive bracket. If none exists, because `q` is below every quoted break, fall back to the smallest break above it; the item is then flagged as a fallback. This is the behaviour the spreadsheet was meant to have; see §7.
+Break selection (the caution logic): for a required quantity `q`, pick the largest break at or below `q` – the conservative, more expensive bracket. If none exists, because `q` is below every quoted break, fall back to the smallest break above it; the item is then flagged as a fallback. This is the behavior the spreadsheet was meant to have; see §7.
 
 ## 5. `bac-pricing-config.toml`
 
@@ -79,7 +79,7 @@ Break selection (the caution logic): for a required quantity `q`, pick the large
 
 One row per item needing adjustment: `item_id`, `factor`, `additive_<base>`, `absolute_<base>`, `round_direction`, `round_multiple`, `notes`. All columns except `item_id` are nullable; unset is a no-op. Application order on the per-unit cost: absolute replaces, then factor multiplies, then additive shifts. The rounding columns override the global `[rounding]` rule for that item's final price.
 
-## 6. SKU scheme
+## 6. SKU Scheme
 
 SKUs follow the Project & Tooling Guide §2.9:
 
@@ -91,18 +91,18 @@ Every field lowercase; hyphens between fields and inside a name, which may carry
 
 Open for the identity specification (suite concept §9): whether a board kitted with its buck or charger modules is a variant of the board or a bundle item of its own.
 
-## 7. Migration notes (flat Dev Kit → hierarchy, 2026-06)
+## 7. Migration Notes (Flat Dev Kit → Hierarchy, 2026-06)
 
 - The 46 flat line items became 1 assembly, 10 subassemblies, 41 parts and 5 services. Edge quantities are chosen so each leaf's effective per-kit quantity equals the original `pcs/kit`, preserving cost parity.
 - Shared parts: `M3x30`, `M3 Nuts`, `M3 Washers` <!-- convention-check: allow A2 (a screw size) --> appeared in both the Fasteners and Packaging sections. They are single items referenced by both subassemblies with their respective quantities – the first use of shared nodes.
-- Split boards: Battery Contact, Buck and Charger are modelled as subassemblies of bare PCB, components and SMT assembly service. The SMT services have no quote yet and are flagged as pending. The EPS Main Board and the MCU, CM5 and breadboard carriers are procured assembled and remain single parts.
+- Split boards: Battery Contact, Buck and Charger are modeled as subassemblies of bare PCB, components and SMT assembly service. The SMT services have no quote yet and are flagged as pending. The EPS Main Board and the MCU, CM5 and breadboard carriers are procured assembled and remain single parts.
 - Bug found: the legacy spreadsheet reported a landed cost of 11'452.79 CHF. The corrected rollup is 12'058.69 CHF – the spreadsheet under-counted by 605.90 CHF across 10 items whose order quantity is below their only quoted price break; its fallback lookup returned blank instead of the next-higher bracket.
 - Discrepancy flagged, not resolved: the fact sheet lists 2 battery contact PCBs per EPS; the BOM used 1. The migration preserves the BOM value for parity; change `qty_per_parent` on the `eps_v2 → bc_pcb` edge to correct it.
 - Currency: all vendors are USD to reproduce the legacy baseline. RAJA (EUR), Accu (GBP) and the Swiss vendors (CHF) should be switched to their `true_currency` when multi-currency costing begins; this changes the totals.
 
 ## 8. Validation
 
-`bac_pricing.engine.validate_model()` runs on every import and in the notebook: every edge resolves to an item, every vendor key resolves to the vendor table, no negative quantity or labour, the BOM is acyclic, every non-empty SKU follows §6 and every sellable item has one, every price break and override names an existing item. Leaves without a quote are not errors: the rollup reports them as pending and treats itself as a lower bound. A failing set is refused by `bac-db import` before anything is written.
+`bac_pricing.engine.validate_model()` runs on every import and in the notebook: every edge resolves to an item, every vendor key resolves to the vendor table, no negative quantity or labor, the BOM is acyclic, every non-empty SKU follows §6 and every sellable item has one, every price break and override names an existing item. Leaves without a quote are not errors: the rollup reports them as pending and treats itself as a lower bound. A failing set is refused by `bac-db import` before anything is written.
 
 ## 9. Storage
 
@@ -117,7 +117,7 @@ Postgres is the single source of truth; the files above are the import source an
 
 Bootstrap configuration (backend, data directory, DSN) is `bac-suite-db`'s: `~/.config/bac/bac-suite.toml` and `BAC_DB_DSN` in `.env`.
 
-## 10. Version history
+## 10. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

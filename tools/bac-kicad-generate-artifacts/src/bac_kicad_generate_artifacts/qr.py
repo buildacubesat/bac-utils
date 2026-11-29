@@ -3,7 +3,7 @@
 
 The board carries one or more ``gr_text_box`` items whose text is the marker
 (``QR_MARKER`` by default). Each is replaced by the modules of a QR code –
-one filled ``gr_rect`` per dark module – centred in the box's bounding
+one filled ``gr_rect`` per dark module – centered in the box's bounding
 square, on the box's own layer, mirrored left–right on back layers so the
 code reads correctly when the board is turned over. The text is a literal
 (``--qr`` or the config); ``${TITLE}``, ``${REVISION}`` and the other title
@@ -86,7 +86,7 @@ def _corners(node: sexp.Node) -> list[tuple[float, float]]:
 
 
 def find_markers(text: str, root: sexp.Node, marker: str) -> list[Placement]:
-    """Every top-level ``gr_text_box`` whose text is ``marker``. The square is the box's shorter side, centred."""
+    """Every top-level ``gr_text_box`` whose text is ``marker``. The square is the box's shorter side, centered."""
     out: list[Placement] = []
     for node in root.children("gr_text_box"):
         if _box_text(node) != marker:

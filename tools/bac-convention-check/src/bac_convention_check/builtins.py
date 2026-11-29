@@ -13,6 +13,7 @@ import tomllib
 from collections.abc import Iterator
 
 from .engine import BuiltinFn, FileIndex, Hit
+from .prose import british_spelling, heading_case, status_labels
 from .rules import Rule
 
 # ---------------------------------------------------------------------------
@@ -266,4 +267,7 @@ BUILTINS: dict[str, BuiltinFn] = {
     "prefix_inventory": prefix_inventory,
     "transceiver_families": transceiver_families,
     "orphan_parts": orphan_parts,
+    "british_spelling": british_spelling,
+    "heading_case": heading_case,
+    "status_labels": status_labels,
 }

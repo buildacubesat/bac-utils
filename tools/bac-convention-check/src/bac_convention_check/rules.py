@@ -21,7 +21,9 @@ Rule kinds:
 ``builtin``
     A named Python analysis from :mod:`bac_convention_check.builtins`, for
     checks that need structure (parsing pyproject.toml, comparing sets of
-    part numbers across file classes).
+    part numbers across file classes, reading Markdown headings and tables).
+    A builtin reads its settings from the rule's ``options`` table; a
+    project adds to them in its config (see :func:`apply_options`).
 """
 
 from __future__ import annotations
@@ -56,6 +58,7 @@ class Rule:
     head_lines: int | None = None
     builtin: str | None = None
     note: str | None = None
+    options: dict[str, object] = field(default_factory=dict)
     rule_set: str = ""
 
     def compiled(self) -> re.Pattern[str] | None:
@@ -131,6 +134,7 @@ def _rule_from_dict(raw: dict, set_name: str, where: str) -> Rule:
         head_lines=raw.get("head_lines"),
         builtin=raw.get("builtin"),
         note=raw.get("note"),
+        options=_options_from(raw.get("options", {}), where),
         rule_set=set_name,
     )
     if rule.kind in ("regex", "require", "path") and not rule.pattern:
@@ -146,6 +150,35 @@ def _rule_from_dict(raw: dict, set_name: str, where: str) -> Rule:
             except re.error as exc:
                 raise ConfigError(f"{where}: invalid {label} regex: {exc}") from exc
     return rule
+
+
+def _options_from(raw: object, where: str) -> dict[str, object]:
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{where}: options must be a table")
+    return {str(key): list(value) if isinstance(value, list) else value for key, value in raw.items()}
+
+
+def apply_options(rules: list[Rule], overrides: dict[str, dict[str, object]]) -> None:
+    """Merge a project's ``[options.<ID>]`` tables into the loaded rules.
+
+    A list adds to the rule's own list (an allow list grows, it is not
+    replaced); any other value replaces the rule's. Ids that are not loaded
+    are ignored, as in ``[exclude]``.
+    """
+    for rule in rules:
+        for key, value in overrides.get(rule.id, {}).items():
+            current = rule.options.get(key)
+            if isinstance(value, list) and isinstance(current, list):
+                rule.options[key] = [*current, *(v for v in value if v not in current)]
+            else:
+                rule.options[key] = list(value) if isinstance(value, list) else value
+
+
+def apply_severities(rules: list[Rule], overrides: dict[str, str]) -> None:
+    """Set the severity a project chose for a rule: a repository that is clean promotes an advisory rule."""
+    for rule in rules:
+        if rule.id in overrides:
+            rule.severity = overrides[rule.id]  # type: ignore[assignment]
 
 
 def load_rules(specs: list[str], relative_to: Path | None = None) -> list[Rule]:

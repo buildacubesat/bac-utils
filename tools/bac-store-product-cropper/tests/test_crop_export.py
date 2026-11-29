@@ -9,7 +9,7 @@ from bac_store_product_cropper.export import ExportOptions, export_sized, prepar
 from PIL import Image
 
 
-def test_initial_crop_is_the_largest_centred_rectangle():
+def test_initial_crop_is_the_largest_centered_rectangle():
     wide = CropState.initial(800, 400, 1.0)
     assert (wide.cw, wide.ch, wide.cx, wide.cy) == (400, 400, 400, 200)
     assert wide.box() == (200, 0, 600, 400)
@@ -38,7 +38,7 @@ def test_pan_is_clamped_to_the_image():
 
 def test_zoom_in_keeps_the_point_under_the_cursor_and_respects_the_minimum():
     s = CropState.initial(2000, 2000, 1.0)
-    s.zoom(1)  # 5 % in, about the centre
+    s.zoom(1)  # 5 % in, about the center
     assert s.cw == pytest.approx(1900)
     assert (s.cx, s.cy) == (1000, 1000)
     assert s.zoom_percent == 105

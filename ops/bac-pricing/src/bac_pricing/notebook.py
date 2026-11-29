@@ -126,7 +126,7 @@ def _():
 
 @app.cell
 def _(suite_config):
-    TOOL_VERSION = "1.4.3"
+    TOOL_VERSION = "1.5.0"
     SETTINGS = suite_config.load_settings()
 
     # Currency symbols for display. Unknown codes fall back to the code itself.
@@ -250,7 +250,7 @@ def _(base_ccy_fx, dt, eng, fx_ccys, get_fx, mo, set_fx):
         else:
             set_fx({**get_fx(), "err": err, "names": names or get_fx().get("names", {})})
 
-    fx_sync_ui = mo.ui.run_button(label=f"Sync FX (base {base_ccy_fx})", on_change=_do_sync)
+    fx_sync_ui = mo.ui.run_button(label=f"Sync FX (Base {base_ccy_fx})", on_change=_do_sync)
     return (fx_sync_ui,)
 
 
@@ -259,7 +259,7 @@ def _(base_ccy_fx, eng, fx_ccys, get_fx, mo, pd):
     # FX rate table, anchored on the base currency (anchor = 1.00).
     _reb = eng.rebase_fx(dict(get_fx()["rates"]), base_ccy_fx)
     _rows = [{"currency": c, "rate": round(_reb.get(c, 1.0), 6)} for c in fx_ccys]
-    fx_editor = mo.ui.data_editor(pd.DataFrame(_rows), label="Exchange rates (base currency per 1 unit)")
+    fx_editor = mo.ui.data_editor(pd.DataFrame(_rows), label="Exchange Rates (Base Currency per 1 Unit)")
 
     _names = get_fx().get("names") or {}
     fx_note = None
@@ -268,14 +268,14 @@ def _(base_ccy_fx, eng, fx_ccys, get_fx, mo, pd):
         if _unknown:
             fx_note = mo.callout(
                 mo.md(
-                    "**Not recognised by frankfurter:** "
+                    "**Not recognized by frankfurter:** "
                     + ", ".join(f"`{c}`" for c in _unknown)
                     + ". Check the code – these will not sync and have no published rate."
                 ),
                 kind="warn",
             )
         else:
-            fx_note = mo.md("<span class='bac-sub'>✓ All currency codes recognised by frankfurter.</span>")
+            fx_note = mo.md("<span class='bac-sub'>✓ All currency codes recognized by frankfurter.</span>")
     return fx_editor, fx_note
 
 
@@ -310,9 +310,9 @@ def _(TangleSlider, mo, model_src):
     def _pick(want):
         return want if want in _rlabels else (_rlabels[0] if _rlabels else None)
 
-    primary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("US"), label="Primary market (retail)")
-    secondary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("EU"), label="Secondary market (retail)")
-    domestic_ui = mo.ui.dropdown(options=_rlabels, value=_pick("CH"), label="Domestic market (production)")
+    primary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("US"), label="Primary Market (Retail)")
+    secondary_ui = mo.ui.dropdown(options=_rlabels, value=_pick("EU"), label="Secondary Market (Retail)")
+    domestic_ui = mo.ui.dropdown(options=_rlabels, value=_pick("CH"), label="Domestic Market (Production)")
 
     batch_ui = tangle(_b["ordered"], hi=300, suffix=" kits")
     margin_ui = tangle(_fin["target_margin"] * 100, hi=60, suffix=" %")
@@ -326,13 +326,13 @@ def _(TangleSlider, mo, model_src):
         _tiers[pct_tier]["value"] * 100 if pct_tier else 0, f"{pct_tier or 'Percentage tier'} discount (%)", 1, 100
     )
     np_basis_ui = mo.ui.radio(
-        options={"Fully loaded (incl. labour)": "fully_loaded", "Material only (excl. labour)": "material_only"},
+        options={"Fully loaded (incl. labor)": "fully_loaded", "Material only (excl. labor)": "material_only"},
         value=(
-            "Material only (excl. labour)"
+            "Material only (excl. labor)"
             if _cfg["nonprofit"]["basis"] == "material_only"
-            else "Fully loaded (incl. labour)"
+            else "Fully loaded (incl. labor)"
         ),
-        label="Nonprofit cost basis",
+        label="Nonprofit Cost Basis",
     )
     round_dir_ui = mo.ui.radio(options=["up", "down", "nearest"], value=_rnd["direction"], inline=True, label="Round")
     round_mult_ui = number(float(_rnd["multiple"]), "Round to a multiple of", 0.01, 100.0)
@@ -352,19 +352,19 @@ def _(TangleSlider, mo, model_src):
         | {v.get("true_currency", v.get("currency", "")) for v in _cfg.get("vendors", [])}
         | {k for k in _cfg.get("fx", {}) if k not in ("source", "updated")}
     )
-    base_ccy_ui = mo.ui.dropdown(options=[c for c in _ccy_opts if c], value=_cur_base, label="Base currency")
+    base_ccy_ui = mo.ui.dropdown(options=[c for c in _ccy_opts if c], value=_cur_base, label="Base Currency")
     base_ccy_addcols_ui = mo.ui.checkbox(
-        value=True, label="Add cost columns for the new currency if missing (copies current values)"
+        value=True, label="Add Cost Columns for the New Currency if Missing (Copies Current Values)"
     )
-    apply_base_btn = mo.ui.run_button(label="Apply base-currency change")
+    apply_base_btn = mo.ui.run_button(label="Apply Base-currency Change")
 
     costby_ui = mo.ui.radio(
-        options=["Subsystem", "Cost type", "Vendor"], value="Subsystem", inline=True, label="Cost breakdown by"
+        options=["Subsystem", "Cost type", "Vendor"], value="Subsystem", inline=True, label="Cost Breakdown By"
     )
-    bom_view_ui = mo.ui.radio(options=["Structure", "Overrides"], value="Structure", inline=True, label="BOM view")
-    backup_ui = mo.ui.checkbox(value=False, label="Back up before saving")
-    save_data_btn = mo.ui.run_button(label="Save data")
-    save_config_btn = mo.ui.run_button(label="Save config")
+    bom_view_ui = mo.ui.radio(options=["Structure", "Overrides"], value="Structure", inline=True, label="BOM View")
+    backup_ui = mo.ui.checkbox(value=False, label="Back Up Before Saving")
+    save_data_btn = mo.ui.run_button(label="Save Data")
+    save_config_btn = mo.ui.run_button(label="Save Config")
     return (
         apply_base_btn,
         assembly_ui,
@@ -466,12 +466,12 @@ def _(eng, mo, model_src, pd):
         "ov_round_mult",
     ]
     bom_struct_editor = mo.ui.data_editor(
-        _full[_struct_cols], label="BOM structure: quantity, labour and consumables per usage"
+        _full[_struct_cols], label="BOM Structure: Quantity, Labor and Consumables per Usage"
     )
-    bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM overrides per item: absolute → factor → additive")
-    vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor table")
+    bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM Overrides per Item: Absolute → Factor → Additive")
+    vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor Table")
     region_editor = mo.ui.data_editor(
-        pd.DataFrame(model_src.cfg.get("regions", [])), label="Markets: multiplier, currency, adjustment"
+        pd.DataFrame(model_src.cfg.get("regions", [])), label="Markets: Multiplier, Currency, Adjustment"
     )
 
     _brk = pd.DataFrame(
@@ -483,7 +483,7 @@ def _(eng, mo, model_src, pd):
         or [{"item": "", "item_id": "", "min_qty": None, "unit_price": None}]
     )
     breaks_editor = mo.ui.data_editor(
-        _brk[["item", "item_id", "min_qty", "unit_price"]], label="Price breaks: one row per (item_id, min_qty)"
+        _brk[["item", "item_id", "min_qty", "unit_price"]], label="Price Breaks: One Row per (item_id, min_qty)"
     )
     return (
         bom_ov_editor,
@@ -748,7 +748,7 @@ def _(
             _msg = f"Base currency changed **{_r['old']} → {_r['new']}**"
             if "version" in _r:
                 _msg += (
-                    f" (params v{_r['version']}). Stored costs are re-read as {_r['new']} – re-labelled, not converted."
+                    f" (params v{_r['version']}). Stored costs are re-read as {_r['new']} – re-labeled, not converted."
                 )
             elif _r.get("added"):
                 _msg += ". Added " + ", ".join(f"`{a}`" for a in _r["added"]) + " (values copied as-is)."
@@ -812,7 +812,7 @@ def _(
     _left = mo.vstack(
         [
             assembly_ui,
-            mo.md("**Ordered assembly count**"),
+            mo.md("**Ordered Assembly Count**"),
             batch_ui,
             mo.md("**Target margin** (true margin)"),
             margin_ui,
@@ -908,7 +908,7 @@ def _(alt, mo):
         mix = (31, 30, 29) if IS_DARK else (255, 255, 255)
         return "#" + "".join(f"{round(c + (m - c) * amount):02X}" for c, m in zip((r, g, b), mix, strict=True))
 
-    # Up to ten categories: the five palette colours, then their tints.
+    # Up to ten categories: the five palette colors, then their tints.
     PALETTE_WIDE = PALETTE + [_tint(c) for c in PALETTE]
     # Vega's format() uses a comma for thousands; the apostrophe is the Swiss style used everywhere else.
     APOSTROPHE_AXIS = "replace(format(datum.value, ',.0f'), /,/g, \"'\")"
@@ -980,35 +980,35 @@ def _(
         _cards = [
             _stat(
                 money(_prim["price"], _prim["currency"]) if _prim else "–",
-                f"{primary} price" if _prim else "Primary price",
+                f"{primary} Price" if _prim else "Primary Price",
                 f"primary market · ×{_prim['multiplier']:.2f}" if _prim else "",
             ),
             _stat(
                 money(_cost_prim, _prim["currency"]) if _prim else "–",
-                "Assembly cost",
+                "Assembly Cost",
                 f"{money(pr.cost_per_unit, base_ccy, 2)} fully loaded",
             ),
             _stat(
                 money(_sec["price"], _sec["currency"]) if _sec else "–",
-                f"{secondary} price" if _sec else "Secondary price",
+                f"{secondary} Price" if _sec else "Secondary Price",
                 f"secondary market · ×{_sec['multiplier']:.2f}" if _sec else "",
             ),
             _stat(
                 money(_dom["price"] * (1 + _vat), _domccy) if _dom else "–",
-                f"{domestic} price incl. VAT" if _dom else "Domestic price",
+                f"{domestic} Price Incl. VAT" if _dom else "Domestic Price",
                 f"domestic market · ×{_dom['multiplier']:.2f}" if _dom else "",
             ),
             _stat(
-                f"{pr.realised_margin:.1%}", "Realised margin", f"target {model.cfg['financials']['target_margin']:.0%}"
+                f"{pr.realized_margin:.1%}", "Realized Margin", f"target {model.cfg['financials']['target_margin']:.0%}"
             ),
-            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit", f"on {fmt(ru.batch)} units"),
+            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating Profit", f"on {fmt(ru.batch)} units"),
         ]
     else:
         _cards = [
             _stat("–", "Price", "see the callout below"),
-            _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "batch"),
-            _stat(f"{fmt(ru.cost_per_unit)} {base_ccy}", "Cost per unit", "fully loaded"),
-            _stat(f"{fmt(pr.weighted_paying_units, 1)}", "Weighted paying units", "must be positive"),
+            _stat(f"{fmt(ru.total)} {base_ccy}", "Total Cost", "batch"),
+            _stat(f"{fmt(ru.cost_per_unit)} {base_ccy}", "Cost per Unit", "fully loaded"),
+            _stat(f"{fmt(pr.weighted_paying_units, 1)}", "Weighted Paying Units", "must be positive"),
         ]
     mo.vstack([mo.md("### Headline Numbers"), mo.hstack(_cards, widths="equal", wrap=True)])
     return
@@ -1021,12 +1021,12 @@ def _(base_ccy, fmt, mo, pr, ru):
 
     if pr.valid:
         _cards = [
-            _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net revenue"),
-            _stat(f"{fmt(ru.total)} {base_ccy}", "Total cost", "incl. safety factors"),
-            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating profit"),
-            _stat(f"{pr.realised_margin:.1%}", "Realised margin"),
-            _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted paying units"),
-            _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed cost", "forgone against full price"),
+            _stat(f"{fmt(pr.net_revenue)} {base_ccy}", "Net Revenue"),
+            _stat(f"{fmt(ru.total)} {base_ccy}", "Total Cost", "incl. safety factors"),
+            _stat(f"{fmt(pr.net_revenue - ru.total)} {base_ccy}", "Operating Profit"),
+            _stat(f"{pr.realized_margin:.1%}", "Realized Margin"),
+            _stat(f"{fmt(pr.weighted_paying_units, 1)} / {fmt(ru.batch)}", "Weighted Paying Units"),
+            _stat(f"{fmt(pr.absorbed_discounts)} {base_ccy}", "Absorbed Cost", "forgone against full price"),
         ]
         _out = mo.vstack([mo.md("### Batch Economics"), mo.hstack(_cards, widths="equal", wrap=True)])
     else:
@@ -1124,10 +1124,10 @@ def _(
     _df["pct"] = _df["price"] / _ref * 100
     _df["price_text"] = _df["price"].map(lambda v: f"{v:,.0f}".replace(",", "'"))
 
-    _base = alt.Chart(_df).encode(alt.X("batch:Q", title="Ordered assembly count"))
+    _base = alt.Chart(_df).encode(alt.X("batch:Q", title="Ordered Assembly Count"))
     _lines = _base.mark_line(point=True).encode(
         alt.Y(
-            "pct:Q", scale=alt.Scale(domainMin=0), axis=alt.Axis(title="Share of the current price (%)", orient="left")
+            "pct:Q", scale=alt.Scale(domainMin=0), axis=alt.Axis(title="Share of the Current Price (%)", orient="left")
         ),
         alt.Color(
             "margin:N",
@@ -1147,7 +1147,7 @@ def _(
             "pct:Q",
             scale=alt.Scale(domainMin=0),
             axis=alt.Axis(
-                title=f"{primary} price ({_pccy})",
+                title=f"{primary} Price ({_pccy})",
                 orient="right",
                 labelExpr=APOSTROPHE_AXIS.replace("datum.value", f"datum.value * {_ref} / 100"),
             ),
@@ -1184,7 +1184,7 @@ def _(
     store,
     style_chart,
 ):
-    # Price landscape: batch × margin, coloured by the primary market's price.
+    # Price landscape: batch × margin, colored by the primary market's price.
     _factor, _pccy = store.primary_price_factor(model.cfg, primary, domestic)
     _zero = sum(model.cfg["batch"][k] for k in ("lost", "donations", "returns", "warranty", "reserved", "not_sold"))
     _floor = _zero + sum(t["units"] for t in model.cfg["discount_tiers"]) + 1
@@ -1204,11 +1204,11 @@ def _(
         alt.Chart(pd.DataFrame(_rows))
         .mark_rect()
         .encode(
-            alt.X("batch:O", title="Ordered assembly count"),
-            alt.Y("margin:O", title="Target margin (%)", sort="descending"),
+            alt.X("batch:O", title="Ordered Assembly Count"),
+            alt.Y("margin:O", title="Target Margin (%)", sort="descending"),
             alt.Color(
                 "price:Q",
-                title=f"{_pccy} price",
+                title=f"{_pccy} Price",
                 scale=alt.Scale(range=SEQUENTIAL),
                 legend=alt.Legend(labelExpr=APOSTROPHE_AXIS),
             ),
@@ -1251,14 +1251,14 @@ def _(
             "Bank and fees": ru.bank,
             "Import duties": ru.duties,
             "Consumables": ru.consumables,
-            "Labour": ru.labour,
+            "Labor": ru.labor,
         }
     else:
         _agg = {}
         for _l in ru.leaves:
             _k = (_l.vendor or "–") if _mode == "Vendor" else (model.items[_l.item_id].get("subcategory") or "–")
             _agg[_k] = _agg.get(_k, 0.0) + _l.landed
-        _agg["Labour and consumables"] = ru.labour + ru.consumables
+        _agg["Labor and consumables"] = ru.labor + ru.consumables
     _tot = sum(_agg.values()) or 1
     _df = pd.DataFrame(
         [
@@ -1395,6 +1395,7 @@ def _(TOOL_VERSION, mo):
 
     | Version | Date | Change |
     | :-- | :-- | :-- |
+    | 1.5.0 | 2026-11-28 | Labels in Title Case and American spelling, the engine's names included: `labor_minutes_per_unit()`, `CostRollup.labor`, `CostRollup.labor_min_per_unit`, `PriceResult.realized_margin`. No figure moves; the CSV columns and the database schema are unchanged. |
     | 1.4.3 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray (#6D6D6D light, #A9A8A6 dark); the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), the sequential ramp runs light blue to info blue, and tints mix toward the new dark surface. No change to the prices. |
     | 1.4.2 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the prices. |
     | 1.4.1 | 2026-10-09 | The muted gray of secondary text, chart subtitles, rules, axis lines and ticks takes the AA values of the shared tokens (#6C6B67 light, #A3A29C dark) instead of #888884. No change to the prices. |

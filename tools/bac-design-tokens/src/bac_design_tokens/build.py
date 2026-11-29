@@ -3,7 +3,7 @@
 
 Each target is a file in the workspace and a function from its current text to the text it
 should have. A target either owns the whole file (the two ``tokens.css`` copies) or a marked
-region inside it (the Rich colours in ``bac_common.ui``, the style cell and chart lines of the
+region inside it (the Rich colors in ``bac_common.ui``, the style cell and chart lines of the
 marimo notebooks), so hand-written code around the region stays untouched.
 """
 
@@ -96,11 +96,11 @@ def resolve(value: object, dark: bool = False) -> object:
 
 
 def hex_of(name: str, dark: bool = False) -> str:
-    """A colour token's literal hex value in light or dark."""
+    """A color token's literal hex value in light or dark."""
     tok = by_name()[name]
     value = resolve(tok.dark if dark and tok.dark is not None else tok.value, dark)
     if not (isinstance(value, str) and re.fullmatch(r"#[0-9A-F]{6}", value)):
-        raise BacError(f"{name} is not an uppercase #RRGGBB colour: {value}")
+        raise BacError(f"{name} is not an uppercase #RRGGBB color: {value}")
     return value
 
 
@@ -141,15 +141,15 @@ def render_css() -> str:
 /* tokens.css – Build a CubeSat design tokens as CSS custom properties.
 
    Written by bac-design-tokens from tools/bac-design-tokens/src/bac_design_tokens/tokens.json,
-   the canonical copy of the BAC Identity Guide 1.0 tokens (§3 typography, §4 colour, §5 form,
+   the canonical copy of the BAC Identity Guide 1.0 tokens (§3 typography, §4 color, §5 form,
    §7 Mission surfaces) and the state, hero and chart tokens of the BAC Interface Design
    Guide 1.0. Change tokens.json and run `uv run --no-sync bac-design-tokens`; edits made here
    are overwritten. The bac-suite index page serves an identical copy, and the marimo style
-   cells and the Rich colours in bac-common are written from the same file.
+   cells and the Rich colors in bac-common are written from the same file.
 
    Light and dark: the semantic tokens follow prefers-color-scheme, and a
    data-theme="light" or data-theme="dark" attribute on any element pins its
-   subtree to one mode, text colour included (Interface Design Guide §3). */
+   subtree to one mode, text color included (Interface Design Guide §3). */
 """
     out = [head, *FONT_IMPORTS, ""]
     out.append("/* 1. Canonical tokens – the same in light and dark */")
@@ -177,7 +177,7 @@ def render_css() -> str:
     out += _declarations(dark, "  ", dark=True)
     out.append("}")
     out.append("")
-    out.append("/* 4. A pinned subtree sets its own text colour: color is inherited as a")
+    out.append("/* 4. A pinned subtree sets its own text color: color is inherited as a")
     out.append('   computed value, so without this a data-theme="light" area inside a dark')
     out.append("   page would keep the page's light text. */")
     out.append("[data-theme] { color: var(--text); }")

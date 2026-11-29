@@ -4,7 +4,7 @@
 Triangles are scan-converted exactly: for every pixel row a triangle covers,
 the span between its edge crossings is filled, so cost is proportional to the
 covered pixels and no bucketing by triangle size is needed.  Samples are taken
-at pixel centres; depth and shading are interpolated with barycentric weights.
+at pixel centers; depth and shading are interpolated with barycentric weights.
 """
 
 from __future__ import annotations
@@ -22,14 +22,14 @@ SAMPLE_BUDGET = 4_000_000  # pixel samples per rasterization chunk
 
 
 EDGE_DEPTH_FRAC = 0.004  # depth step (fraction of the model diagonal) that counts as a silhouette
-EDGE_NORMAL_COS = 0.848  # neighbouring face normals below this cosine (~32°) form a crease
-EDGE_DARKEN = 0.62  # colour multiplier on edge pixels (at render resolution)
+EDGE_NORMAL_COS = 0.848  # neighboring face normals below this cosine (~32°) form a crease
+EDGE_DARKEN = 0.62  # color multiplier on edge pixels (at render resolution)
 
 
 @dataclass
 class Lighting:
     ambient: float = 0.26
-    # (direction toward the light in view space, intensity); normalised at use
+    # (direction toward the light in view space, intensity); normalized at use
     lights: list[tuple[tuple[float, float, float], float]] = field(
         default_factory=lambda: [((0.0, 0.0, 1.0), 0.30), ((-0.4, 0.6, 0.7), 0.44)]
     )
@@ -40,7 +40,7 @@ class Lighting:
 class RenderResult:
     image: np.ndarray  # (H, W, 4) uint8 RGBA, transparent background
     px_per_mm: float
-    center_px: tuple[float, float]  # canvas position of the model's bbox centre
+    center_px: tuple[float, float]  # canvas position of the model's bbox center
 
 
 def shade(mesh: Mesh, rot: np.ndarray, lighting: Lighting) -> tuple[np.ndarray, np.ndarray]:

@@ -26,7 +26,7 @@ def _main(argv: list[str], debug: bool) -> int:
     parser = bac_cli.make_parser(
         TOOL,
         __version__,
-        "Write tokens.css, the Rich colours and the notebook style cells from tokens.json.",
+        "Write tokens.css, the Rich colors and the notebook style cells from tokens.json.",
         examples=["bac-design-tokens", "bac-design-tokens --check"],
         init=False,
         dry_run=False,

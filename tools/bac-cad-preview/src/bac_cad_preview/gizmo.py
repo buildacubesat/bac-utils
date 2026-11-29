@@ -96,7 +96,7 @@ def axis_screen_dirs(rot: np.ndarray) -> dict[str, tuple[float, float]]:
 def _text_at(
     d: ImageDraw.ImageDraw, center: tuple[float, float], text: str, font, fill, angle: float, stroke: int
 ) -> None:
-    """Draw text centred at `center`, rotated by `angle` degrees (counterclockwise)."""
+    """Draw text centered at `center`, rotated by `angle` degrees (counterclockwise)."""
     if abs(angle) < 0.01:
         d.text(center, text, font=font, fill=fill, anchor="mm", stroke_width=stroke, stroke_fill=fill)
         return
@@ -134,7 +134,7 @@ def draw_gizmo(base: Image.Image, spec: GizmoSpec) -> Image.Image:
     segments: list[tuple[tuple[float, float], tuple[float, float], str, int]] = []
     labels: list[
         tuple[tuple[float, float], str, str, ImageFont.ImageFont, float]
-    ] = []  # centre, text, colour, font, angle
+    ] = []  # center, text, color, font, angle
     unit_text = format_unit(spec.unit_mm)
     # the unit text follows the most horizontal axis, written underneath it
     bottom_axis = max(dirs, key=lambda n: abs(dirs[n][0]) if math.hypot(*dirs[n]) * L >= 10 else -1.0)
@@ -156,13 +156,13 @@ def draw_gizmo(base: Image.Image, spec: GizmoSpec) -> Image.Image:
                 line_w,
             )
         )
-        # place the letters so their near edge, not their centre, sits label_gap past the bar
+        # place the letters so their near edge, not their center, sits label_gap past the bar
         bb = scratch.textbbox((0, 0), AXIS_LABELS[name], font=font_axis, anchor="mm")
         half_extent = abs(ux) * (bb[2] - bb[0]) / 2 + abs(uy) * (bb[3] - bb[1]) / 2
         dist = length + label_gap + half_extent
         labels.append(((ux * dist, uy * dist), AXIS_LABELS[name], color, font_axis, 0.0))
         if name == bottom_axis and spec.show_label:
-            # unit text centred under the span, baseline along the axis, reading left to right
+            # unit text centered under the span, baseline along the axis, reading left to right
             tx, ty = (ux, uy) if ux >= 0 else (-ux, -uy)
             side = 1.0 if ny >= 0 else -1.0  # perpendicular pointing down the image
             off = bar_half + 7 * ss

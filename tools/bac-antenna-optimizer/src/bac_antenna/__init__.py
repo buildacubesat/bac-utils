@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: MIT
-"""Build a CubeSat annular antenna optimiser."""
+"""Build a CubeSat annular antenna optimizer."""
 
-__version__ = "0.7.5"
+__version__ = "0.8.0"

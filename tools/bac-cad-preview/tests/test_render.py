@@ -38,7 +38,7 @@ def test_render_fills_canvas_fraction(box_mesh):
     cols = np.nonzero(alpha.any(axis=0))[0]
     extent = max(rows[-1] - rows[0], cols[-1] - cols[0]) + 1
     assert extent == pytest.approx(RENDER_SIZE * RENDER_FILL, rel=0.01)
-    # centred
+    # centered
     assert (rows[0] + rows[-1]) / 2 == pytest.approx(RENDER_SIZE / 2, abs=2)
     assert (cols[0] + cols[-1]) / 2 == pytest.approx(RENDER_SIZE / 2, abs=2)
 
@@ -49,7 +49,7 @@ def test_depth_test_keeps_nearer_quad():
     m = _mesh(far, near)
     r = render(m, np.eye(3), edges=False)
     c = r.image[RENDER_SIZE // 2, RENDER_SIZE // 2]
-    assert c[2] > c[0] and c[3] == 255  # blue (near) wins at the centre
+    assert c[2] > c[0] and c[3] == 255  # blue (near) wins at the center
     corner = r.image[int(RENDER_SIZE * 0.15), int(RENDER_SIZE * 0.15)]
     assert corner[0] > corner[2]  # red (far) visible where the near quad does not cover
 
@@ -133,12 +133,12 @@ def test_gizmo_axis_length_is_true_scale():
     wide = np.nonzero(counts >= 10)[0]  # the end bar (12 px wide) and the "Zp" letters above it; the axis is 2 px
     bar_rows = np.split(wide, np.nonzero(np.diff(wide) > 1)[0] + 1)[-1]  # the cluster nearest the origin is the bar
     assert bar_rows.size >= 1
-    grey = (
+    gray = (
         (np.abs(out[:, :, 0].astype(int) - 0x6E) < 12)
         & (np.abs(out[:, :, 2].astype(int) - 0x6E) < 12)
         & (out[:, :, 3] > 100)
     )
-    dot_rows = np.nonzero(grey.sum(axis=1) >= 3)[0]  # the origin dot
+    dot_rows = np.nonzero(gray.sum(axis=1) >= 3)[0]  # the origin dot
     assert dot_rows.size >= 1
     unit_px = 2 * 28.7 * np.cos(np.radians(22.5))
     assert dot_rows.mean() - bar_rows.mean() == pytest.approx(unit_px, abs=1.5)

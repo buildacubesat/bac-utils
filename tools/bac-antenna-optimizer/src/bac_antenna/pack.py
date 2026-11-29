@@ -36,7 +36,7 @@ Pack layout (all paths relative to `output`):
     sweeps.csv.gz   case x frequency: network-input S11 (dB, re, im), per-port S11/S22/S21 (dB)
     samples.csv.gz  case x sample frequency: broadside gain, AR, efficiency
     cuts.csv.gz     case x frequency x phi x theta (pattern cuts)
-    sphere.csv.gz   case x theta x phi at band centre
+    sphere.csv.gz   case x theta x phi at band center
     efield.csv.gz   case x plane x (u, v): |E| in dB on each dumped plane, resampled to `efield_grid_mm` (default 2 mm)
     models.json     geometry primitives per case, for the 3D view without any solver code
     config.toml, design.json   the nominal antenna, so a notebook with the tool installed can rebuild the model live
@@ -52,6 +52,7 @@ import tomllib
 from pathlib import Path
 
 from .antennas import get_antenna
+from .compat import read_diagnostics
 from .config import load_config
 from .core import full_params
 
@@ -360,11 +361,7 @@ def build_pack(sens_path: Path, public: Path | None = None, make_zip: bool = Fal
     for cid, rec in matched.items():
         d = rec["dir"]
         res = json.loads((d / "result.json").read_text())
-        diag = (
-            json.loads((d / "openems_diagnostics.json").read_text())
-            if (d / "openems_diagnostics.json").exists()
-            else {}
-        )
+        diag = read_diagnostics(d / "openems_diagnostics.json")
         state, cfg_case = effective_state(config_path, rec["design"], rec["overrides"])
         row = {
             "case": cid,
@@ -382,7 +379,7 @@ def build_pack(sens_path: Path, public: Path | None = None, make_zip: bool = Fal
                 row[f"{bname}_{k}"] = v
         row["resonance_hz"] = res["metrics"].get("resonance_hz")
         row["probe_res_hz"] = diag.get("probe_resonance_hz")
-        row["load_fraction"] = diag.get("hybrid_load_fraction_at_primary_centre")
+        row["load_fraction"] = diag.get("hybrid_load_fraction_at_primary_center")
         w = (diag.get("pattern") or {}).get("worst") or {}
         for k in (
             "gain_co_min_45",

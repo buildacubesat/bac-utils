@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""The window's behaviour against a fake ``tkinter``: key handling, the busy guard, the counts.
+"""The window's behavior against a fake ``tkinter``: key handling, the busy guard, the counts.
 
 Tk cannot open in the test environment; these tests stand a scripted
 ``Tk``/``Canvas`` in for it and drive the event handlers by hand.

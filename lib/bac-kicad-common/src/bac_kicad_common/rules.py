@@ -41,7 +41,7 @@ TARGETS = ("symbol", "footprint", "schematic")
 FLAG_NAMES = ("dnp", "in_bom", "on_board", "exclude_from_sim")
 
 # Fields whose value lives in more than one place in the file format, so
-# rewriting the property alone would desynchronise the document.
+# rewriting the property alone would desynchronize the document.
 PROTECTED_FIELDS = {"schematic": {"Reference"}}
 
 # Which [match] axes each target understands. Anything else is a config error
@@ -219,7 +219,7 @@ def load_ruleset(path: Path) -> RuleSet:
             raise RuleError(
                 f"{path}: '{name}' cannot be written on a {target} target.",
                 "Its value is stored in more than one place in the file; rewriting the property alone "
-                "would desynchronise the document.",
+                "would desynchronize the document.",
             )
         where = f"{path} field {name!r}"
         fields.append(

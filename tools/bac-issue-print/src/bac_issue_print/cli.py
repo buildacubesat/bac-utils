@@ -112,7 +112,7 @@ def _main(argv: list[str], debug: bool) -> int:
     entries, skipped = build_entries(timeline, reviews, review_comments)
     if skipped:
         ui.err_console.print(
-            f"  [dim]{skipped} timeline entr{'y' if skipped == 1 else 'ies'} the server could not serialise, skipped[/]"
+            f"  [dim]{skipped} timeline entr{'y' if skipped == 1 else 'ies'} the server could not serialize, skipped[/]"
         )
 
     sys.stdout.write(render(issue, entries, slug, pull))

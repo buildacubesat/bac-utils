@@ -30,8 +30,8 @@ def test_cost_rollup_batch_25(rollup):
     assert rollup.base == pytest.approx(10470.23, abs=0.01)
     assert rollup.landed == pytest.approx(12058.69, abs=0.01)
     assert rollup.consumables == pytest.approx(175.25, abs=0.01)
-    assert rollup.labour_min_per_unit == pytest.approx(239.00, abs=0.01)
-    assert rollup.labour == pytest.approx(1369.27, abs=0.01)
+    assert rollup.labor_min_per_unit == pytest.approx(239.00, abs=0.01)
+    assert rollup.labor == pytest.approx(1369.27, abs=0.01)
     assert rollup.total == pytest.approx(15711.71, abs=0.01)
     assert rollup.cost_per_unit == pytest.approx(628.47, abs=0.01)
 
@@ -42,12 +42,12 @@ def test_price_derivation(price):
     assert price.base_price == pytest.approx(1137.74, abs=0.01)
     assert price.price_rounded == 1138.00
     assert price.net_revenue == pytest.approx(price.target_revenue, abs=0.01)
-    assert price.realised_margin == pytest.approx(0.20, abs=1e-9)
+    assert price.realized_margin == pytest.approx(0.20, abs=1e-9)
 
 
 def test_legacy_chain_reproduced(rollup):
     """The spreadsheet's figure with its buggy landed cost: 1'449.42 USD."""
-    direct = 11452.79 + 175.25 + rollup.labour
+    direct = 11452.79 + 175.25 + rollup.labor
     legacy = ((direct * 1.155 / 0.8) - 5 * (direct * 1.155 / 25)) / 14.5 / 0.75
     assert legacy == pytest.approx(1449.42, abs=0.01)
 
@@ -76,7 +76,7 @@ def test_single_clean_unit_keeps_the_margin(model):
     for t in lo.cfg["discount_tiers"]:
         t["units"] = 0
     pr = eng.derive_root_price(lo, eng.rollup(lo, ROOT, 1))
-    assert pr.valid and pr.realised_margin == pytest.approx(0.20, abs=1e-9)
+    assert pr.valid and pr.realized_margin == pytest.approx(0.20, abs=1e-9)
 
 
 def test_absorbed_discounts(model, price):

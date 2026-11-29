@@ -107,7 +107,7 @@ def test_text_layers_restrict_the_operation():
     assert "(font (size 1 2) (thickness 0.2) bold italic)" in out.text  # B.SilkS board text untouched
 
 
-def test_text_without_centring_keeps_justification():
+def test_text_without_centering_keeps_justification():
     settings = replace(DEFAULTS, text_center=False, text_keep_upright=False)
     out = run(selected={"text"}, settings=settings)
     assert "(justify left bottom mirror)" in out.text

@@ -300,7 +300,7 @@ def test_init_counts_end_of_input_as_no(monkeypatch):
     assert "Unexpected error" not in r.stderr
 
 
-def test_init_reports_a_failed_download_and_still_summarises(monkeypatch):
+def test_init_reports_a_failed_download_and_still_summarizes(monkeypatch):
     from bac_common.errors import ExternalToolError
 
     monkeypatch.setattr(browser, "find", lambda: None)

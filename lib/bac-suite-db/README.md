@@ -2,7 +2,7 @@
 
 Build a CubeSat – the PostgreSQL layer the business operations suite shares: the `bac.items` and `bac.catalog` tables every engine keys on, the bootstrap configuration (backend, data directory, connection string), the SKU scheme as a parser, an in-memory stand-in connection for tests, and the `bac-db` command that creates the schema and moves an engine's data between its files and the database.
 
-The suite concept (2026-07-06) puts Postgres at the centre: one store, several engines – pricing today, inventory, quality control and fulfilment to come – and files only as imports and exports. This library is what the engines build on; `bac-pricing` is the first.
+The suite concept (2026-07-06) puts Postgres at the center: one store, several engines – pricing today, inventory, quality control and fulfillment to come – and files only as imports and exports. This library is what the engines build on; `bac-pricing` is the first.
 
 ## 1. Install
 
@@ -28,7 +28,7 @@ Every suite tool resolves the same two files, so `bac-pricing --init` and `bac-s
 
 `backend = "files"` runs the engines from the data directory's files without a database – the way to start before Postgres exists. The shipped sample data is `ops/bac-pricing/examples/`.
 
-## 3. The `bac-db` command
+## 3. The `bac-db` Command
 
 ```
 bac-db [--config PATH] [--env-file PATH] [-l] [--init] COMMAND
@@ -42,7 +42,7 @@ bac-db [--config PATH] [--env-file PATH] [-l] [--init] COMMAND
 
 Exit codes: 0 done (a declined confirmation included), 1 a runtime error (no database, bad data), 2 bad arguments.
 
-## 4. For engine authors
+## 4. For Engine Authors
 
 An engine registers an `Engine` record under the `bac_suite.engines` entry-point group and gets `migrate`, `import`, `export` and `status` for free:
 
@@ -65,7 +65,7 @@ The shared tables are `bac.items` (one row per BOM node: id, SKU, name, type, ca
 
 ## 5. SKUs
 
-The scheme is the Project & Tooling Guide's §2.9: `bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]`, every field lowercase, hyphens between fields and inside a name, the hardware version string `v<N>r<N>[.<N>]` as the anchor and an optional store variant after it (`-b` for B-stock, `-hdr`, `-eu`). A name may carry dots for legibility (`1.5u`). Shopify accepts dots in a SKU; some fulfilment partners' warehouse systems allow only letters, digits, `/`, `\`, `-` and `_`, so a third-party logistics onboarding may one day ask for `1-5u`. A SKU outside the scheme is an error, never a warning, wherever the suite writes one: `bac-db import` refuses the files and the shared-layer upserts raise; the pricing notebook shows the problem in its Checks callout.
+The scheme is the Project & Tooling Guide's §2.9: `bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]`, every field lowercase, hyphens between fields and inside a name, the hardware version string `v<N>r<N>[.<N>]` as the anchor and an optional store variant after it (`-b` for B-stock, `-hdr`, `-eu`). A name may carry dots for legibility (`1.5u`). Shopify accepts dots in a SKU; some fulfillment partners' warehouse systems allow only letters, digits, `/`, `\`, `-` and `_`, so a third-party logistics onboarding may one day ask for `1-5u`. A SKU outside the scheme is an error, never a warning, wherever the suite writes one: `bac-db import` refuses the files and the shared-layer upserts raise; the pricing notebook shows the problem in its Checks callout.
 
 ## 6. Tests
 
@@ -76,7 +76,7 @@ BAC_TEST_DSN=postgresql://postgres@localhost/bac_test uv run pytest ops/bac-pric
 
 The unit tests run on `FakeConn`. The live tests (in the pricing engine) run only with `BAC_TEST_DSN` set and only against a database whose name contains `test`: they drop and recreate the `bac` and `pricing` schemas. The configured `BAC_DB_DSN` is never used by a test.
 
-## 7. Version history
+## 7. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

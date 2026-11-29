@@ -45,7 +45,7 @@ def load_oriented(path: Path) -> Image.Image:
 
 
 def square_crop(image: Image.Image) -> Image.Image:
-    """Centre crop to ``min(w, h)`` square. Already-square images are returned unchanged."""
+    """Center crop to ``min(w, h)`` square. Already-square images are returned unchanged."""
     width, height = image.size
     side = min(width, height)
     if width == height:
@@ -75,8 +75,8 @@ def export_webp(
 ) -> int:
     """Write ``image`` as WebP and return the file size in bytes.
 
-    Palette and greyscale images are converted; transparency is kept. The
-    ICC colour profile travels with the pixels (a Display P3 phone photo
+    Palette and grayscale images are converted; transparency is kept. The
+    ICC color profile travels with the pixels (a Display P3 phone photo
     would otherwise look washed out); camera EXIF does not.
     """
     if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
@@ -105,7 +105,7 @@ def convert_square_webp(
     quality: int = DEFAULT_QUALITY,
     method: int = DEFAULT_METHOD,
 ) -> tuple[int, int, int]:
-    """Centre-crop, downscale and export. Returns ``(width, height, bytes)`` of the result."""
+    """Center-crop, downscale and export. Returns ``(width, height, bytes)`` of the result."""
     image = fit_max_side(square_crop(load_oriented(source)), max_side)
     size = export_webp(image, target, quality=quality, method=method)
     return image.width, image.height, size

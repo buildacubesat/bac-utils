@@ -12,7 +12,7 @@ The naming scheme of every artifact is ``<prefix>-<subsystem>-<name>-<vXrY>``:
   title block's title, then the parent folder – so ``bac-deployment-switch-v1``
   gives ``deployment-switch``, never a doubled ``bac-inhibit-bac-...``;
 * ``vXrY`` is the ``v`` token of the title block's title plus the ``rev``
-  field, normalised (``v1`` + ``2`` → ``v1r2``), with an optional patch
+  field, normalized (``v1`` + ``2`` → ``v1r2``), with an optional patch
   revision appended (``v1r2.1``).
 """
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Where a via may go, and which spots to take.
 
-The board is rasterised to a grid of candidate points. A point is *valid*
+The board is rasterized to a grid of candidate points. A point is *valid*
 when a via there is clean on every copper layer – clear of other nets'
 copper by the clearance, clear of every hole by the hole-to-hole distance,
 inside the outline by the edge clearance, outside rule areas that forbid
@@ -188,7 +188,7 @@ def plan(board: Board, s: Settings) -> Result:
 
     coverage_after = _coverage(dist, target, pitch)
     gap_mask = target & ~coverable
-    gaps = _gap_centres(fx, fy, dist, gap_mask, pitch)
+    gaps = _gap_centers(fx, fy, dist, gap_mask, pitch)
     return Result(
         pitch=pitch,
         fence_pitch=fence_pitch,
@@ -215,7 +215,7 @@ def _coverage(dist: np.ndarray, target: np.ndarray, pitch: float) -> float:
     return float((dist[target] <= pitch).sum()) / n
 
 
-def _gap_centres(
+def _gap_centers(
     fx: np.ndarray, fy: np.ndarray, dist: np.ndarray, gap_mask: np.ndarray, pitch: float
 ) -> list[tuple[float, float, float]]:
     """One representative point per gap region: the farthest-from-any-via point, regions merged within a pitch."""

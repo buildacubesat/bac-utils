@@ -16,7 +16,7 @@ root_inset_mm = 5.0        # feed point inside the face edge
 [search]
 element_length_mm = [140.0, 200.0]   # from the feed point to the tip
 
-Angled elements and a stowed configuration are not modelled yet.
+Angled elements and a stowed configuration are not modeled yet.
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ class Turnstile(AntennaType):
             {"x": tuple(sorted(xs)), "y": tuple(sorted(ys)), "z": (-bz, 0.0, h - t / 2, h + t / 2)},
             notes=("turnstile, four tape elements in the face plane",),
             bounds=(-reach, reach, -reach, reach, -bz, h + t / 2),
-            phase_centre=(0.0, 0.0, 0.0),
+            phase_center=(0.0, 0.0, 0.0),
             edge_props=("element",),
             field_planes=(
                 FieldPlane("E_face", (-big, -big, h), (big, big, h)),

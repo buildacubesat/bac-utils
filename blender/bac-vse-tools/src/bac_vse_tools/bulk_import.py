@@ -151,8 +151,8 @@ class BulkImportRun:
             print(f"[bac-vse-tools] autosave failed: {target}")
             traceback.print_exc()
 
-    def summary(self, cancelled: bool = False) -> str:
-        head = "Cancelled" if cancelled else "Finished"
+    def summary(self, canceled: bool = False) -> str:
+        head = "Canceled" if canceled else "Finished"
         text = f"{head}: {self.imported} imported, {self.skipped} too short, {self.failed} failed"
         if self.autosave_failures:
             text += f", {self.autosave_failures} autosave failures"
@@ -164,7 +164,7 @@ def movie_add_arguments(path: Path, start: int) -> dict:
 
     ``adjust_playback_rate`` keeps a clip at its own speed in a scene with
     another frame rate, ``set_view_transform=False`` stops the operator from
-    switching the scene's colour management, and ``use_framerate`` stays off
+    switching the scene's color management, and ``use_framerate`` stays off
     because the run sets the scene rate itself in the ``(fps, fps_base)``
     form Blender's UI expects.
     """
@@ -269,7 +269,7 @@ class BAC_OT_vse_bulk_import(Operator):
     def modal(self, context, event):
         run = self._run
         if event.type == "ESC":
-            self._finish(context, cancelled=True)
+            self._finish(context, canceled=True)
             return {"CANCELLED"}
         if event.type != "TIMER" or run is None:
             return {"PASS_THROUGH"}  # clicks, keys and scrubbing keep working during the run
@@ -287,18 +287,18 @@ class BAC_OT_vse_bulk_import(Operator):
 
     def cancel(self, context):
         """Blender ends the modal itself (file load, window closed): release the timer and the progress bar."""
-        self._finish(context, cancelled=True)
+        self._finish(context, canceled=True)
 
     def _status(self, context, text: str) -> None:
         _common.set_status(context.window_manager, STATUS_PROP, text)
         _common.set_status_text(context, text)
 
-    def _finish(self, context, cancelled: bool = False) -> None:
+    def _finish(self, context, canceled: bool = False) -> None:
         _common.stop_timer(self, context)
         wm = context.window_manager
         wm.progress_end()
         run = self._run
-        text = run.summary(cancelled) if run else ("Cancelled" if cancelled else "Finished")
+        text = run.summary(canceled) if run else ("Canceled" if canceled else "Finished")
         if run and run.fps_changed:
             fps, base = run.fps_changed
             text += f"; scene frame rate set to {fps / base:g} fps"

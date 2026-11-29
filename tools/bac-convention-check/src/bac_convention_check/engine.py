@@ -3,7 +3,7 @@
 
 The engine never depends on an external search program, so results are the
 same on every machine. Files come from ``git ls-files`` when the root is a
-git checkout (so ``.gitignore`` is honoured, untracked files included),
+git checkout (so ``.gitignore`` is honored, untracked files included),
 otherwise from a directory walk with a fixed exclude list. A file is text if
 its first 8 KiB contain no NUL byte.
 

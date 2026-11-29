@@ -57,11 +57,11 @@ def hex_to_rgb(text: str) -> tuple[float, float, float]:
     if len(t) == 3:
         t = "".join(ch * 2 for ch in t)
     if len(t) != 6:
-        raise ValueError(f"colour must be #RRGGBB, got {text!r}")
+        raise ValueError(f"color must be #RRGGBB, got {text!r}")
     try:
         v = int(t, 16)
     except ValueError as e:
-        raise ValueError(f"colour must be #RRGGBB, got {text!r}") from e
+        raise ValueError(f"color must be #RRGGBB, got {text!r}") from e
     return ((v >> 16) / 255.0, ((v >> 8) & 0xFF) / 255.0, (v & 0xFF) / 255.0)
 
 
@@ -246,7 +246,7 @@ def load_step(path: Path, default_color: tuple[float, float, float], deflection:
     if not reader.Transfer(doc):
         raise LoadError(f"STEP transfer failed for {path.name}.")
     shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
-    XCAFDoc_DocumentTool.ColorTool_s(doc.Main())  # creates the colour tool on the document
+    XCAFDoc_DocumentTool.ColorTool_s(doc.Main())  # creates the color tool on the document
     srgb = Quantity_TypeOfColor.Quantity_TOC_sRGB
 
     def label_color(label: TDF_Label) -> tuple[float, float, float] | None:
@@ -262,7 +262,7 @@ def load_step(path: Path, default_color: tuple[float, float, float], deflection:
         TDF_Tool.Entry_s(label, s)
         return s.ToCString()
 
-    # Walk the assembly tree; collect (part label, world transform, inherited colour).
+    # Walk the assembly tree; collect (part label, world transform, inherited color).
     instances: list[tuple[TDF_Label, gp_Trsf, tuple[float, float, float] | None]] = []
 
     def walk(label: TDF_Label, trsf: gp_Trsf, inherited, depth: int = 0) -> None:
@@ -344,7 +344,7 @@ def load_step(path: Path, default_color: tuple[float, float, float], deflection:
                 idx = solid_map.FindIndex(sshape)
                 if idx:
                     solid_col[idx] = col
-        # face index → owning solid colour
+        # face index → owning solid color
         face_solid_col: dict[int, tuple[float, float, float]] = {}
         if solid_col:
             for sidx, col in solid_col.items():

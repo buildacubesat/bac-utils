@@ -253,7 +253,7 @@ def test_edit_declined_and_dry_run_change_nothing(tmp_path, monkeypatch):
     assert parse_target(repo / "eps" / "index.html") == "https://old.example"
     script_prompts(monkeypatch, action="cancel")
     r = invoke(cli._main, ["edit"])
-    assert r.exit_code == 0 and "Cancelled." in r.stdout
+    assert r.exit_code == 0 and "Canceled." in r.stdout
 
 
 def test_edit_rename_leaves_an_alias(tmp_path, monkeypatch):

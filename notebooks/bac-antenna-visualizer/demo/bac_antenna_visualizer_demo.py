@@ -166,7 +166,7 @@ def _():
 def _(Path, mo):
     # Constants: the snapshot, where packs are looked for, what a pack contains, and the glossary.
 
-    TOOL_VERSION = "0.3.8"  # the visualizer version this demo is a snapshot of
+    TOOL_VERSION = "0.3.9"  # the visualizer version this demo is a snapshot of
     SNAPSHOT_DATE = "2026-10-24"
     DEMO_PACKS = ("s-band-cross-patch-2200", "s-band-cross-patch-2400")  # the packs it was frozen and tested with
     # Where the packs are fetched from when none sit beside the file: the demo's own
@@ -352,9 +352,9 @@ def _(FOUND, mo):
     _names = list(FOUND) or ["(no pack found)"]  # discovery order: the notebook's folder first
     ui_pack = mo.ui.dropdown(options=_names, value=_names[0], label="Pack")
     ui_pack_path = mo.ui.text(
-        value="", label="Path of a pack folder or pack zip, or URL of a pack zip (optional)", full_width=True
+        value="", label="Path of a Pack Folder or Pack Zip, or URL of a Pack Zip (Optional)", full_width=True
     )
-    ui_pack_upload = mo.ui.file(filetypes=[".zip"], kind="button", label="Load a pack (.zip)")
+    ui_pack_upload = mo.ui.file(filetypes=[".zip"], kind="button", label="Load a Pack (.zip)")
     return ui_pack, ui_pack_path, ui_pack_upload
 
 
@@ -463,13 +463,13 @@ def _(PACK, mo):
         )
     ui_axes = mo.ui.dictionary(_sliders)
     _bands = [_b["name"] for _b in PACK["meta"]["bands"]]
-    ui_band = mo.ui.dropdown(options=_bands, value=PACK["meta"]["primary_band"], label="Band for the numbers")
-    ui_freq = mo.ui.dropdown(options=["low", "centre", "high"], value="centre", label="Pattern frequency in the band")
-    ui_planes = mo.ui.multiselect(options=["0", "45", "90", "135"], value=["0", "90"], label="Cut planes (phi, deg)")
-    ui_show_geometry = mo.ui.switch(value=True, label="3D geometry")
-    ui_show_pattern = mo.ui.switch(value=True, label="3D pattern")
-    ui_show_efield = mo.ui.switch(value=True, label="3D electric field")
-    ui_sidebar = mo.ui.switch(value=False, label="Controls in a sidebar")
+    ui_band = mo.ui.dropdown(options=_bands, value=PACK["meta"]["primary_band"], label="Band for the Numbers")
+    ui_freq = mo.ui.dropdown(options=["low", "center", "high"], value="center", label="Pattern Frequency in the Band")
+    ui_planes = mo.ui.multiselect(options=["0", "45", "90", "135"], value=["0", "90"], label="Cut Planes (phi, deg)")
+    ui_show_geometry = mo.ui.switch(value=True, label="3D Geometry")
+    ui_show_pattern = mo.ui.switch(value=True, label="3D Pattern")
+    ui_show_efield = mo.ui.switch(value=True, label="3D Electric Field")
+    ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
     return (
         AXES,
         ui_axes,
@@ -552,7 +552,7 @@ def _(AXES, PACK, ui_axes, ui_band, ui_freq, ui_planes):
     ACTIVE = max(_dev, key=lambda _k: abs(_dev[_k])) if MOVED else None
     MODE = "nominal" if not MOVED else ("axis" if len(MOVED) == 1 else "estimate")
     BAND = next(_b for _b in PACK["meta"]["bands"] if _b["name"] == ui_band.value)
-    F_PICK = {"low": BAND["low_hz"], "centre": (BAND["low_hz"] + BAND["high_hz"]) / 2, "high": BAND["high_hz"]}[
+    F_PICK = {"low": BAND["low_hz"], "center": (BAND["low_hz"] + BAND["high_hz"]) / 2, "high": BAND["high_hz"]}[
         ui_freq.value
     ]
     PLANES = [float(_p) for _p in ui_planes.value] or [0.0]
@@ -858,7 +858,7 @@ def _(
 
     mo.vstack(
         [
-            mo.md(f"## Headline Numbers · {BAND['name']} band"),
+            mo.md(f"## Headline Numbers · {BAND['name']} Band"),
             mo.md(
                 _how
                 + " "
@@ -1000,7 +1000,7 @@ def _(
                 ],
             )
         ).properties(
-            title="Reflection and coupling versus frequency (the yellow strip is the band)",
+            title="Reflection and Coupling Versus Frequency (the Yellow Strip Is the Band)",
             width="container",
             height=300,
         )
@@ -1047,7 +1047,7 @@ def _(
     table_for,
 ):
     # Smith chart of one probe, 0.1 GHz either side of the band, beside the impedance
-    # at the band edges and centre – the numbers to hold a VNA measurement against.
+    # at the band edges and center – the numbers to hold a VNA measurement against.
     import tomllib as _tomllib
 
     try:
@@ -1110,7 +1110,7 @@ def _(
         )
         _picks = [
             ("band low", BAND["low_hz"]),
-            ("band centre", (BAND["low_hz"] + BAND["high_hz"]) / 2),
+            ("band center", (BAND["low_hz"] + BAND["high_hz"]) / 2),
             ("band high", BAND["high_hz"]),
         ]
         _rows = []
@@ -1147,7 +1147,7 @@ def _(
             .encode(x="re:Q", y="im:Q", text="Point:N")
         )
         _chart = (_bg + _line + _pts + _labels).properties(
-            title="Smith chart of one probe, 0.1 GHz either side of the band", width=420, height=420
+            title="Smith Chart of One Probe, 0.1 GHz Either Side of the Band", width=420, height=420
         )
         _table = mo.ui.table(
             SMITH_TABLE.drop(columns=["re", "im"]),
@@ -1172,7 +1172,7 @@ def _(
                                 _table,
                                 mo.md(
                                     "R + jX is the impedance the probe presents; 50 + j0 Ω is a perfect match. "
-                                    "Return loss and VSWR say the same thing as the distance from the chart's centre."
+                                    "Return loss and VSWR say the same thing as the distance from the chart's center."
                                 ),
                             ],
                             gap=0.5,
@@ -1193,8 +1193,8 @@ def _(
                 "The "
                 + gl("Smith chart", "smith-chart")
                 + " draws the probe's reflection coefficient as frequency runs through the "
-                "band: the centre of the chart is a perfect 50 Ω match, the rim is total reflection. The loop is the patch's "
-                "resonance; where its near side passes the centre is where the feed offset put it. The table gives the same "
+                "band: the center of the chart is a perfect 50 Ω match, the rim is total reflection. The loop is the patch's "
+                "resonance; where its near side passes the center is where the feed offset put it. The table gives the same "
                 "points as numbers, which is what to hold a bench measurement against."
             ),
             _out,
@@ -1230,7 +1230,7 @@ def _(
             .mark_line(point=True, color=PALETTE[0], strokeWidth=2)
             .encode(
                 x=alt.X("f:Q", title="Frequency (GHz)"),
-                y=alt.Y("gain_co_dbic:Q", title="Realized gain (dBic)"),
+                y=alt.Y("gain_co_dbic:Q", title="Realized Gain (dBic)"),
                 tooltip=[alt.Tooltip("f:Q", format=".3f"), alt.Tooltip("gain_co_dbic:Q", format=".2f")],
             )
         )
@@ -1239,7 +1239,7 @@ def _(
             .mark_line(point=True, color=PALETTE[2], strokeWidth=2, strokeDash=[6, 4])
             .encode(
                 x="f:Q",
-                y=alt.Y("ar_db:Q", title="Axial ratio (dB)"),
+                y=alt.Y("ar_db:Q", title="Axial Ratio (dB)"),
                 tooltip=[alt.Tooltip("f:Q", format=".3f"), alt.Tooltip("ar_db:Q", format=".2f")],
             )
         )
@@ -1248,7 +1248,7 @@ def _(
             .resolve_scale(y="independent")
             .properties(
                 title=chart_title(
-                    "Broadside gain (solid) and axial ratio (dashed) versus frequency",
+                    "Broadside Gain (Solid) and Axial Ratio (Dashed) Versus Frequency",
                     "The yellow strip is the band",
                 ),
                 width="container",
@@ -1262,7 +1262,7 @@ def _(
             mo.md(
                 "Gain at "
                 + gl("boresight", "boresight")
-                + " in the wanted hand, sampled at the band edges and centre of every "
+                + " in the wanted hand, sampled at the band edges and center of every "
                 "band the pack knows. The axial ratio stays flat far outside the patch's own bandwidth because the 90° "
                 "between the two feeds comes from the hybrid, not from the patch."
             ),
@@ -1341,11 +1341,11 @@ def _(
             _co_df, _cross_df = pd.concat(_co), pd.concat(_cross)
             _x = alt.X(
                 "theta:Q",
-                title="Angle off boresight along the plane (deg)",
+                title="Angle off Boresight Along the Plane (deg)",
                 scale=alt.Scale(domain=[-180, 180]),
                 axis=alt.Axis(values=list(range(-180, 181, 30))),
             )
-            _y = alt.Y("gain:Q", title="Realized gain (dBic)", scale=alt.Scale(domain=[-25, 15]))
+            _y = alt.Y("gain:Q", title="Realized Gain (dBic)", scale=alt.Scale(domain=[-25, 15]))
             _color = alt.Color("plane:N", title="Plane", sort=_order, scale=alt.Scale(domain=_order, range=_cols))
             _tip = [
                 alt.Tooltip("plane:N", title="Plane"),
@@ -1376,7 +1376,7 @@ def _(
             ]
             _chart = alt.layer(*_cross_layers, _co_lines, _co_marks).properties(
                 title=chart_title(
-                    f"Pattern cuts at {_f / 1e9:.3f} GHz",
+                    f"Pattern Cuts at {_f / 1e9:.3f} GHz",
                     "Wanted hand bold with markers, opposite hand thin and dashed",
                 ),
                 width="container",
@@ -1413,7 +1413,7 @@ def _(
     table_for,
     ui_show_pattern,
 ):
-    # 3D realized gain at band centre, radius = gain above -15 dBic.
+    # 3D realized gain at band center, radius = gain above -15 dBic.
     if not ui_show_pattern.value:
         _out = None
     else:
@@ -1544,13 +1544,13 @@ def _(
                     )
                 )
             _fig = plotly_layout(
-                go.Figure(_traces), "|E| at band centre on the dumped planes (dB relative to each plane's maximum)"
+                go.Figure(_traces), "|E| at band center on the dumped planes (dB relative to each plane's maximum)"
             )
             _out = mo.vstack(
                 [
                     mo.md("## 3D Electric Field"),
                     mo.md(
-                        "The standing wave under the patch and the fringing at the arm ends, which is where the radiation comes from. The null at the centre is why the camera tube can pass through the middle without disturbing the antenna. Each plane is normalized to its own maximum; hover for the position and the level."
+                        "The standing wave under the patch and the fringing at the arm ends, which is where the radiation comes from. The null at the center is why the camera tube can pass through the middle without disturbing the antenna. Each plane is normalized to its own maximum; hover for the position and the level."
                     ),
                     mo.ui.plotly(_fig),
                     mo.md(_note) if _note else mo.md(""),
@@ -1737,7 +1737,7 @@ def _(GEOMETRY, GEOMETRY_NOTE, go, mo, np, plotly_layout, ui_show_geometry):
                 mo.md("## Geometry"),
                 mo.md(
                     GEOMETRY_NOTE
-                    + " The origin is the centre of the bore on the ground plane; z points out of the panel. Drag to rotate, scroll to zoom."
+                    + " The origin is the center of the bore on the ground plane; z points out of the panel. Drag to rotate, scroll to zoom."
                 ),
                 mo.ui.plotly(_fig),
             ]
@@ -1868,13 +1868,13 @@ def _(
                         data=report_md.encode("utf-8"),
                         filename=f"bac-antenna-visualizer-{_slug}-{_now:%Y-%m-%d}.md",
                         mimetype="text/markdown",
-                        label="Download report (.md)",
+                        label="Download Report (.md)",
                     ),
                     mo.download(
                         data=sens_csv.encode("utf-8"),
                         filename=f"bac-antenna-visualizer-{_slug}-sensitivity-{_now:%Y-%m-%d}.csv",
                         mimetype="text/csv",
-                        label="Download sensitivity (.csv)",
+                        label="Download Sensitivity (.csv)",
                     ),
                 ],
                 justify="start",
@@ -1916,7 +1916,7 @@ def _(mo):
     primitives linearly, as the five swept in the S-band packs do. The tracked visualizer rebuilds the geometry from the
     optimizer's own model at every slider position instead, across all axes at once.
 
-    **Fields.** The field planes are the solver's frequency-domain dumps at band centre, combined
+    **Fields.** The field planes are the solver's frequency-domain dumps at band center, combined
     through the feed network and resampled to a coarse grid for the pack, each plane normalized to
     its own maximum. They are drawn only for cases that were run with dumps.
 
@@ -1964,6 +1964,7 @@ def _(SNAPSHOT_DATE, TOOL_VERSION, mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.3.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. The pattern-frequency selector offers `center`. |
     | 0.3.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fourth cut-plane color takes the palette's green, as before (index 4 is now red); the demo follows. No number changes. |
     | 0.3.7 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. The band strip behind the S-parameter curves is the yellow at 18 % opacity on either surface (it was a solid pale or dark tint by `IS_DARK`); the two plotly figures (3D pattern, fields) keep `TEXT` and follow the explicit setting only. Demo re-snapshotted from 0.3.7. |
     | 0.3.6 | 2026-10-12 | Two bac.page links per tool in the intro: `bac.page/molab-antenna-viz-app` opens the notebook in app mode, ready to use, and `bac.page/molab-antenna-viz` opens it as a notebook on molab, code and all; both run this file from the repository's `main`, so there is no copy to keep in step. Sibling links point at the app links; the closing section carries both for each sibling. The demo's own short link is `molab-antenna-viz` (was `molab-antenna-viz-demo`), the optical payload's `molab-optical-pld`. Demo re-snapshotted from 0.3.6. No change to the numbers. |
@@ -1974,7 +1975,7 @@ def _(SNAPSHOT_DATE, TOOL_VERSION, mo):
     | 0.3.1 | 2026-10-02 | Conventions pass in bac-utils (SPDX header, ruff, tests under the workspace pytest); no change to what it shows. |
     | 0.3.0 | 2026-09-28 | Runs locally only: the WebAssembly (molab) code paths, the GitHub fallback and the wheel are gone. Packs are discovered in `BAC_ANTENNA_PACKS`, the notebook's `packs/` folder and the antenna folders of a bac-hardware checkout next to bac-utils; a path, URL or upload of a pack folder or pack zip works too. Geometry is always rebuilt live from the optimizer. The status line names the pack's source and release when the pack carries them. |
     | 0.2.3 | 2026-09-25 | Fixes: the band strip no longer pulls the frequency axis down to zero; the pattern cuts keep their legend and full colors (the opposite-hand layer has its own color scale). |
-    | 0.2.2 | 2026-09-25 | Smith chart centered beside a table of the probe impedance at the band edges and centre (R + jX, return loss, VSWR). Hover on the 3D pattern gives the direction, both hands' gain and the axial ratio; on the 3D field the position and the level. Pattern cuts in the four most distinct family colors with a marker shape per plane, the opposite hand thin, dashed and lighter. The band is a light yellow strip behind the frequency charts instead of two dotted rules. |
+    | 0.2.2 | 2026-09-25 | Smith chart centered beside a table of the probe impedance at the band edges and center (R + jX, return loss, VSWR). Hover on the 3D pattern gives the direction, both hands' gain and the axial ratio; on the 3D field the position and the level. Pattern cuts in the four most distinct family colors with a marker shape per plane, the opposite hand thin, dashed and lighter. The band is a light yellow strip behind the frequency charts instead of two dotted rules. |
     | 0.2.1 | 2026-09-25 | Pack discovery for molab: the loader reads index.json and the packs from the first place that answers – the file system next to the notebook, the URL next to it, or the folder in bac-utils on GitHub – so the notebook works when only the .py is uploaded. The shipped list no longer falls back to the placeholder's name. |
     | 0.2.0 | 2026-09-24 | Family conventions: the siblings' style and chart-conventions cells, two-column panel with the sidebar switch, headline cards in two rows of three with the callouts judging, export section, assumptions and acknowledgment. Explainer text under every section with glossary links. Smith chart of one probe, 3D electric field on the dumped planes, 3D pattern kept; the sensitivity table reports how straight each axis is. Packs carry complex probe S-parameters and resampled field planes. |
     | 0.1.0 | 2026-09-24 | First version: pack loader (shipped, upload, URL), one-axis interpolation, first-order estimate across axes, S-parameter, gain/AR and cut charts, 3D pattern, live or nearest-case geometry, sensitivity table, exports. |

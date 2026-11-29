@@ -37,7 +37,7 @@ bac-can-up [BITRATE] [--device PATH] [--interface NAME] [--config PATH] [--dry-r
     Commands   :  5
 ```
 
-## 3. What it runs
+## 3. What It Runs
 
 ```
 sudo pkill -x slcand                                  # exit 1 (nothing running) is fine
@@ -61,7 +61,7 @@ bitrate = "500k"
 wait_timeout = 5
 ```
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

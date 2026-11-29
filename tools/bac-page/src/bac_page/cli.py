@@ -304,7 +304,7 @@ def cmd_edit(args: argparse.Namespace) -> int:
     action = prompts.pick_action(slug)
 
     if action == "cancel":
-        raise UserAbort("Cancelled.")
+        raise UserAbort("Canceled.")
 
     if action == "qr":
         options = prompts.qr_options()

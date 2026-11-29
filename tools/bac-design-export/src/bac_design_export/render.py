@@ -22,7 +22,7 @@ from .document import Document
 from .fonts import SYMBOL_RANGE, SYMBOLS, Face, font_face_css
 
 TOOL = "bac-design-export"
-LICENCE = "github.com/buildacubesat/bac-design · CC BY-SA 4.0 · the BAC Marks: BAC Trademark Policy"
+LICENSE = "github.com/buildacubesat/bac-design · CC BY-SA 4.0 · the BAC Marks: BAC Trademark Policy"
 PAPERS = ("a4", "letter")
 
 
@@ -57,7 +57,7 @@ def running_css(doc: Document) -> str:
         "@page {\n"
         f"  @top-left {{ content: {_css_string(doc.title)}; }}\n"
         f"  @top-right {{ content: {_css_string(version)}; }}\n"
-        f"  @bottom-left {{ content: {_css_string(LICENCE)}; }}\n"
+        f"  @bottom-left {{ content: {_css_string(LICENSE)}; }}\n"
         "}\n"
     )
 
@@ -145,7 +145,7 @@ def page(doc: Document, faces: list[Face], paper: str, logo: Path | None, digest
 </article>
 <p class="colophon">{esc(" · ".join(p for p in (doc.title, doc.version and "v" + doc.version, doc.date) if p))}<br>
 Source: {esc(doc.path.parent.name)}/{esc(doc.path.name)} · exported by {TOOL} {__version__}<br>
-{esc(LICENCE)}</p>
+{esc(LICENSE)}</p>
 </body>
 </html>
 """

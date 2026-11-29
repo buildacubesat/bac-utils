@@ -2,7 +2,7 @@
 
 A marimo notebook that shows how an antenna's characteristics move when its geometry moves. It reads a *sensitivity pack* – the set of simulations `bac-antenna pack` writes for one antenna, one parameter varied at a time around the nominal design – and puts a slider on every axis. The 3D geometry is rebuilt from the optimizer's model at every slider position; the numbers, S-parameters, gain and axial ratio, pattern cuts, the 3D pattern and the field planes follow by interpolating between the neighboring simulated cases along the axis you moved. A sensitivity table gives the slope of each quantity per unit of each parameter and how straight that line is.
 
-Views: reflection and coupling, a Smith chart of one probe with the impedance at the band edges and centre, gain and axial ratio versus frequency, pattern cuts, the 3D pattern, the electric field on the dumped planes in 3D, and the geometry in 3D.
+Views: reflection and coupling, a Smith chart of one probe with the impedance at the band edges and center, gain and axial ratio versus frequency, pattern cuts, the 3D pattern, the electric field on the dumped planes in 3D, and the geometry in 3D.
 
 Part of Build a CubeSat's [bac-utils](https://github.com/buildacubesat/bac-utils) (`notebooks/bac-antenna-visualizer/`), next to its four sibling notebooks and to [bac-antenna-optimizer](../../tools/bac-antenna-optimizer/), which makes the packs. The notebook itself runs locally and has no hosted copy; a frozen demo snapshot of it runs in the browser from this repository (§6).
 
@@ -17,7 +17,7 @@ uv run python -m unittest discover -s tests                 # headless checks; n
 
 `--no-sandbox` keeps marimo in the workspace environment. Without it marimo offers to build a sandbox from the notebook's inline metadata; that works too (the metadata names the optimizer as a path source), but it builds a second environment for nothing.
 
-## 2. Where it finds packs
+## 2. Where It Finds Packs
 
 At start the notebook looks, in this order, for pack folders and pack zips:
 
@@ -38,7 +38,7 @@ A pack is what `bac-antenna pack design/sensitivity.toml` writes into an antenna
 | `pack.json` | axes, levels and the case behind each, nominal case, bands and targets, provenance (source, release, tool version) |
 | `cases.csv.gz` | one row per case: parameters, axis values, band metrics, resonance, load fraction, pattern summary |
 | `sweeps.csv.gz`, `samples.csv.gz` | S-parameters (including the complex probe reflection) and broadside gain/AR versus frequency |
-| `cuts.csv.gz`, `sphere.csv.gz` | pattern cuts and the full sphere at band centre |
+| `cuts.csv.gz`, `sphere.csv.gz` | pattern cuts and the full sphere at band center |
 | `efield.csv.gz` | \|E\| on each dumped plane, resampled, for the cases run with field dumps |
 | `models.json` | geometry primitives per case |
 | `config.toml`, `design.json` | the nominal antenna, from which the live geometry is rebuilt |
@@ -57,7 +57,7 @@ Axes are defined in the antenna's `design/sensitivity*.toml`: each axis names th
 
 Technical terms in the notebook link to the CubeSat Resources glossary (`cubesat-resources.space/references/glossary/#<slug>`). Slugs used that the glossary does not carry yet, to be added: `resonance`, `realized-gain`, `impedance-matching`, `hybrid-coupler`, `smith-chart`, `boresight`, `radiation-pattern`, `beamwidth`, `fdtd`. `axial-ratio` exists.
 
-## 5. What it is not
+## 5. What It Is Not
 
 Every number between simulated levels is a linear interpolation along one axis. With several sliders off nominal the headline numbers add the single-axis changes and say so; interactions are not modeled, and the charts follow the axis moved furthest. For the combined case, simulate it – the optimizer takes the same config and design.
 
@@ -84,12 +84,13 @@ pyproject.toml                dependencies; the optimizer as a workspace depende
 tests/conftest.py             puts the notebook and the test helper on the path for the workspace pytest
 ```
 
-## 8. Version history
+## 8. Version History
 
 The notebook's own revision history (its last cell) has the detail per version.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.3.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. The pattern-frequency selector offers `center`. |
 | 0.3.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fourth cut-plane color takes the palette's green, as before (index 4 is now red); the demo follows. No number changes. |
 | 0.3.7 | 2026-10-24 | Chart text and axes defer to marimo's vega theme (right on a dark surface under the "system" setting too), one series palette on both surfaces, the dead `.vega-embed text` rule gone. No change to the numbers. Demo re-snapshotted from 0.3.7. |
 | 0.3.6 | 2026-10-12 | Two bac.page links in the intro of the notebook and the demo: `bac.page/molab-antenna-viz-app` opens the demo in app mode, ready to use, `bac.page/molab-antenna-viz` as a notebook on molab (the old `molab-antenna-viz-demo` link is gone); both run the repository file. Sibling links point at the app links, the closing section carries both. Demo re-snapshotted from 0.3.6. |

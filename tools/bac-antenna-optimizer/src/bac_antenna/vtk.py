@@ -9,7 +9,7 @@ from .geometry import Model
 
 def write_geometry_vtp(path: Path, model: Model, segments: int = 64) -> None:
     """ParaView preview of the metal parts of the Model the solver receives: planar copper as faces,
-    cylinders as walls, ports as small markers. Dimensional check only – not the CSXCAD discretisation."""
+    cylinders as walls, ports as small markers. Dimensional check only – not the CSXCAD discretization."""
     points: list[tuple[float, float, float]] = []
     polys: list[tuple[int, ...]] = []
     for p in model.primitives:

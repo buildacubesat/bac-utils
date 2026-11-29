@@ -352,26 +352,26 @@ def frozen_md(frozen: Frozen, source: Path, tool: str) -> str:
         f"| Symbol instances written | {frozen.symbols} |",
         f"| Footprints written | {frozen.footprints} |",
         "",
-        "## Catalog versions",
+        "## Catalog Versions",
         "",
         "| Catalog | Version |",
         "| :-- | :-- |",
         versions,
     ]
     if frozen.excluded:
-        out += ["", f"## Not fitted in {frozen.build} (DNP by the Build field)", "", ", ".join(frozen.excluded)]
+        out += ["", f"## Not Fitted in {frozen.build} (DNP by the Build Field)", "", ", ".join(frozen.excluded)]
     if frozen.unresolved:
         out += ["", "## Unresolved", "", "| Designator | Reason |", "| :-- | :-- |"]
         out += [f"| {d} | {reason} |" for d, reason in frozen.unresolved]
     if frozen.flagged:
-        out += ["", "## Flagged by the catalog", "", "| Designator | What |", "| :-- | :-- |"]
+        out += ["", "## Flagged by the Catalog", "", "| Designator | What |", "| :-- | :-- |"]
         out += [f"| {d} | {what} |" for d, what in frozen.flagged]
     if frozen.unplaced:
-        out += ["", "## Resolved in the schematic but not on the board", "", ", ".join(frozen.unplaced)]
+        out += ["", "## Resolved in the Schematic but Not on the Board", "", ", ".join(frozen.unplaced)]
     if frozen.without_titleblock:
         out += [
             "",
-            "## Title blocks without the two comment lines",
+            "## Title Blocks Without the Two Comment Lines",
             "",
             "No title block or fewer than two free comment slots: " + ", ".join(frozen.without_titleblock),
         ]

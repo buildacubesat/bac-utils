@@ -13,6 +13,12 @@ persistent settings are per repository, in ``<root>/bac-convention-check.toml``:
     "*" = ["docs/legacy/**"]
     A1 = ["src/parser.py"]     # the parser tolerates em dashes on purpose
 
+    [options.S2]               # settings of a builtin rule; lists add to the rule's own
+    allow = ["grey50"]         # a third-party name that keeps its spelling
+
+    [severity]                 # this repository's severity for a rule
+    T1 = "blocking"            # the headings are clean here, keep them so
+
 Exit codes: 0 clean, 1 blocking findings or rule errors, 2 bad arguments.
 """
 
@@ -30,7 +36,7 @@ from . import __version__
 from .builtins import BUILTINS
 from .engine import FileIndex, enumerate_files, run_rules
 from .report import RunMeta, blocking_count, error_count, render_report, render_terminal, render_tsv
-from .rules import BUNDLED_SETS, load_rules
+from .rules import BUNDLED_SETS, apply_options, apply_severities, load_rules
 
 TOOL = "bac-convention-check"
 CONFIG_NAME = "bac-convention-check.toml"
@@ -80,6 +86,8 @@ def _main(argv: list[str], debug: bool) -> int:
 
     config_dir = Path(args.config).expanduser().parent if args.config else root
     rules = load_rules([str(s) for s in rule_specs], relative_to=config_dir)
+    apply_options(rules, _options(config))
+    apply_severities(rules, _severities(config))
 
     if args.list:
         for r in rules:
@@ -147,6 +155,20 @@ def _excludes(config: dict) -> dict[str, list[str]]:
             raise ConfigError(f"[exclude] {rule_id} must be a list of path globs.")
         out[str(rule_id)] = list(globs)
     return out
+
+
+def _severities(config: dict) -> dict[str, str]:
+    raw = config.get("severity", {})
+    if not isinstance(raw, dict) or not all(v in ("blocking", "advisory") for v in raw.values()):
+        raise ConfigError('[severity] maps a rule id to "blocking" or "advisory".')
+    return {str(rule_id): str(level) for rule_id, level in raw.items()}
+
+
+def _options(config: dict) -> dict[str, dict[str, object]]:
+    raw = config.get("options", {})
+    if not isinstance(raw, dict) or not all(isinstance(v, dict) for v in raw.values()):
+        raise ConfigError("[options] must hold one table per rule id, e.g. [options.S2].")
+    return {str(rule_id): dict(table) for rule_id, table in raw.items()}
 
 
 __all__ = ["main", "TOOL", "BUNDLED_SETS"]

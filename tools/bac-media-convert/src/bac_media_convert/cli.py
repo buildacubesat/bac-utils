@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """bac-media-convert – batch conversions with one subcommand per recipe.
 
-``webp-square`` centre-crops images to squares and writes WebP for the
+``webp-square`` center-crops images to squares and writes WebP for the
 store; ``cfr`` turns variable-frame-rate video into constant-rate H.264 MP4
 for editing. Both take files or folders, plan every output before
 starting, skip outputs that exist unless ``--force``, and show a progress
@@ -84,7 +84,7 @@ def webp_square(
     force: bool = typer.Option(False, "--force", help="Overwrite outputs that exist."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Plan and validate; write nothing."),
 ) -> None:
-    """Square WebP from images: centre crop, downscale, <name>.webp.
+    """Square WebP from images: center crop, downscale, <name>.webp.
 
     Quality 90, encoder method 6, EXIF orientation applied, alpha kept.
     """
@@ -99,7 +99,7 @@ def webp_square(
         width, height, size = webp.convert_square_webp(job.source, tmp, max_side=max_side, quality=quality)
         return f"{width}×{height}, {_human_size(size)}"
 
-    _run(jobs, work, force=force, dry_run=dry_run, description="Centre-cropping images to square WebP.")
+    _run(jobs, work, force=force, dry_run=dry_run, description="Center-cropping images to square WebP.")
 
 
 @app.command("cfr")

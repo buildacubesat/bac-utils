@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """External programs: discovery and a subprocess wrapper with dry run and timeout.
 
-Every stage calls kicad-cli, cwebp or an SVG rasteriser through :class:`Runner`
+Every stage calls kicad-cli, cwebp or an SVG rasterizer through :class:`Runner`
 so that ``--dry-run`` records the commands instead of running them and a
 failing program becomes one :class:`ExternalToolError` with the tail of its
 stderr as the detail line. Tests pass a fake runner that writes the files a

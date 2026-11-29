@@ -28,7 +28,7 @@ bac-markdown-to-youtube description.md -o description.txt
 
 Exit codes: `0` converted, `1` the input was not UTF-8 or the output could not be written, `2` bad arguments.
 
-## 3. Conversion table
+## 3. Conversion Table
 
 | Markdown | YouTube |
 | :-- | :-- |
@@ -48,9 +48,9 @@ Exit codes: `0` converted, `1` the input was not UTF-8 or the output could not b
 
 Underscores inside words (`snake_case_name`) and asterisks between digits (`2*3*4`) are left alone. Numbered lists, tables and horizontal rules pass through as text.
 
-## 4. Version history
+## 4. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
-| 0.2.0 | 2026-09-04 | Rewritten on `bac-common` as a filter with `-o FILE` and stdin/stdout mode. Conversion runs in passes with placeholders, which fixes `**bold**` becoming `_bold_` and `***x***` becoming `__x__`; all heading levels; whitespace inserted around styled spans next to punctuation (YouTube does not render them otherwise); links, autolinks and bare URLs preserved with their underscores; code spans and fences unwrapped instead of converted; `<` and `>` kept as text (only HTML tags and comments are dropped); `*` bullets become `-`; escapes honoured. Running the module directly no longer crashes. Conversion table with 29 cases, 35 tests. |
+| 0.2.0 | 2026-09-04 | Rewritten on `bac-common` as a filter with `-o FILE` and stdin/stdout mode. Conversion runs in passes with placeholders, which fixes `**bold**` becoming `_bold_` and `***x***` becoming `__x__`; all heading levels; whitespace inserted around styled spans next to punctuation (YouTube does not render them otherwise); links, autolinks and bare URLs preserved with their underscores; code spans and fences unwrapped instead of converted; `<` and `>` kept as text (only HTML tags and comments are dropped); `*` bullets become `-`; escapes honored. Running the module directly no longer crashes. Conversion table with 29 cases, 35 tests. |
 | 0.1.0 | – | Regex script writing `<stem>.txt` next to the input; only H1 handled. |

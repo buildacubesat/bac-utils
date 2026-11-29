@@ -1,8 +1,8 @@
-# bac-convention-check v0.2.3
+# bac-convention-check v0.3.0
 
 Build a CubeSat – scans a repository for drift from the BAC conventions and prints a report that can go straight into a review or an LLM session. It is the linter this monorepo runs in CI on itself.
 
-Rules are data, not code: two sets ship with the tool. `guide` encodes the BAC Project & Tooling Guide v0.11 and the BAC Interface Design Guide v0.1 (typography, naming, licensing, packaging, versioning, README structure, URLs, terminology). `firmware` carries the review heuristics of the flight software and hardware repositories (stale part references, addressing, CAN configuration, buffer patterns); those encode decisions of bac-software and bac-hardware, not of the guides, and are theirs to own. Any other set is a TOML file you point the tool at.
+Rules are data, not code: two sets ship with the tool. `guide` encodes the BAC Project & Tooling Guide and the BAC Interface Design Guide (typography, naming, licensing, packaging, versioning, README structure, URLs, terminology, American spelling, Title Case headings, status labels). `firmware` carries the review heuristics of the flight software and hardware repositories (stale part references, addressing, CAN configuration, buffer patterns); those encode decisions of bac-software and bac-hardware, not of the guides, and are theirs to own. Any other set is a TOML file you point the tool at.
 
 ## 1. Install
 
@@ -20,7 +20,7 @@ bac-convention-check [ROOT] [--rules SET]... [--only IDS] [--severity all|blocki
                      [--max-hits N] [--format terminal|report|tsv] [--config PATH] [-l] [-v]
 ```
 
-`ROOT` defaults to the current directory. Files come from `git ls-files` when the root is a git checkout (so `.gitignore` is honoured and untracked files are included), otherwise from a directory walk that skips build, cache and dependency directories. Binary files (a NUL byte in the first 8 KiB) and files over 5 MiB are never scanned.
+`ROOT` defaults to the current directory. Files come from `git ls-files` when the root is a git checkout (so `.gitignore` is honored and untracked files are included), otherwise from a directory walk that skips build, cache and dependency directories. Binary files (a NUL byte in the first 8 KiB) and files over 5 MiB are never scanned.
 
 The output format is `terminal` when stdout is a terminal and `report` when it is piped, so `bac-convention-check > scan.txt` gives the plain, delimited form without asking:
 
@@ -60,7 +60,7 @@ Run `bac-convention-check -l` for the selected sets. The `guide` set:
 | `A5` | advisory | Curly double quotes |
 | `A6` | advisory | ß in German text (use ss) |
 | `A7` | advisory | Comma thousands separator on a CHF or metric value |
-| `B1` | blocking | Mixed-case BAC (always fully capitalised in prose; lowercase bac in code) |
+| `B1` | blocking | Mixed-case BAC (always fully capitalized in prose; lowercase bac in code) |
 | `B2` | blocking | buildacubesat used as a display name |
 | `B3` | blocking | Mixed-case bac in a file or directory name |
 | `F1` | blocking | Retired guide or token names |
@@ -80,6 +80,9 @@ Run `bac-convention-check -l` for the selected sets. The `guide` set:
 | `R2` | advisory | README that never names Build a CubeSat |
 | `U1` | advisory | GitHub URL for a BAC repository that is hosted on Codeberg |
 | `S1` | advisory | Master/slave terminology |
+| `S2` | advisory | British spelling (American everywhere, identifiers included) |
+| `T1` | advisory | Heading not in Title Case |
+| `T2` | advisory | Status that is not one of the status labels |
 
 The `firmware` set (`--rules guide --rules firmware`):
 
@@ -102,7 +105,15 @@ The `firmware` set (`--rules guide --rules firmware`):
 | `G2` | advisory | csp_send call sites (check for use-after-free) |
 | `G3` | advisory | Static global buffers (check for races) |
 
-### 3.1 Writing a rule set
+### 3.1 Spelling, Headings and Status Labels
+
+S2, T1 and T2 read Markdown as Markdown: fenced blocks, YAML front matter and HTML comments hold no headings and no status tables, and an inline code span or a link target is never judged, because it quotes something verbatim.
+
+- **S2** looks for the words in `data/spelling.toml` – stems such as `colour` and `centre`, whole words such as `grey`, `cancelled` and `licence`, and the `-ise` verbs with their nouns – in prose, comments, strings and identifiers. Names are split at underscores, digits and camelCase humps, so `centre_hz` is found. Only words that are British in every use are listed: `raise`, `noise`, `precise` and `otherwise` never match. The finding names the American spelling. The rule's `allow` list holds third-party names that keep theirs – Blender's `CANCELLED`, asyncio's `CancelledError`; an entry with a capital in it matches as written, a lowercase entry in any case, and an entry may be a whole identifier such as `grey50`.
+- **T1** checks every ATX heading against `title_case()`, which is the rule: every word takes a capital except articles, conjunctions and prepositions of up to three letters, and those take one too when they open the heading, follow a dash or a colon, or close the heading. `in`, `on`, `up`, `off`, `out`, `as`, `if`, `so` and `yet` stand in either case in the middle of a heading (Log In, Power On). Left alone: code spans, anything with a digit, dot, slash or underscore (versions, file names, paths), mixed-case names (bacBus, kHz, openEMS), single letters, names starting with `bac-`, and the units and command names in the rule's `allow` list. A command or subcommand in a heading is set as inline code. The finding prints the corrected heading.
+- **T2** reads the cells under a `Status` table header, the value of a `Status` row in a key-value table, and `**Status**:` lines. A status is one of `DEVELOPMENT`, `TESTING`, `RELEASED`, `DEPRECATED`, `DO NOT USE`, `ARCHIVED` and `EXTERNAL`, uppercase and set as inline code (Project & Tooling Guide, Section 2.11); text may follow it. A label in another form, an uppercase code word that is not a label, and a legacy word (`available`, `stable`, `beta`, `wip`, …) are findings. Once one cell of a column carries a label, every cell of that column needs one; a `Status` column of another kind (the state of a task, a content plan) is left alone.
+
+### 3.2 Writing a Rule Set
 
 ```toml
 [[rules]]
@@ -117,11 +128,14 @@ drop = "0x[0-9a-f]"             # lines matching this are discarded
 keep = "addr|node"              # only lines matching this survive
 ignore_case = true
 note = "How to fix it."         # shown under the findings
+
+[rules.options]                 # settings a builtin reads; a project adds to them (§4)
+allow = ["mm", "uv"]
 ```
 
-`regex` reports every matching line. `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml`. A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
+`regex` reports every matching line. `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml` or reading Markdown headings; its settings are the rule's `options` table (`allow` for S2; `small`, `flexible` and `allow` for T1; `labels` and `legacy` for T2). A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
 
-## 4. Adapting for your own project
+## 4. Adapting for Your Own Project
 
 Put a `bac-convention-check.toml` at the repository root (or pass `--config PATH`):
 
@@ -134,14 +148,24 @@ max_hits = 40
 [exclude]                       # paths a rule must skip; "*" applies to every rule
 "*" = ["vendor/**"]
 A1 = ["src/parser.py"]          # the parser tolerates em dashes on purpose
+
+[options.S2]                    # per rule id; a list adds to the rule's own list, anything else replaces it
+allow = ["grey50"]              # a third-party name that keeps its spelling
+
+[options.T1]
+allow = ["molab"]               # a product name that is lowercase by nature
+
+[severity]                      # this repository's severity for a rule
+S2 = "blocking"                 # the tree is clean here, so a British spelling fails the run
 ```
 
 A single line opts out with a marker in a comment: `# convention-check: allow A1` (several ids comma-separated, or `all`). A project with its own conventions replaces `guide` with its own set; the bundled sets are plain TOML to copy from.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.3.0 | 2026-11-28 | Three rules from the Project & Tooling Guide, Sections 6 and 2.11, advisory in the bundled set: S2 (British spellings, in prose and in identifiers, from the word data in `data/spelling.toml`), T1 (Markdown headings in Title Case; the finding prints the corrected heading) and T2 (status values that are not one of the seven uppercase inline-code labels). A rule can carry an `options` table that its builtin reads, and a project adds to it under `[options.<ID>]` in `bac-convention-check.toml`; `[severity]` there sets a rule's severity for one repository, so a tree that is clean promotes a rule to blocking. The tool's own headings and spelling follow the two rules. |
 | 0.2.3 | 2026-10-29 | U1 allows `buildacubesat/bac-design` (on GitHub since 2026-10-27) and `buildacubesat/bac-ops` (moving to GitHub, decided 2026-10-29). |
 | 0.2.2 | 2026-10-24 | U1 (GitHub URL for a Codeberg-hosted repository) allows `buildacubesat/bac-page`, the Pages repository's name since 2026-10-21, beside the old `bac.page`. |
 | 0.2.1 | 2026-10-02 | P2 (build backend) no longer fires on a pyproject under `notebooks/`, or one with `[tool.uv] package = false`, that has neither a `[build-system]` nor `[project.scripts]`: a marimo notebook is not built, so it has no backend to check. A library that lost its build system is still flagged. |

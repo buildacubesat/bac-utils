@@ -72,7 +72,7 @@ class SyntheticPackTests(unittest.TestCase):
     def test_smith_table(self):
         d = self.defs
         tbl = d["SMITH_TABLE"]
-        self.assertEqual(list(tbl["Point"]), ["band low", "band centre", "band high"])
+        self.assertEqual(list(tbl["Point"]), ["band low", "band center", "band high"])
         for _, r in tbl.iterrows():
             g = complex(r["re"], r["im"])
             z = d["Z0"] * (1 + g) / (1 - g)

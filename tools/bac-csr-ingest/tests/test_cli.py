@@ -52,7 +52,7 @@ def test_missing_config_points_to_init(monkeypatch, tmp_path):
     assert "Traceback" not in r.stderr
 
 
-def test_argv_normalisation():
+def test_argv_normalization():
     n = cli.normalize_argv
     assert n(["file.pdf"]) == ["ingest", "file.pdf"]
     assert n(["--env-file", "x", "https://a.b"]) == ["--env-file", "x", "ingest", "https://a.b"]
@@ -192,7 +192,7 @@ def test_ingest_external_link_end_to_end(site, fake_llm):
     assert "Already indexed" in r.output and "Nothing to do" in r.output
 
 
-def test_ingest_hostile_title_is_neutralised(site, monkeypatch):
+def test_ingest_hostile_title_is_neutralized(site, monkeypatch):
     def classify(self, doc, blocks, sections, notify=None):
         return ResourceDecision.model_validate(
             {

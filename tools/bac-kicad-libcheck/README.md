@@ -67,15 +67,15 @@ Libraries are declared explicitly rather than read from `sym-lib-table` and `fp-
 
 Every symbol in the declared libraries must appear exactly once across the schematic sheet hierarchy, and every footprint exactly once on the board. Three failure modes are reported: in the library but never placed; placed more than once (every offending reference is listed); placed but not in any declared library. Nothing is exempt – power symbols, fiducials and graphical footprints are held to the same rule, so if a part exists in the library it has to be on the sheet. Multi-unit symbols appear once per unit in the file and are de-duplicated on `(lib_id, reference)` before counting.
 
-### 4.2 3D models
+### 4.2 3D Models
 
 Every `(model …)` reference in every library footprint is resolved and checked. `${KIPRJMOD}` expands to the config file's directory; other variables resolve against `[model_paths]` first, then the environment. A footprint with no model at all is a warning, not a failure, since that is sometimes correct. When the referenced file is missing but a sibling with another known extension exists, the report says so – KiCad tolerates a `.step` reference backed by a `.wrl` file, which makes this a common and easily missed slip.
 
-### 4.3 Library sync
+### 4.3 Library Sync
 
 Whether a placed item still matches its library copy is delegated to KiCad itself: `kicad-cli sch erc … --format json` and `kicad-cli pcb drc … --format json` are run and their reports filtered down to the library-mismatch violation types; everything else KiCad reports is ignored, since this is not a general ERC/DRC runner. The type names are configurable because they are the one part of this that can change between KiCad versions, and the defaults have not been verified against a KiCad 10 report yet. If a configured type never appears anywhere in the report, the run says so rather than quietly reporting a clean result – a filter that matches nothing looks identical to a project with no problems, and that distinction matters. Check that note the first time you run this against your KiCad version.
 
-## 5. Version history
+## 5. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |

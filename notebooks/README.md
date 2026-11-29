@@ -1,4 +1,4 @@
-# Engineering notebooks
+# Engineering Notebooks
 
 Build a CubeSat – the marimo notebooks that estimate a mission's numbers: link budget, optical payload, power budget, orbital lifetime, and the antenna visualizer. Each one is a single Python file with PEP 723 metadata, runs on its own with `uvx marimo edit --sandbox <file>`, and – except the visualizer – in the browser, which is where the bac.page links go: `bac.page/molab-<tool>-app` opens a notebook in app mode on marimo.app, ready to use, and `bac.page/molab-<tool>` opens it as a notebook in [molab](https://molab.marimo.io)'s editor. Both read the file from this repository's `main` branch, so a merged change is live at once and there is no copy to keep in step.
 
@@ -6,16 +6,16 @@ Build a CubeSat – the marimo notebooks that estimate a mission's numbers: link
 
 | Notebook | File | App | Notebook on molab | Version |
 | :-- | :-- | :-- | :-- | :-- |
-| Link Budget | `bac-link-budget/bac_link_budget.py` | [bac.page/molab-link-budget-app](https://bac.page/molab-link-budget-app) | [bac.page/molab-link-budget](https://bac.page/molab-link-budget) | 0.7.6 |
-| Optical Payload | `bac-optical-payload/bac_optical_payload.py` | [bac.page/molab-optical-pld-app](https://bac.page/molab-optical-pld-app) | [bac.page/molab-optical-pld](https://bac.page/molab-optical-pld) | 0.7.6 |
-| Power Budget | `bac-power-budget/bac_power_budget.py` | [bac.page/molab-power-budget-app](https://bac.page/molab-power-budget-app) | [bac.page/molab-power-budget](https://bac.page/molab-power-budget) | 0.5.6 |
-| Orbital Lifetime | `bac-orbital-lifetime/bac_orbital_lifetime.py` | [bac.page/molab-orbital-lifetime-app](https://bac.page/molab-orbital-lifetime-app) | [bac.page/molab-orbital-lifetime](https://bac.page/molab-orbital-lifetime) | 0.2.7 |
-| Antenna Visualizer | `bac-antenna-visualizer/bac_antenna_visualizer.py` | runs locally only (needs `bac-antenna-optimizer`) | – | 0.3.7 |
-| Antenna Visualizer demo | `bac-antenna-visualizer/demo/bac_antenna_visualizer_demo.py` | [bac.page/molab-antenna-viz-app](https://bac.page/molab-antenna-viz-app) | [bac.page/molab-antenna-viz](https://bac.page/molab-antenna-viz); fetches its packs from `demo/packs/`; frozen snapshot, not a version of its own | of 0.3.7 |
+| Link Budget | `bac-link-budget/bac_link_budget.py` | [bac.page/molab-link-budget-app](https://bac.page/molab-link-budget-app) | [bac.page/molab-link-budget](https://bac.page/molab-link-budget) | 0.7.8 |
+| Optical Payload | `bac-optical-payload/bac_optical_payload.py` | [bac.page/molab-optical-pld-app](https://bac.page/molab-optical-pld-app) | [bac.page/molab-optical-pld](https://bac.page/molab-optical-pld) | 0.7.8 |
+| Power Budget | `bac-power-budget/bac_power_budget.py` | [bac.page/molab-power-budget-app](https://bac.page/molab-power-budget-app) | [bac.page/molab-power-budget](https://bac.page/molab-power-budget) | 0.5.8 |
+| Orbital Lifetime | `bac-orbital-lifetime/bac_orbital_lifetime.py` | [bac.page/molab-orbital-lifetime-app](https://bac.page/molab-orbital-lifetime-app) | [bac.page/molab-orbital-lifetime](https://bac.page/molab-orbital-lifetime) | 0.2.9 |
+| Antenna Visualizer | `bac-antenna-visualizer/bac_antenna_visualizer.py` | runs locally only (needs `bac-antenna-optimizer`) | – | 0.3.9 |
+| Antenna Visualizer demo | `bac-antenna-visualizer/demo/bac_antenna_visualizer_demo.py` | [bac.page/molab-antenna-viz-app](https://bac.page/molab-antenna-viz-app) | [bac.page/molab-antenna-viz](https://bac.page/molab-antenna-viz); fetches its packs from `demo/packs/`; frozen snapshot, not a version of its own | of 0.3.9 |
 
 Every notebook directory has the same shape: the notebook, a `README.md` with a version history, `tests/` with the headless checks, for the four published notebooks `examples/` with the profiles they ship as TOML files, and a small `pyproject.toml` that makes the directory a workspace member so `uv sync --all-packages` installs what the tests need; its version follows the notebook's `TOOL_VERSION`. The orbital lifetime also carries `scripts/`, the offline builders of its embedded data tables.
 
-## 2. Rules of the class
+## 2. Rules of the Class
 
 - **The file is the tool.** A notebook stays one file with PEP 723 metadata in minimum bounds (`numpy>=2.0`, never `==`), so molab and `uvx marimo edit --sandbox` resolve it alike. It cannot depend on `bac-common` or on anything outside Pyodide's package list; `rich`, `python-dotenv`, `sgp4` and `pymsis` are out. The visualizer is the exception: it runs locally and imports the optimizer; its demo under `demo/` is a frozen copy of it without that import, which is how it runs on molab (`bac-antenna-visualizer/README.md` §6).
 - **The repository is the source; the links read it.** Since 0.8.2 the four published notebooks are edited here, formatted and linted by the repository's ruff like every other file (the notebook-specific exemptions are E501, B018 and F841 – see the root `pyproject.toml`), and `marimo check` is their second lint. An edit that changes numbers is a new version with a revision-history row and re-recorded regression figures in the tool's README and handoff. Since 0.14.1 the bac.page links open the files from `main` on molab and marimo.app, so a merge publishes; nothing is copied anywhere.
@@ -23,7 +23,7 @@ Every notebook directory has the same shape: the notebook, a `README.md` with a 
 - **One profile contract.** The notebooks exchange TOML mission profiles (`tool`, `tool_version`, `[orbit]`, `[ground_station]`, `[target]`, `[map]`, `[results.<tool>]`; Tooling Guide §2.7.1). A tool loads what it understands from a sibling's profile and says what it ignored. `tests/test_cross.py` checks the exchange.
 - **US spelling and title-case headings** inside the notebooks, as the guide's §4 says for this class.
 
-## 3. Running and testing
+## 3. Running and Testing
 
 ```sh
 uvx marimo edit --sandbox notebooks/bac-link-budget/bac_link_budget.py   # interactive, in its own environment
@@ -34,12 +34,13 @@ uv run --no-sync pytest notebooks                                         # ever
 
 `notebook_harness.py` is the shared headless helper: `run(path)` executes a notebook with `app.run()` and returns its `defs`; `run(path, profile_toml)` does the same on a temporary copy with the profile swapped in for the upload element, which is how the tests load profiles without a browser. `conftest.py` puts it on the path for every notebook's `tests/`; run pytest from the repository root (any path under `notebooks/` works as the argument) so that this conftest is picked up.
 
-## 4. Version history
+## 4. Version History
 
 This page follows the repository version; each notebook keeps its own history in its README and its revision-history cell.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.28.0 | 2026-11-28 | Guides alignment (step 2g): labels in Title Case and American spelling in all five notebooks and the visualizer demo – `bac-link-budget` v0.7.8, `bac-optical-payload` v0.7.8, `bac-power-budget` v0.5.8, `bac-orbital-lifetime` v0.2.9, `bac-antenna-visualizer` v0.3.9. The rule for labels: Title Case for controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is; help lines and prose are sentence case; the values inside a dropdown are data. Headings on this page in Title Case. |
 | 0.16.2 | 2026-10-24 | Chart colors under marimo's "system" theme: `mo.app_meta().theme` reports the setting, "light" under "system", so the conventions cell cannot know the surface – and marimo's frontend can: on a dark surface it hands vega-embed the dark theme, which sets text, axis lines and ticks unless the spec names them. The six notebooks and the pricing notebook stop naming them (Vega's defaults on light, the dark theme on dark), use one series palette, the lighter nebula tints that read on a dark surface too, and drop the style cell's `.vega-embed text` rule, which never reached a chart (canvas inside a shadow root); `IS_DARK` keeps steering the muted rules, the band strip and the map tiles, which follow the explicit setting only. `notebooks/tests/test_theme.py` keeps the class on that shape. Link budget 0.7.6, optical payload 0.7.6 (its frame-view face labels in the muted gray), power budget 0.5.6, orbital lifetime 0.2.7, visualizer 0.3.7 (its band strip the yellow at low opacity on either surface; demo re-snapshotted), `bac-pricing` 1.4.2. No number changes. |
 | 0.14.1 | 2026-10-12 | Two bac.page links per notebook: `bac.page/molab-<tool>-app` opens it in app mode on marimo.app, ready to use, `bac.page/molab-<tool>` as a notebook in molab's editor; both read the file from this repository's `main`, so the molab copies are gone and a merge publishes. Every intro links both for the tool itself and the app link for its siblings, the closing section both for each sibling. The optical payload's short link is `molab-optical-pld`, the visualizer demo's `molab-antenna-viz`. Link budget 0.7.5, optical payload 0.7.5, power budget 0.5.5, orbital lifetime 0.2.6, visualizer 0.3.6 (demo re-snapshotted). No number changes. |
 | 0.14.0 | 2026-10-09 | Glossary links checked against the CubeSat Resources glossary: two anchors that did not exist fixed (`#ltdn`, `#beamwidth`), the power rails moved off the deployer-rail entry, first-use links added across the five notebooks; every linked entry is in the glossary. The muted gray of chart subtitles, rules, axis lines and ticks takes the AA values of the shared tokens (#6C6B67 light, #A3A29C dark) instead of #888884, and so does the pricing notebook (`bac-pricing` 1.4.1). Link budget 0.7.4, optical payload 0.7.4, power budget 0.5.4, orbital lifetime 0.2.5, visualizer 0.3.5 (demo re-snapshotted). The optical payload's assumptions name both readings of Q, resolution and Nyquist sampling, as the glossary does. No number changes. The row below carried 0.8.6 by mistake; this page follows the repository version. |

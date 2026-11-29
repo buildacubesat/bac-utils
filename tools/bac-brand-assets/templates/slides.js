@@ -35,7 +35,7 @@ const TEAL = "0E9594", VIOLET = "7A5AF8", ROSE = "C64677";
 const TEAL_INK = "007878", VIOLET_INK = "6E4BE8", ROSE_INK = "B8396B";
 // Mission paper well (§7, surface 2) flattened for pptx: white 42 % over paper, edge rgba(36,27,63,.14).
 const WELL = "F9F7F4", WELL_EDGE = "D7D3D2", PAPER_FAINT = "DDD7CB";
-// The viewport's panel colour, for dark cards on the nebula.
+// The viewport's panel color, for dark cards on the nebula.
 const VIEWPORT_INK = "101421";
 
 const pres = new pptxgen();

@@ -2,8 +2,8 @@
 """The crop rectangle and its arithmetic – no Tk in here, so it is testable.
 
 A :class:`CropState` is a rectangle of fixed aspect ratio (width over
-height) inside an image, described by its centre and width in image
-pixels. Panning moves the centre, zooming scales the width about a point,
+height) inside an image, described by its center and width in image
+pixels. Panning moves the center, zooming scales the width about a point,
 and :meth:`CropState.clamp` keeps the rectangle inside the image and above
 a minimum size. :func:`preview_size` gives the preview canvas the same
 aspect ratio as the crop, so the picture on screen is what gets exported –
@@ -70,7 +70,7 @@ class CropState:
     # -- moves -------------------------------------------------------------------
 
     def reset(self) -> None:
-        """The largest centred crop."""
+        """The largest centered crop."""
         self.cw = self.max_width
         self.cw0 = self.cw
         self.cx, self.cy = self.width / 2, self.height / 2
@@ -89,7 +89,7 @@ class CropState:
         self.clamp()
 
     def zoom(self, steps: int, u: float = 0.0, v: float = 0.0) -> None:
-        """``steps`` > 0 zooms in. ``(u, v)`` is the cursor as a fraction of the preview from its centre
+        """``steps`` > 0 zooms in. ``(u, v)`` is the cursor as a fraction of the preview from its center
         (−0.5 … 0.5), so the point under the cursor stays put."""
         if steps == 0:
             return
@@ -118,7 +118,7 @@ def output_size(box: tuple[int, int, int, int], max_width: int) -> tuple[int, in
 
 
 def wheel_steps(delta: int | float | None, num: int | None) -> int:
-    """Normalise a Tk wheel event: ``delta`` (Windows/macOS, ±120 per notch) or ``num`` (X11 buttons 4/5)."""
+    """Normalize a Tk wheel event: ``delta`` (Windows/macOS, ±120 per notch) or ``num`` (X11 buttons 4/5)."""
     if delta:
         return int(delta / 120) or (1 if delta > 0 else -1)
     if num == 4:

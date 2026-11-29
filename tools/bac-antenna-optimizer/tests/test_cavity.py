@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 from antenna_testkit import NOMINAL, config
-from bac_antenna.cavity import Cavity, CavityBackend, bore_isolation_db_per_mm, eigenmodes, rasterise, ring_root
+from bac_antenna.cavity import Cavity, CavityBackend, bore_isolation_db_per_mm, eigenmodes, rasterize, ring_root
 from bac_antenna.geometry import Shape, ring_outline
 from bac_antenna.topologies import CrossPatch
 
@@ -15,14 +15,14 @@ def rect(L, W):
 
 class SolverTests(unittest.TestCase):
     def test_rectangle_is_exact(self):
-        m = eigenmodes(rasterise(Shape(rect(57, 36), 0, 0, ((10, 0),), 36), 0.5, 0.0), 4)
+        m = eigenmodes(rasterize(Shape(rect(57, 36), 0, 0, ((10, 0),), 36), 0.5, 0.0), 4)
         self.assertAlmostEqual(math.sqrt(m.lam[1]) * 1e-3, math.pi / 57, delta=1e-4)
 
     def test_open_and_shorted_ring_match_bessel(self):
         a, b = 6.6, 16.7
         for shorted in (False, True):
             m = eigenmodes(
-                rasterise(
+                rasterize(
                     Shape(ring_outline(b, 0, 3), 0 if shorted else a, a if shorted else 0, ((12, 0),), b - a), 0.25, 0.0
                 ),
                 6,
@@ -33,7 +33,7 @@ class SolverTests(unittest.TestCase):
 
     def test_shorted_ring_has_monopolar_mode_below_tm11(self):
         a, b = 6.6, 16.7
-        m = eigenmodes(rasterise(Shape(ring_outline(b, 0, 3), 0, a, ((12, 0),), b - a), 0.25, 0.0), 4)
+        m = eigenmodes(rasterize(Shape(ring_outline(b, 0, 3), 0, a, ((12, 0),), b - a), 0.25, 0.0), 4)
         tm01 = ring_root(a / b, True, n=0) / b
         self.assertAlmostEqual(math.sqrt(m.lam[0]) * 1e-3, tm01, delta=0.012 * tm01)
 

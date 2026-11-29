@@ -22,6 +22,7 @@ import time
 import tomllib
 from pathlib import Path
 
+from .compat import read_diagnostics
 from .config import load_config
 from .core import full_params, score
 from .geometry import check_model
@@ -49,9 +50,9 @@ def _row(name: str, params: dict, metrics: Metrics, s: float, diag: dict, second
                 f"{b.name}_hand": m.hand,
             }
         )
-    pb = diag.get("power_cross_check_primary_centre") or {}
+    pb = diag.get("power_cross_check_primary_center") or {}
     row["p_rad_over_p_acc"] = f"{pb.get('p_rad_over_p_acc', float('nan')):.3f}"
-    row["hybrid_load_fraction"] = f"{diag.get('hybrid_load_fraction_at_primary_centre', float('nan')):.3f}"
+    row["hybrid_load_fraction"] = f"{diag.get('hybrid_load_fraction_at_primary_center', float('nan')):.3f}"
     row["probe_res_hz"] = f"{diag.get('probe_resonance_hz', float('nan')):.5e}"
     w = (diag.get("pattern") or {}).get("worst") or {}
     p = config.primary_band.name
@@ -177,7 +178,7 @@ def run_sweep(
                 from .openems_backend import OpenEMSBackend
 
                 metrics = OpenEMSBackend().evaluate(params, config, case_dir, reuse=(reuse or reprocess) and has_fields)
-                diag = json.loads((case_dir / "openems_diagnostics.json").read_text())
+                diag = read_diagnostics(case_dir / "openems_diagnostics.json")
         except Exception as exc:  # one bad case must not end an unattended sweep
             import traceback
 

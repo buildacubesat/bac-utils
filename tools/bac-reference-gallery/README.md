@@ -1,4 +1,4 @@
-# bac-reference-gallery v0.5.2
+# bac-reference-gallery v0.6.0
 
 Build a CubeSat – the reference gallery: seven HTML/CSS/SVG boards that show the three BAC guides applied to documents, interfaces, charts, hardware and a product sheet, the shared stylesheet `css/tokens.css` they are built on, and `bac-reference-gallery`, which renders the boards to PNG and PDF through a headless Chromium and shows them in a browser.
 
@@ -29,7 +29,7 @@ Opening `index.html` from disk works in a browser installed as a system package.
 2. `ops-vs-mission` – the same technical content in Ops and in Mission.
 3. `document-family` – engineering report, README, product sheet, presentation and datasheet voices.
 4. `interface-patterns` – pill controls, form fields, the five states in color, shape and word, callouts, stat cards, tables, a dark-mode panel with the neutral state accent and terminal output.
-5. `data-visualisation` – the ops series order, stroke encoding, direct labels and the nebula triad on a Mission chart.
+5. `data-visualization` – the ops series order, stroke encoding, direct labels and the nebula triad on a Mission chart.
 6. `physical-interface` – LED semantics, silkscreen labels, the shared R/Y/G indicator and traceability labels.
 7. `product-sheet` – a full portrait Mission product sheet (1055 × 1491 px), print-first.
 
@@ -108,6 +108,7 @@ The renderer (`src/`, `pyproject.toml`, `tests/`) is MIT. The stylesheets in `cs
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.6.0 | 2026-11-28 | The page `data-visualisation` is `data-visualization` now – file, index and reference map. American spelling in the pages' text and the stylesheets' comments. |
 | 0.5.2 | 2026-10-30 | The symbol is the generated `bac-symbol-currentcolor-v4r1.svg` from bac-design, copied unchanged, in place of the hand-made `bac-symbol.svg` (same geometry, an older description and an embedded C2PA manifest). American spelling in this README and `LICENSE.md`. |
 | 0.5.1 | 2026-10-30 | The identity overview carries the slogan as "Space for everyone." (Identity Guide 1.3). |
 | 0.5.0 | 2026-10-27 | The boards move to the 1.0 guides – the BAC Ground console language. `tokens.css` is written by `bac-design-tokens` from `tokens.json` (light #F9F9F9, dark #1F1E1D, Mission paper #F4F1EA; the console status fills and inks; the Orbital Teal / Ion Violet / Plasma Rose triad in place of cyan, Ion Blue, copper, Deep Field Violet and Ember; #4277FD retired, blue means info, links and focus; `--neutral-*` in place of `--warm-*`; no shadow tokens; 6 / 10 / 100 px radii; the primary button and state accent tokens; the hero card and kicker tokens). `gallery.css`: Nunito Sans body, headings at 500, mono labels and figures at 0.03em tracking, pill buttons and chips, chip shapes for the five states, a gray primary button and neutral state accent in dark, no shadows, the hero card, and nebula text classes that pick the paper or on-dark ink from the nearer surface. Every board updated to match: palette and type captions on board 1, Plasma Rose for draft labels and ornaments, neutral disclaimer outlines, ops charts in the console series and the Mission chart in the triad, LED and asset colors; the official BAC symbol v4r1 as `assets/bac-symbol.svg` (a BAC Mark, outside the gallery's licenses) on the identity board and the product sheet. The tests check the new canonical values. |
