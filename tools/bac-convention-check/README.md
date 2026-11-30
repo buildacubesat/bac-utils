@@ -1,4 +1,4 @@
-# bac-convention-check v0.3.1
+# bac-convention-check v0.3.2
 
 Build a CubeSat – scans a repository for drift from the BAC conventions and prints a report that can go straight into a review or an LLM session. It is the linter this monorepo runs in CI on itself.
 
@@ -126,6 +126,7 @@ include = ["*.md", "**/docs/**"]  # globs; omitted = every text file
 exclude = ["CHANGELOG.md"]
 drop = "0x[0-9a-f]"             # lines matching this are discarded
 keep = "addr|node"              # only lines matching this survive
+mask = 'https?://\S+'           # spans blanked before pattern, drop and keep are tried
 ignore_case = true
 note = "How to fix it."         # shown under the findings
 
@@ -133,7 +134,7 @@ note = "How to fix it."         # shown under the findings
 allow = ["mm", "uv"]
 ```
 
-`regex` reports every matching line. `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml` or reading Markdown headings; its settings are the rule's `options` table (`allow` for S2; `small`, `flexible` and `allow` for T1; `labels` and `legacy` for T2). A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
+`regex` reports every matching line; `mask` blanks spans first, so A2 reads prose and skips inline code, link targets, a link text that is a file name, reference definitions, HTML `href` and `src` values and URLs (case aside, like `drop` and `keep`). `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml` or reading Markdown headings; its settings are the rule's `options` table (`allow` for S2; `small`, `flexible` and `allow` for T1; `labels` and `legacy` for T2). A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
 
 ## 4. Adapting for Your Own Project
 
@@ -165,6 +166,7 @@ A single line opts out with a marker in a comment: `# convention-check: allow A1
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.3.2 | 2026-11-30 | A2 no longer fires on `5x5` inside a file name: a regex rule takes a `mask`, whose spans are blanked before `pattern`, `drop` and `keep` are tried, and A2 masks inline code, link targets, a link text that is a file name, reference definitions (not footnotes), HTML `href` and `src` values and URLs. |
 | 0.3.1 | 2026-11-28 | T1: `{{ placeholders }}` of a template are left alone, like inline code; section numbering is only read where a heading opens (a slot heading with "1 to 2 cell" keeps its lowercase "to"); the prefix `bac` stays lowercase. The rule itself, `title_case()`, lives in `bac_common.titlecase`; units and command names are built in, and the rule's `allow` option adds to them. |
 | 0.3.0 | 2026-11-28 | Three rules from the Project & Tooling Guide, Sections 6 and 2.11, advisory in the bundled set: S2 (British spellings, in prose and in identifiers, from the word data in `data/spelling.toml`), T1 (Markdown headings in Title Case; the finding prints the corrected heading) and T2 (status values that are not one of the seven uppercase inline-code labels). A rule can carry an `options` table that its builtin reads, and a project adds to it under `[options.<ID>]` in `bac-convention-check.toml`; `[severity]` there sets a rule's severity for one repository, so a tree that is clean promotes a rule to blocking. The tool's own headings and spelling follow the two rules. |
 | 0.2.3 | 2026-10-29 | U1 allows `buildacubesat/bac-design` (on GitHub since 2026-10-27) and `buildacubesat/bac-ops` (moving to GitHub, decided 2026-10-29). |

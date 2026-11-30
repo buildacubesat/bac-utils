@@ -94,6 +94,41 @@ def test_inline_allow_marker(tmp_path):
     assert results["A4"].count == 0
 
 
+def test_a2_reads_prose_not_link_targets_file_names_or_code(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text(
+        "- **Panelization**: Yes, 25 boards per panel (5 × 5), with the "
+        "[KiKit configuration](../../interconnect-panel-5x5-kikit-v1.8-conf.json) for the panel\n"
+        "- [interconnect-panel-4x4-kikit-v1.7-conf.json](interconnect-panel-4x4-kikit-v1.7-conf.json)\n"
+        "Run `kikit panelize -p panel-5x5.json`; footprint `LQFP-64_10x10mm`.\n"
+        "[preset]: ../panel-5x5.json\n"
+        "See <https://example.org/5x5> or https://example.org/4x4.\n"
+        "A 100x100 mm board, see [the 2x2 panel](a.md).\n"
+        "``a ` b`` then a 5x5 grid and `c`\n"
+        "[^1]: 100x100 mm is the standard size.\n"
+        'An <img src="render-5x5.webp"> and HTTPS://EXAMPLE.ORG/5x5.\n'
+    )
+    hits = scan(root)["A2"].hits
+    assert [h.line for h in hits] == [6, 7, 8]  # prose is still read, beside code spans and in footnotes
+    assert hits[0].text == "A 100x100 mm board, see [the 2x2 panel](a.md)."  # the finding shows the line as written
+
+
+def test_a_mask_blanks_spans_before_the_pattern(tmp_path):
+    root = tmp_path / "r"
+    root.mkdir()
+    (root / "a.md").write_text("keep X here\n`X` only in code\n")
+    rule = Rule(id="Z1", title="t", severity="blocking", kind="regex", pattern="X", mask="`[^`]*`")
+    results = run_rules([rule], FileIndex(root, ["a.md"]))
+    assert [h.line for h in results[0].hits] == [1]
+    bad = tmp_path / "bad.toml"
+    bad.write_text(
+        '[[rules]]\nid = "X1"\ntitle = "t"\nseverity = "blocking"\nkind = "regex"\npattern = "x"\nmask = "("\n'
+    )
+    with pytest.raises(ConfigError, match="invalid mask regex"):
+        load_rule_set(bad)
+
+
 def test_counts_are_full_even_when_output_is_truncated(tmp_path):
     root = tmp_path / "r"
     root.mkdir()

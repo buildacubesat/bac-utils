@@ -13,6 +13,8 @@ Rule kinds:
     One hit per matching line in every text file the ``include`` globs
     select. ``drop`` is a second regex; matching lines are discarded
     (``grep -v``). ``keep`` is a third; only lines matching it survive.
+    ``mask`` is a fourth; the spans it matches are blanked before the other
+    three are tried, so a rule can ignore link targets or inline code.
 ``require``
     One hit per selected file in which ``pattern`` does not occur (within
     the first ``head_lines`` lines when set). For "every X must contain Y".
@@ -55,6 +57,7 @@ class Rule:
     exclude: list[str] = field(default_factory=list)
     drop: str | None = None
     keep: str | None = None
+    mask: str | None = None
     head_lines: int | None = None
     builtin: str | None = None
     note: str | None = None
@@ -71,6 +74,9 @@ class Rule:
 
     def compiled_keep(self) -> re.Pattern[str] | None:
         return re.compile(self.keep, re.IGNORECASE) if self.keep else None
+
+    def compiled_mask(self) -> re.Pattern[str] | None:
+        return re.compile(self.mask, re.IGNORECASE) if self.mask else None
 
 
 def bundled_set_path(name: str) -> Path:
@@ -131,6 +137,7 @@ def _rule_from_dict(raw: dict, set_name: str, where: str) -> Rule:
         exclude=list(raw.get("exclude", [])),
         drop=raw.get("drop"),
         keep=raw.get("keep"),
+        mask=raw.get("mask"),
         head_lines=raw.get("head_lines"),
         builtin=raw.get("builtin"),
         note=raw.get("note"),
@@ -143,7 +150,12 @@ def _rule_from_dict(raw: dict, set_name: str, where: str) -> Rule:
         raise ConfigError(f"{where}: kind require needs include globs")
     if rule.kind == "builtin" and not rule.builtin:
         raise ConfigError(f"{where}: kind builtin needs a builtin name")
-    for label, value in (("pattern", rule.pattern), ("drop", rule.drop), ("keep", rule.keep)):
+    for label, value in (
+        ("pattern", rule.pattern),
+        ("drop", rule.drop),
+        ("keep", rule.keep),
+        ("mask", rule.mask),
+    ):
         if value:
             try:
                 re.compile(value)

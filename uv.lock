@@ -378,7 +378,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-convention-check"
-version = "0.3.1"
+version = "0.3.2"
 source = { editable = "tools/bac-convention-check" }
 dependencies = [
     { name = "bac-common" },

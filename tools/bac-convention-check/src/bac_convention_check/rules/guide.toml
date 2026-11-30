@@ -26,6 +26,9 @@ kind = "regex"
 pattern = "[0-9] ?x ?[0-9]"
 include = ["*.md", "*.txt", "*.rst"]
 drop = "(^|[^0-9a-z_])0x[0-9a-f]|[0-9]x[0-9]+ ?(px|em)"
+# Not prose: inline code, a link's target, a link text that is a file name, a reference definition, an HTML
+# href or src, a URL. Per line: a code span that runs over a line break is not seen.
+mask = '(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|\]\([^)]*\)|\[[^\]\s]+\.[A-Za-z0-9]{1,5}\](\([^)]*\))?|^\s*\[[^\]^][^\]]*\]:\s*\S+|(href|src)="[^"]*"|[a-z]+://\S+'
 note = "Use × (2× INA260, 100×100×227 mm)."
 
 [[rules]]
