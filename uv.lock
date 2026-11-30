@@ -182,7 +182,7 @@ wheels = [
 
 [[package]]
 name = "bac-antenna-optimizer"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "tools/bac-antenna-optimizer" }
 dependencies = [
     { name = "bac-common" },
@@ -342,7 +342,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-common"
-version = "0.5.1"
+version = "0.6.0"
 source = { editable = "lib/bac-common" }
 dependencies = [
     { name = "python-dotenv" },
@@ -378,7 +378,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-convention-check"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "tools/bac-convention-check" }
 dependencies = [
     { name = "bac-common" },
@@ -486,7 +486,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-design-tokens"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "tools/bac-design-tokens" }
 dependencies = [
     { name = "bac-common" },

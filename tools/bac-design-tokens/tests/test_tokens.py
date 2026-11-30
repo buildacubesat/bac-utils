@@ -142,3 +142,26 @@ def test_chart_series_keep_three_to_one():
             assert ratio(c(f"chart-{i}", dark), c("surface-card", dark)) >= 3, (i, dark)
         shared = c(f"chart-shared-{i}")
         assert ratio(shared, "#FFFFFF") >= 3.9 and ratio(shared, c("bg", dark=True)) >= 3.9, i
+
+
+def test_export_writes_one_copy_and_checks_it(tmp_path):
+    target = tmp_path / "site" / "tokens.css"
+    r = invoke(cli._main, ["--export", str(target)])
+    assert r.exit_code != 0 and "No such folder" in r.output  # the tool writes the file, not the tree
+    target.parent.mkdir()
+    r = invoke(cli._main, ["--export", str(target), "--check"])
+    assert r.exit_code == 1 and "Stale" in r.output and not target.exists()
+    r = invoke(cli._main, ["--export", str(target)])
+    assert r.exit_code == 0 and target.read_text(encoding="utf-8") == build.render_css()
+    assert invoke(cli._main, ["--export", str(target), "--check"]).exit_code == 0
+
+
+def test_export_for_self_hosted_fonts_has_no_import(tmp_path):
+    target = tmp_path / "tokens.css"
+    r = invoke(cli._main, ["--export", str(target), "--self-hosted-fonts"])
+    text = target.read_text(encoding="utf-8")
+    assert r.exit_code == 0 and "@import" not in text and "fonts.googleapis.com" not in text
+    assert text.replace(build.SELF_HOSTED_NOTE, "\n".join(build.FONT_IMPORTS)) == build.render_css()
+    assert invoke(cli._main, ["--export", str(target), "--check"]).exit_code == 1  # another flavor of the copy
+    r = invoke(cli._main, ["--self-hosted-fonts"])
+    assert r.exit_code != 0 and "--export" in r.output

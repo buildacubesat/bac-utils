@@ -271,14 +271,8 @@ note = "Articles, conjunctions and prepositions of up to three letters are lower
 small = ["a", "an", "the", "and", "but", "or", "nor", "for", "of", "to", "at", "by", "per", "via", "vs"]
 # a preposition in one heading, part of a verb in the next (Log In, Power On): either case stands
 flexible = ["as", "if", "in", "on", "off", "out", "so", "up", "yet"]
-# lowercase by nature: units and command names
-allow = [
-  "mm", "cm", "km", "nm", "kg", "mg", "ms", "ns", "ps", "px", "em", "rem", "pt", "rpm", "bps", "kbps",
-  "dpi", "ppm", "deg", "rad", "mil", "mils",
-  "uv", "git", "pip", "npm", "marimo", "pytest", "ruff", "kicad-cli", "mkdocs", "cron", "systemd",
-  "ssh", "sudo", "bash", "zsh", "gdb", "openocd", "dfu-util", "slcand", "candump",
-  "cansend", "ffmpeg", "pandoc", "stdout", "stderr", "stdin", "localhost",
-]
+# lowercase terms a project adds to the built-in units and command names (bac_common.titlecase)
+allow = []
 
 [[rules]]
 id = "T2"

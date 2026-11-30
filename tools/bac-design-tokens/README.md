@@ -1,4 +1,4 @@
-# bac-design-tokens v0.1.1
+# bac-design-tokens v0.2.0
 
 Build a CubeSat – the canonical design tokens of the BAC Identity Guide 1.0 and the BAC Interface Design Guide 1.0, and the generator that writes every copy the repository keeps. Colors, type, spacing, radii and motion are defined once, in `src/bac_design_tokens/tokens.json`; the stylesheets, the terminal colors and the notebook style cells are written from it, so no surface carries values of its own.
 
@@ -11,6 +11,14 @@ uv run --no-sync bac-design-tokens --check    # write nothing, exit 1 if a copy 
 
 No `--init` and no config: the tool finds the checkout from the current folder (or `--root PATH`) and writes only inside it.
 
+One exception, for a repository that takes the tokens as a file:
+
+```sh
+uv run --no-sync bac-design-tokens --export ../bac-docs/docs/stylesheets/tokens.css --self-hosted-fonts
+```
+
+`--export FILE` writes one copy of `tokens.css` to `FILE` and nothing else; with `--check` it compares that file and writes nothing. `--self-hosted-fonts` leaves the Google Fonts imports out, for a site that serves the font files itself – the docs site does.
+
 ## 2. What It Writes
 
 | Copy | What the generator owns |
@@ -22,7 +30,7 @@ No `--init` and no config: the tool finds the checkout from the current folder (
 
 Code around a marked region stays as written; a notebook can add its own rules after the `--heading-font` line (bac-pricing does). The tool's tests run `--check`, so a token change that is not regenerated fails CI.
 
-BAC Ground keeps its own repository and takes a copy of the generated `tokens.css`.
+BAC Ground keeps its own repository and takes a copy of the generated `tokens.css`; the docs site in bac-docs takes one written with `--export … --self-hosted-fonts`.
 
 ## 3. tokens.json
 
@@ -43,5 +51,6 @@ The code is MIT. `tokens.json` and the stylesheets written from it are MIT or CC
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.2.0 | 2026-11-29 | `--export FILE` writes one copy of `tokens.css` outside the checkout, for a repository that takes the tokens as a file, and `--check` compares it. `--self-hosted-fonts` leaves the Google Fonts imports out of that copy; the docs site uses it. |
 | 0.1.1 | 2026-11-28 | American spelling in the comments the generator writes into `tokens.css` and in one token description; the copies are regenerated. |
 | 0.1.0 | 2026-10-27 | First release with the 1.0 guides: `tokens.json` as the single source of the BAC tokens (the BAC Ground console language with Nunito / Nunito Sans / IBM Plex Mono, light #F9F9F9 and dark #1F1E1D, the console status fills and inks, the Orbital Teal / Ion Violet / Plasma Rose triad, Mission paper #F4F1EA, pill and 6/10 px corners, no shadows, the hero card and the neutral dark-mode accent), and the generator for the gallery and bac-suite stylesheets, the Rich colors and the notebook style cells, with `--check` for CI. |

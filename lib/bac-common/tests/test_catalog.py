@@ -18,6 +18,7 @@ from bac_common.catalog import (
     resolve,
 )
 from bac_common.errors import ConfigError
+from bac_common.titlecase import title_case
 
 CATALOG = Path(__file__).resolve().parent / "catalog"
 
@@ -289,3 +290,5 @@ def test_regenerate_readme_rebuilds_the_two_sections():
     titled = text.replace("Column reference", "Column Reference")  # the heading after the Title Case pass
     assert regenerate_readme(titled, full.ics) == new.replace("Column reference", "Column Reference")
     assert regenerate_readme("# no sections\n", full.ics) is None
+    headings = [line[4:] for line in new.splitlines() if line.startswith("### ")]
+    assert headings and all(title_case(h) == h for h in headings)  # the function as a heading is Title Case

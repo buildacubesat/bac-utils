@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .errors import ConfigError
+from .titlecase import title_case
 
 __all__ = [
     "BomLine",
@@ -650,7 +651,7 @@ def catalog_section(rows: list[dict[str, str]], intro: str) -> str:
         )
         out += [
             "",
-            f"### `{slot}` – {group[0].get('function', '')}",
+            "### " + title_case(f"`{slot}` – {group[0].get('function', '')}"),
             "",
             "| Role | Compat | MPN | Mfr. | Pkg | Qual. | Temp | LCSC | Flags | Difference |",
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
