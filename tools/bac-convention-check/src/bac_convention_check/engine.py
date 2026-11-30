@@ -214,17 +214,19 @@ def run_regex(rule: Rule, index: FileIndex, files: list[str]) -> list[Hit]:
     assert pattern is not None
     drop = rule.compiled_drop()
     keep = rule.compiled_keep()
+    mask = rule.compiled_mask()
     hits: list[Hit] = []
     for rel in files:
         lines = index.lines(rel)
         if lines is None:
             continue
         for no, line in enumerate(lines, start=1):
-            if not pattern.search(line):
+            text = mask.sub(" ", line) if mask else line
+            if not pattern.search(text):
                 continue
-            if drop and drop.search(line):
+            if drop and drop.search(text):
                 continue
-            if keep and not keep.search(line):
+            if keep and not keep.search(text):
                 continue
             if _allowed(line, rule.id):
                 continue
