@@ -10,6 +10,7 @@ import pytest
 from bac_common.catalog import (
     BomLine,
     check,
+    expand_references,
     load_catalog,
     package_of,
     parse_value,
@@ -85,6 +86,21 @@ def test_kind_from_the_first_reference():
     assert BomLine("C12", 1, "", "", "").kind == "c"
     assert BomLine("RN1", 1, "", "", "").kind == ""  # a network is not a resistor row
     assert BomLine("U1", 1, "", "", "").kind == ""
+    assert BomLine("C3-C6", 4, "", "", "").kind == "c"
+
+
+def test_kicad_ranges_open_to_their_designators():
+    # kicad-cli writes three or more consecutive designators as a range (EPS buck "C3-C6", main board "R807-R817")
+    assert expand_references("C3-C6, C10") == ["C3", "C4", "C5", "C6", "C10"]
+    assert expand_references("R807-R817")[::10] == ["R807", "R817"] and len(expand_references("R807-R817")) == 11
+    assert BomLine("C7, C8, C10-C13", 6, "", "", "").reference_list == ["C7", "C8", "C10", "C11", "C12", "C13"]
+    # the prefix is everything before the trailing digits, in any case; zero padding is kept
+    assert expand_references("SW_1-SW_3, D1_1-D1_2") == ["SW_1", "SW_2", "SW_3", "D1_1", "D1_2"]
+    assert expand_references("TP-1-TP-3, c3-c4, R01-R03") == ["TP-1", "TP-2", "TP-3", "c3", "c4", "R01", "R02", "R03"]
+    assert expand_references("C5-C5") == ["C5"]
+    # anything that is not one range of one prefix stays as written
+    assert expand_references("R5-C7, C9-C7, C3-C6-C8, U1A-U1C, J1") == ["R5-C7", "C9-C7", "C3-C6-C8", "U1A-U1C", "J1"]
+    assert expand_references("R1-R99999") == ["R1-R99999"]  # no board has that many: not opened
 
 
 def test_example_catalog_loads(catalog):

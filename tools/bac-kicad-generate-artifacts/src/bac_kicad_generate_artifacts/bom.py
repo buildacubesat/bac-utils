@@ -17,7 +17,7 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
-from bac_common.catalog import GRADES, BomLine, Catalog, Resolved, package_of, resolve
+from bac_common.catalog import GRADES, BomLine, Catalog, Resolved, expand_references, package_of, resolve
 from bac_common.errors import UsageError
 
 __all__ = [
@@ -75,7 +75,7 @@ class Summary:
 
 
 def _first_reference(refs: str) -> str:
-    return refs.replace(",", " ").split()[0]
+    return expand_references(refs)[0]
 
 
 def per_footprint_of(text: str, refs: str) -> int:
@@ -113,7 +113,7 @@ def read_export(path: Path) -> list[BomLine]:
         lines.append(
             BomLine(
                 references=refs,
-                quantity=int(qty) if qty.isdigit() else len(refs.replace(",", " ").split()),
+                quantity=int(qty) if qty.isdigit() else len(expand_references(refs)),
                 value=(row.get("Value") or "").strip(),
                 footprint=(row.get("Footprint") or "").strip(),
                 mpn=(row.get("MPN") or "").strip(),

@@ -33,6 +33,7 @@ __all__ = [
     "Finding",
     "Resolved",
     "check",
+    "expand_references",
     "load_catalog",
     "package_of",
     "parse_value",
@@ -77,11 +78,34 @@ _VERSION_ROW = re.compile(r"^\|\s*v?(\d+\.\d+(?:\.\d+)?)\s*\|\s*(\d{4}-\d{2}-\d{
 _LCSC_RE = re.compile(r"^C\d+$")
 
 
+_RANGE_RE = re.compile(r"^(.*?\D)(\d+)-\1(\d+)$")  # prefix: everything before the trailing digits
+_RANGE_MAX = 1000  # more members than any board has: kept as written
+
+
+def expand_references(text: str) -> list[str]:
+    """The designators of a BOM line, one each: ``"C3-C6, C10"`` → ``C3 C4 C5 C6 C10``.
+
+    KiCad's grouped BOM export writes three or more consecutive designators as a
+    range (``R807-R817``); a range is opened to its members, zero padding kept,
+    anything else is kept as written.
+    """
+    out: list[str] = []
+    for token in text.replace(",", " ").split():
+        m = _RANGE_RE.match(token)
+        first, last = (int(m.group(2)), int(m.group(3))) if m else (0, -1)
+        if m and first <= last and last - first < _RANGE_MAX:
+            width = len(m.group(2)) if m.group(2).startswith("0") else 0
+            out += [f"{m.group(1)}{str(n).zfill(width)}" for n in range(first, last + 1)]
+        else:
+            out.append(token)
+    return out
+
+
 @dataclass(frozen=True)
 class BomLine:
     """One grouped line of the schematic's BOM as kicad-cli exports it."""
 
-    references: str  # "R1, R2"
+    references: str  # "R1, R2" or "C3-C6, C10", as kicad-cli writes them
     quantity: int
     value: str
     footprint: str
@@ -98,7 +122,8 @@ class BomLine:
 
     @property
     def reference_list(self) -> list[str]:
-        return self.references.replace(",", " ").split()
+        """Every designator of the line, ranges opened (:func:`expand_references`)."""
+        return expand_references(self.references)
 
     def fitted(self, grade: str) -> bool:
         """Whether the line belongs to ``grade``'s build: no ``Build`` field, or the matching one."""

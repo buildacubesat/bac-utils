@@ -122,6 +122,49 @@ def test_dev_freeze_keeps_the_dev_only_part_fitted_and_is_repeatable(synth: Path
         _freeze(synth, catalog, "dev")
 
 
+def test_a_kicad_range_freezes_every_designator_in_it(synth: Path, catalog):
+    # kicad-cli writes three or more consecutive parts as a range (C3-C6); the fixture has two, written as one here
+    lines = [BomLine("R1-R2", 2, "4k7", "Resistor_SMD:R_0603_1608Metric", ""), *LINES[1:]]
+    resolved = [resolve(catalog, line, "dev") for line in lines]
+    target = target_dir(synth, "bac-synth-v2", "dev")
+    frozen = freeze_project(
+        synth,
+        target,
+        build="dev",
+        resolved=resolved,
+        catalog=catalog,
+        commit="abc1234",
+        tool="t",
+        today=dt.date(2026, 12, 2),
+    )
+    assert frozen.unplaced == []
+    for ref in ("R1", "R2"):
+        assert _props(_symbols(target / "power.kicad_sch")[ref])["Manufacturer PN"] == "RC0603FR-074K7L"
+        assert _props(_footprints(target / "bac-synth-v2.kicad_pcb")[ref])["Manufacturer PN"] == "RC0603FR-074K7L"
+    assert "Resolved in the Schematic but Not on the Board" not in (target / "FROZEN.md").read_text()
+
+
+def test_a_range_kept_out_of_the_build_is_dnp_in_every_part(synth: Path, catalog):
+    lines = [BomLine("R1-R2", 2, "4k7", "Resistor_SMD:R_0603_1608Metric", "", build="dev"), *LINES[1:]]
+    resolved = [resolve(catalog, line, "flight") for line in lines]
+    target = target_dir(synth, "bac-synth-v2", "flight")
+    frozen = freeze_project(
+        synth,
+        target,
+        build="flight",
+        resolved=resolved,
+        catalog=catalog,
+        commit="abc1234",
+        tool="t",
+        today=dt.date(2026, 12, 2),
+    )
+    assert frozen.excluded == ["R1", "R2", "J401"]
+    symbols, footprints = _symbols(target / "power.kicad_sch"), _footprints(target / "bac-synth-v2.kicad_pcb")
+    for ref in ("R1", "R2"):
+        assert symbols[ref].child("dnp").value(1) == "yes"
+        assert "dnp" in [a.value for a in footprints[ref].child("attr").atoms()[1:]]
+
+
 def test_excluded_part_keeps_its_fields_and_the_attr_order(synth: Path, catalog):
     lines = [FLIGHT_ONLY_R2, LINES[1]]  # R2 flight only; U1 in both
     resolved = [resolve(catalog, line, "dev") for line in lines]

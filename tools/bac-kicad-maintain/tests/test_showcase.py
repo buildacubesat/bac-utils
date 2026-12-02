@@ -255,8 +255,17 @@ def test_passives_sections_symbols_and_footprints(tmp_path):
     assert all(p.mpn == "" and p.how == "passive" for p in dev)  # a passive stays thin: value and footprint
     found = kinds(show)
     assert found["no bac footprint"] == ["c-10u-1210-dev", "c-10u-1210-flight-x7r-std"]
-    detail = next(f.detail for f in show.findings if f.row == "c-10u-1210-dev")
-    assert "#unused-C-1210" in detail and "placed Capacitor_SMD:C_1210_3225Metric" in detail
+    finding = next(f for f in show.findings if f.row == "c-10u-1210-dev")
+    assert "#unused-C-1210" in finding.text and "placed Capacitor_SMD:C_1210_3225Metric" in finding.text
+    # the report sets library and KiCad names as inline code; the terminal and the JSON get them plain
+    assert "placed `Capacitor_SMD:C_1210_3225Metric`" in finding.detail and "`" not in finding.as_dict()["detail"]
+    spaced = sc.Finding("further symbol", "x", f"{sc._code('Raspberry Pi CM5 HSS')} carries it; grade {sc._code('')}")
+    assert spaced.text == "'Raspberry Pi CM5 HSS' carries it; grade ''"  # as 1.6.0 printed symbol names
+    report = next(op.text for op in show.files if op.path.name == sc.REPORT)
+    assert (
+        "| `c-10u-1210-dev` | the bac library has no `C-1210` (it has `#unused-C-1210`); placed `Capacitor_SMD:"
+        in report
+    )
     assert found["no 3D model"] == ["r-50m-0306-dev", "c-10u-1210-dev", "c-10u-1210-flight-x7r-std"]
     assert "stock footprint" not in found  # the fallback is reported once
     assert show.counts["On the board"] == 15
