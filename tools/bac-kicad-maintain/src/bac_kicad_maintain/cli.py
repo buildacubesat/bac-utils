@@ -698,7 +698,7 @@ def _showcase_show(root: Path, library: Library, shows: list[Showcase], add_symb
             f"{c['On the board']} on the board, {c['Schematic only']} schematic only"
         )
         for f in show.findings:
-            ui.step(f"  [dim]{ui.esc(f.kind)}[/]  {ui.path(f.row)}  {ui.esc(f.detail)}")
+            ui.step(f"  [dim]{ui.esc(f.kind)}[/]  {ui.path(f.row)}  {ui.esc(f.text)}")
         quiet = sum(f.state in ("unchanged", "kept") for f in show.files)
         for op in show.pending:
             ui.step(f"  [dim]{op.state}[/]  {ui.path(rel_root(root, op.path))}")

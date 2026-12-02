@@ -162,3 +162,24 @@ def test_flagged_rows_go_to_the_issues_list(tmp_path: Path):
         ("U7", "unverified", "not confirmed against a datasheet"),
         ("U8", "unresolved", "STG3856QTR is obsolete in the catalog"),
     ]
+
+
+def test_a_kicad_range_is_opened_to_its_designators(tmp_path: Path):
+    # kicad-cli writes three or more consecutive designators as a range; the files list each one
+    src = tmp_path / "bom-resolve.csv"
+    src.write_text(
+        "Reference,Qty,Value,Footprint,MPN,DNP,Build,Qty per footprint\n"
+        '"R1-R3, R7",4,4k7,Resistor_SMD:R_0603_1608Metric,,,,\n'
+        "J201-J204,4,Receptacle,x,,,,2\n"
+        "C3-C5,,10u,x,,,,\n"
+    )
+    lines = bom.read_export(src)
+    assert lines[0].reference_list == ["R1", "R2", "R3", "R7"] and lines[2].quantity == 3  # counted without Qty
+    catalog = load_catalog(CATALOG / "passives", CATALOG / "ics")
+    build = {"dev": tmp_path / "bom-dev.csv"}
+    bom.write_builds(catalog, lines, build, tmp_path / "jlc.csv", tmp_path / "issues.csv")
+    dev = _rows(build["dev"])
+    assert dev[0]["Designator"] == "R1, R2, R3, R7" and dev[0]["Manufacturer PN"] == "RC0603FR-074K7L"
+    assert dev[1]["Designator"] == "J201, J202, J203, J204" and dev[1]["Qty"] == "8"
+    jlc = _rows(tmp_path / "jlc.csv")
+    assert jlc[0]["Designator"] == "R1,R2,R3,R7"  # JLCPCB matches each designator to the placement file

@@ -257,10 +257,20 @@ class ShowcaseError(BacError):
 class Finding:
     kind: str
     row: str
-    detail: str
+    detail: str  # Markdown: names from the library, the boards and the catalog in backticks, as the report shows them
+
+    @property
+    def text(self) -> str:
+        """The detail for the terminal and the JSON: names plain, quoted where they hold a space."""
+        return re.sub(r"`([^`]*)`", lambda m: repr(m.group(1)) if " " in m.group(1) else m.group(1), self.detail)
 
     def as_dict(self) -> dict[str, str]:
-        return {"kind": self.kind, "row": self.row, "detail": self.detail}
+        return {"kind": self.kind, "row": self.row, "detail": self.text}
+
+
+def _code(name: object) -> str:
+    """A name as inline code in a finding's detail; an empty one as ``''``."""
+    return f"`{name}`" if str(name) else "''"
 
 
 @dataclass(frozen=True, slots=True)
@@ -774,9 +784,10 @@ def _passive_placement(lib: Library, row: dict[str, str], findings: list[Finding
     if lib.footprint(footprint) is None:
         twin = (lib.pretty / (UNUSED_FILE + stem + FOOTPRINT_SUFFIX)).is_file()
         fallback = row.get("footprint", "")
-        detail = f"the bac library has no {stem}" + (f" (it has {UNUSED_FILE}{stem})" if twin else "")
+        detail = f"the bac library has no {_code(stem)}" + (f" (it has {_code(UNUSED_FILE + stem)})" if twin else "")
         footprint = fallback
-        findings.append(Finding("no bac footprint", row["id"], detail + (f"; placed {fallback}" if fallback else "")))
+        placed = f"; placed {_code(fallback)}" if fallback else ""
+        findings.append(Finding("no bac footprint", row["id"], detail + placed))
     note = "\n".join([row["id"], f"{row.get('grade', '')} {row.get('role', '')}".strip(), _qualified(row, "status")])
     return Placement(row, lib.symbol(name), "passive", row["value"], footprint, "", note)
 
@@ -823,21 +834,23 @@ def _part_placement(
     footprint = row.get("footprint", "")
     if own is not None or board is not None:
         symbol, how = (lib.symbol(own), "own") if own is not None else (board, "board")
-        shown = repr(own) if own is not None else f"{_lib_id(lib, symbol)} on {symbol.source}"
+        shown = _code(own) if own is not None else f"{_code(_lib_id(lib, symbol))} on {_code(symbol.source)}"
         default = symbol.value("Footprint") if own is not None else symbol.footprint
         if board is not None:
             findings.append(Finding("board symbol", row["id"], shown))
         if not footprint and default:
             footprint = default
-            findings.append(Finding("footprint from symbol", row["id"], f"{default} from {shown}"))
+            findings.append(Finding("footprint from symbol", row["id"], f"{_code(default)} from {shown}"))
         elif footprint and default and footprint != default:
-            findings.append(Finding("footprint differs", row["id"], f"row {footprint}; symbol {shown} {default}"))
+            findings.append(
+                Finding("footprint differs", row["id"], f"row {_code(footprint)}; symbol {shown} {_code(default)}")
+            )
     elif reference is not None and row.get("compat") in DROP_IN:
         symbol, how = reference, "slot"
     else:
         symbol, how = lib.symbol(PLACEHOLDER), "placeholder"
         _, parked = _live(lib, row["mpn"])
-        detail = f"the library has it as {parked[0]!r}" if parked else f"no symbol carries {row['mpn']}"
+        detail = f"the library has it as {_code(parked[0])}" if parked else f"no symbol carries {_code(row['mpn'])}"
         findings.append(Finding("symbol #unused" if parked else "no symbol", row["id"], detail))
     value = symbol.value("Value") if how != "placeholder" else row["mpn"]
     middle = row.get("role", "") + (f" · {row['compat']}" if row.get("compat") not in ("", "reference") else "")
@@ -860,14 +873,16 @@ def _further_placements(lib: Library, row: dict[str, str], findings: list[Findin
                 row, symbol, "also", symbol.value("Value"), symbol.value("Footprint"), row["mpn"], note, extra=index
             )
         )
-        findings.append(Finding("further symbol", row["id"], f"{name!r} carries the same part number; placed too"))
+        findings.append(Finding("further symbol", row["id"], f"{_code(name)} carries the same part number; placed too"))
     return out
 
 
 def _resolve_footprint(lib: Library, placement: Placement, findings: list[Finding]) -> None:
     row, reference = placement.row, placement.footprint
     if placement.symbol.flags.get("on_board") == "no":
-        findings.append(Finding("no footprint", row["id"], f"the symbol {placement.symbol.name!r} is not on the board"))
+        findings.append(
+            Finding("no footprint", row["id"], f"the symbol {_code(placement.symbol.name)} is not on the board")
+        )
         return
     if not reference:
         why = ", ".join(v for v in (row.get("role", ""), row.get("compat", "")) if v and v != "reference")
@@ -879,24 +894,26 @@ def _resolve_footprint(lib: Library, placement: Placement, findings: list[Findin
         if nickname == lib.footprint_nickname:
             twin = (lib.pretty / (UNUSED_FILE + name + FOOTPRINT_SUFFIX)).is_file()
             detail = (
-                f"the bac library has it as {UNUSED_FILE}{name}" if twin else f"{reference} is not in the bac library"
+                f"the bac library has it as {_code(UNUSED_FILE + name)}"
+                if twin
+                else f"{_code(reference)} is not in the bac library"
             )
         elif lib.stock is None:
-            detail = f"{reference}: no KiCad footprint folder configured ([showcase] kicad_footprints)"
+            detail = f"{_code(reference)}: no KiCad footprint folder configured (`[showcase] kicad_footprints`)"
         else:
-            detail = f"{reference} is not under {lib.stock}"
+            detail = f"{_code(reference)} is not under {_code(lib.stock)}"
         findings.append(Finding("footprint missing", row["id"], detail))
         return
     placement.library = found
     if nickname != lib.footprint_nickname and placement.how != "passive":
-        findings.append(Finding("stock footprint", row["id"], reference))
+        findings.append(Finding("stock footprint", row["id"], _code(reference)))
     ours = [m for m in found.models if "${" + LIB_VAR + "}" in m or not _VAR.search(m)]
     if not found.models:
-        findings.append(Finding("no 3D model", row["id"], f"{reference} names no model"))
+        findings.append(Finding("no 3D model", row["id"], f"{_code(reference)} names no model"))
     for model in ours:
         path = Path(model.replace("${" + LIB_VAR + "}", lib.root.as_posix()))
         if path.resolve().as_posix() not in lib.models and not path.is_file():
-            findings.append(Finding("3D model missing", row["id"], f"{reference} points at {model}"))
+            findings.append(Finding("3D model missing", row["id"], f"{_code(reference)} points at {_code(model)}"))
 
 
 def _passive_key(row: dict[str, str]) -> tuple:
@@ -1048,7 +1065,7 @@ def _passive_sheets(rows: list[dict[str, str]], lib: Library, findings: list[Fin
     for row in rows:
         if id(row) not in known:
             findings.append(
-                Finding("not placed", row["id"], f"grade {row.get('grade', '')!r} is neither dev nor flight")
+                Finding("not placed", row["id"], f"grade {_code(row.get('grade', ''))} is neither dev nor flight")
             )
     return sheets
 
@@ -1536,7 +1553,7 @@ def _report_text(show: Showcase, source: str) -> str:
             continue
         out += ["", f"## {title} ({len(found)})", ""] + ([lead, ""] if lead else [])
         out += ["| Row | Detail |", "| :-- | :-- |"]
-        out += [f"| `{f.row}` | {f.detail.replace('|', '/')} |" for f in found]
+        out += [f"| `{f.row}` | {f.detail.replace('|', chr(92) + '|')} |" for f in found]
     return "\n".join(out) + "\n"
 
 
