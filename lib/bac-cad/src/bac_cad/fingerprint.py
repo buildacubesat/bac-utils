@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+"""Geometry fingerprints: a few numbers per part that change whenever its geometry changes.
+
+A release stores the fingerprint of every released variant. A later build that differs from it means the
+geometry changed, and the part needs at least a patch version bump. :func:`measure` needs FreeCAD;
+:func:`compare` and the JSON helpers are pure Python.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+__all__ = ["measure", "compare", "load", "dump"]
+
+# Tolerances: STEP round trips and OpenCascade versions move values in the last digits only.
+TOL_LENGTH = 1e-4  # mm, bounding box and center of mass
+TOL_REL = 1e-6  # relative, volume and area
+
+
+def measure(shape) -> dict:
+    """fingerprint of a FreeCAD Part shape"""
+    bb = shape.BoundBox
+    com = shape.CenterOfMass if shape.Solids else shape.BoundBox.Center
+    faces: dict[str, int] = {}
+    for f in shape.Faces:
+        kind = type(f.Surface).__name__
+        faces[kind] = faces.get(kind, 0) + 1
+    return {
+        "solids": len(shape.Solids),
+        "volume": round(shape.Volume, 4),
+        "area": round(shape.Area, 4),
+        "bbox": [round(v, 5) for v in (bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax)],
+        "center_of_mass": [round(v, 5) for v in (com.x, com.y, com.z)],
+        "faces": dict(sorted(faces.items())),
+    }
+
+
+def compare(old: dict, new: dict) -> list[str]:
+    """differences between two fingerprints, empty when they match"""
+    out = []
+    for key in ("solids", "faces"):
+        if old.get(key) != new.get(key):
+            out.append(f"{key}: {old.get(key)} -> {new.get(key)}")
+    for key in ("volume", "area"):
+        a, b = old.get(key, 0.0), new.get(key, 0.0)
+        if abs(a - b) > TOL_REL * max(abs(a), abs(b), 1.0):
+            out.append(f"{key}: {a:.4f} -> {b:.4f}")
+    for key in ("bbox", "center_of_mass"):
+        a, b = old.get(key, []), new.get(key, [])
+        if len(a) != len(b) or any(abs(x - y) > TOL_LENGTH for x, y in zip(a, b, strict=False)):
+            out.append(f"{key}: {a} -> {b}")
+    return out
+
+
+def load(path) -> dict:
+    """{variant name: fingerprint} from a JSON file, empty if it does not exist"""
+    p = Path(path)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def dump(path, prints: dict) -> None:
+    Path(path).write_text(json.dumps(prints, indent=2, sort_keys=True) + "\n", encoding="utf-8")

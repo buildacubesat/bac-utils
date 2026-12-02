@@ -10,6 +10,7 @@ This table is the record of what exists and what is planned. The status is one o
 
 | Tool | Type | Domain | What it does | Status | Version |
 | :-- | :-- | :-- | :-- | :-- | :-- |
+| [`bac-cad`](lib/bac-cad/) | library | CAD | Shared helpers for scripted FreeCAD parts: anodize compensation, geometry helpers, settings from the environment, STEP, STL and 3MF export with mesh checks, geometry fingerprints, the `freecadcmd` script guard; FreeCAD's Python cannot install packages, so CAD repositories vendor a tagged copy | `RELEASED` | v0.1.0 |
 | [`bac-common`](lib/bac-common/) | library | CLI scaffold | Shared CLI scaffold: standard flags, TOML config, `.env` loading, `--init` helpers, the BAC terminal profile, error boundary, span-preserving s-expression parser, STEP header metadata, the part-catalog reader and resolver, Google Sheets reader (`gsheets` extra), test harness | `RELEASED` | v0.6.1 |
 | [`bac-kicad-common`](lib/bac-kicad-common/) | library | KiCad | Shared KiCad library tooling: TOML field rules, property rendering for KiCad 9 and 10, span edits, write-back with backup | `RELEASED` | v0.1.1 |
 | [`bac-suite-db`](lib/bac-suite-db/) | library | ops | Shared PostgreSQL layer of the operations suite: `bac.items` and `bac.catalog`, bootstrap config and the DSN in `.env`, the SKU scheme as a parser, an engine registry, the `bac-db` command (migrate, import, export, status) | `RELEASED` | v0.1.1 |
@@ -81,7 +82,7 @@ The engineering notebooks under `notebooks/` – link budget, optical payload, p
 ## 4. Layout
 
 ```
-lib/       shared libraries (bac-common, bac-kicad-common, bac-suite-db)
+lib/       shared libraries (bac-cad, bac-common, bac-kicad-common, bac-suite-db)
 notebooks/ engineering notebooks (marimo, single files, published for the community)
 tools/     one directory per CLI tool, installable with uv tool install; the antenna optimizer's
            simulation output (runs/) stays out of git and the kept runs live in bac-hardware
@@ -111,6 +112,7 @@ Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md) for how cha
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.29.0 | 2026-12-02 | `bac-cad` v0.1.0 joins as a library: the shared helpers for scripted FreeCAD parts, grown from the bac-kit-case port's geometry and export code: anodize compensation, geometry helpers, settings from the environment, STEP, STL and 3MF export with mesh checks, geometry fingerprints and the `freecadcmd` script guard. CAD repositories vendor a tagged copy (`bac-cad-v0.1.0`); bac-structure is the first. |
 | 0.28.4 | 2026-12-02 | `bac-kicad-generate-artifacts` v0.8.2 with `bac-common` v0.6.1: kicad-cli's designator ranges (`C3-C6`) are opened, so `--freeze` writes the part fields and a `Build` DNP into every part of a range and the JLCPCB file names each designator. `bac-kicad-maintain` v1.6.1: the showcase report sets its names as inline code. |
 | 0.28.3 | 2026-11-30 | `bac-convention-check` v0.3.2: rule A2 skips inline code, link targets, file names as link text, reference definitions, HTML links and URLs, through a new `mask` field for regex rules. |
 | 0.28.2 | 2026-11-29 | `bac-design-tokens` v0.2.0: `--export FILE` and `--self-hosted-fonts`, so the docs site in bac-docs takes `tokens.css` as a generated file without the Google Fonts imports. |
