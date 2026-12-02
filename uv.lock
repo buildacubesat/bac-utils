@@ -21,6 +21,7 @@ members = [
     "bac-antenna-optimizer",
     "bac-antenna-visualizer",
     "bac-brand-assets",
+    "bac-cad",
     "bac-cad-preview",
     "bac-can-up",
     "bac-common",
@@ -272,6 +273,21 @@ requires-dist = [
     { name = "rich", specifier = ">=13.7" },
     { name = "shapely", specifier = ">=2.0" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.0" }]
+
+[[package]]
+name = "bac-cad"
+version = "0.1.0"
+source = { editable = "lib/bac-cad" }
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.0" }]

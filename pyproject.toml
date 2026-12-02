@@ -41,7 +41,7 @@ ignore = ["B008"]
 "ops/*/src/*/notebook.py" = ["E501", "B018", "F841"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["bac_common", "bac_kicad_common", "bac_suite_db", "notebook_harness", "bac_vse_tools"]
+known-first-party = ["bac_cad", "bac_common", "bac_kicad_common", "bac_suite_db", "notebook_harness", "bac_vse_tools"]
 
 [tool.pytest.ini_options]
 testpaths = ["lib", "tools", "notebooks", "ops", "blender"]
