@@ -8,8 +8,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten'",
     "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform == 'emscripten'",
@@ -29,6 +29,7 @@ members = [
     "bac-csr-ingest",
     "bac-design-export",
     "bac-design-tokens",
+    "bac-imu-view",
     "bac-issue-print",
     "bac-kicad-common",
     "bac-kicad-generate-artifacts",
@@ -294,7 +295,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-cad-preview"
-version = "0.5.2"
+version = "0.6.0"
 source = { editable = "tools/bac-cad-preview" }
 dependencies = [
     { name = "bac-common" },
@@ -524,6 +525,21 @@ requires-dist = [
 dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
+name = "bac-imu-view"
+version = "0.1.0"
+source = { editable = "tools/bac-imu-view" }
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.0" }]
+
+[[package]]
 name = "bac-issue-print"
 version = "0.2.1"
 source = { editable = "tools/bac-issue-print" }
@@ -569,9 +585,10 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-generate-artifacts"
-version = "0.8.2"
+version = "0.9.0"
 source = { editable = "tools/bac-kicad-generate-artifacts" }
 dependencies = [
+    { name = "bac-cad-preview" },
     { name = "bac-common" },
     { name = "pillow" },
     { name = "qrcode" },
@@ -585,6 +602,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "bac-cad-preview", editable = "tools/bac-cad-preview" },
     { name = "bac-common", editable = "lib/bac-common" },
     { name = "pillow", specifier = ">=10.1" },
     { name = "qrcode", specifier = ">=7.4" },
@@ -1685,8 +1703,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten'",
 ]
 dependencies = [
@@ -3714,8 +3732,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9a/80/db0b4559e57ec36362bedbb05530a87fafbcb6067708c946967a41d449e7/numpy-2.5.2.tar.gz", hash = "sha256:d482d171c406ae88c5b19cad3b6a1c4c5209f886ab74bc44c2c865c23f52d860", size = 20773161, upload-time = "2026-08-09T13:48:27.962Z" }
@@ -5574,8 +5592,8 @@ resolution-markers = [
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform == 'emscripten'",
     "python_full_version >= '3.14' and python_full_version < '4' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten'",
 ]
 dependencies = [

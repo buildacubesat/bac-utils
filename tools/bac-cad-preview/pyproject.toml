@@ -1,7 +1,7 @@
 [project]
 name = "bac-cad-preview"
-version = "0.5.2"
-description = "Render STEP, STL and 3MF files to square WebP previews framed like the BAC KiCad board renders, with an X/Y/Z scale gizmo."
+version = "0.6.0"
+description = "Render STEP, STL, 3MF and GLB files to square WebP previews with an X/Y/Z scale gizmo; the renderer of the BAC board and part previews."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"

@@ -34,6 +34,10 @@ class Lighting:
         default_factory=lambda: [((0.0, 0.0, 1.0), 0.30), ((-0.4, 0.6, 0.7), 0.44)]
     )
     world_top: float = 0.20  # light along the model's Zp axis (board normal), like KiCad's side lights at elevation 90
+    lift: float = 0.0  # raises every color toward white by this fraction, so near-black parts keep their shading
+
+
+BOARD_LIFT = 0.08  # populated boards: connector bodies are pure black and would render as flat silhouettes
 
 
 @dataclass
@@ -121,6 +125,8 @@ def render(
     D = depth[f].astype(np.float32)
     I, fnorm = shade(mesh, rot, lighting)  # noqa: E741
     albedo = mesh.colors.astype(np.float32)
+    if lighting.lift:
+        albedo = albedo * (1.0 - lighting.lift) + lighting.lift
 
     W = H = size
     zbuf = np.full(W * H, np.inf, np.float32)

@@ -12,7 +12,8 @@ import numpy as np
 from bac_common.errors import BacError
 
 STEP_SUFFIXES = {".step", ".stp"}
-MESH_SUFFIXES = {".stl", ".obj", ".ply", ".3mf", ".off", ".glb", ".gltf"}
+GLTF_SUFFIXES = {".glb", ".gltf"}
+MESH_SUFFIXES = {".stl", ".obj", ".ply", ".3mf", ".off"} | GLTF_SUFFIXES
 SUPPORTED_SUFFIXES = STEP_SUFFIXES | MESH_SUFFIXES
 
 SMOOTH_ANGLE_DEG = 30.0  # mesh formats: vertex normals averaged below this crease angle
@@ -73,10 +74,15 @@ def step_available() -> bool:
     return True
 
 
-def load(path: Path, default_color: tuple[float, float, float], deflection: float | None = None) -> Mesh:
+def load(path: Path, default_color: tuple[float, float, float], deflection: float | None = None, board=None) -> Mesh:
+    """Load any supported file. ``board`` (a :class:`~.gltf.BoardColors`) applies to KiCad board GLB exports."""
     k = kind_of(path)
     if k == "step":
         return load_step(path, default_color, deflection)
+    if path.suffix.lower() in GLTF_SUFFIXES:
+        from .gltf import load_gltf  # imported here: gltf builds on this module
+
+        return load_gltf(path, default_color, board)
     if k == "mesh":
         return load_mesh(path, default_color)
     raise LoadError(f"Unsupported file type {path.suffix!r}.")

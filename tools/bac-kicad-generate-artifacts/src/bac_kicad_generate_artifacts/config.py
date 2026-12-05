@@ -4,8 +4,8 @@
 Everything has a default, so the tool runs without a config file. The file
 is where a project records what is specific to it: the output root, the
 asset prefix and hardware repository name, author and organization for the
-STEP header, the BOM scheme and field list, the part catalogs, the iBOM plugin path and
-the QR marker.
+STEP header, the render engine and mask color, the BOM scheme and field list, the part
+catalogs, the iBOM plugin path and the QR marker.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from bac_common import config as bac_config
 from bac_common.errors import ConfigError
 
 from . import TOOL_NAME
+from .render import ENGINES, MASK_DEFAULT, check_mask
 
 __all__ = ["Settings", "load_settings", "config_template", "find_ibom_script", "desktop_dir"]
 
@@ -65,6 +66,8 @@ class Settings:
     hardware_root: str = "bac-hardware"
     author: str = ""
     organization: str = ""
+    render_engine: str = "bac"
+    render_mask: str = MASK_DEFAULT
     bom_scheme: str = "thin"
     bom_fields: str = ""  # empty: the scheme's columns
     bom_labels: str = ""
@@ -127,7 +130,14 @@ def load_settings(config_path: str | os.PathLike[str] | None) -> Settings:
     data = bac_config.load_toml(TOOL_NAME, config_path)
     output, naming, meta = _table(data, "output"), _table(data, "naming"), _table(data, "metadata")
     bom, ibom, qr = _table(data, "bom"), _table(data, "ibom"), _table(data, "qr")
-    catalog = _table(data, "catalog")
+    catalog, render = _table(data, "catalog"), _table(data, "render")
+    engine = _text(render, "engine", "bac")
+    if engine not in ENGINES:
+        raise ConfigError(f"engine in [render] must be one of {', '.join(ENGINES)}, not {engine!r}.")
+    try:
+        mask = check_mask(_text(render, "mask_color", MASK_DEFAULT) or MASK_DEFAULT)
+    except ValueError as exc:
+        raise ConfigError(f"mask_color in [render]: {exc}.") from exc
     root = _text(output, "root", "")
     passives, ics = _text(catalog, "passives", ""), _text(catalog, "ics", "")
     other, parts = _text(catalog, "other", ""), _text(catalog, "parts", "")
@@ -149,6 +159,8 @@ def load_settings(config_path: str | os.PathLike[str] | None) -> Settings:
         hardware_root=_text(naming, "hardware_root", "bac-hardware"),
         author=_text(meta, "author", ""),
         organization=_text(meta, "organization", ""),
+        render_engine=engine,
+        render_mask=mask,
         bom_scheme=scheme,
         bom_fields=_text(bom, "fields", ""),
         bom_labels=_text(bom, "labels", ""),
@@ -188,6 +200,14 @@ hardware_root = "bac-hardware"
 # Written into the STEP file header (FILE_NAME author and organization) when the exporter left them empty.
 author = ""
 organization = ""
+
+[render]
+# "bac": the BAC renderer on the board's GLB export – the look of the structure previews, with the scale
+# gizmo (README §3.1). "kicad": kicad-cli's own raytraced render, without a gizmo. --render overrides.
+engine = "bac"
+# Solder mask of the bac render: "default" (the BAC green on every board), "board" (the color in the
+# board's stackup) or a color – green, red, blue, purple, black, white, yellow or #RRGGBB. --mask-color overrides.
+mask_color = "default"
 
 [bom]
 # "thin": the schematic carries Value, Footprint and Manufacturer PN and the catalogs supply the rest

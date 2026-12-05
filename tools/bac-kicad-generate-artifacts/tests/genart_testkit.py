@@ -7,6 +7,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import numpy as np
+from bac_cad_preview.gltf import write_glb
 from bac_kicad_generate_artifacts.runner import Runner, Tools
 from PIL import Image
 
@@ -69,6 +71,28 @@ def _png(path: Path, size: tuple[int, int], box: tuple[int, int, int, int]) -> N
     img.save(path)
 
 
+def _board_glb(path: Path, stem: str) -> None:
+    """A 40 × 25 mm board the way kicad-cli names its parts, with one black package on it (meters, Y up)."""
+
+    def box(extents, center=(0.0, 0.0, 0.0)):
+        x, y, z = (e / 2 for e in extents)
+        corners = np.array([[sx * x, sy * y, sz * z] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
+        faces = [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6]]
+        faces += [[0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]
+        return corners + np.asarray(center), np.asarray(faces)
+
+    top = 0.0008
+    write_glb(
+        path,
+        [
+            (f"{stem}_PCB", *box((0.040, 0.0016, 0.025)), (0.15, 0.17, 0.07)),
+            (f"{stem}_pad", *box((0.002, 0.00004, 0.002), (0.012, top + 0.00002, 0.0)), (0.2, 0.2, 0.2)),
+            (f"{stem}_silkscreen", *box((0.006, 0.00002, 0.001), (-0.010, top + 0.00001, 0.0)), (0.9, 0.9, 0.9)),
+            ("SOIC-8", *box((0.005, 0.0015, 0.004), (0.0, top + 0.00075, 0.0)), (0.0, 0.0, 0.0)),
+        ],
+    )
+
+
 class FakeRunner(Runner):
     """Writes plausible outputs for every kicad-cli subcommand; ``fail`` names subcommands that exit 1.
 
@@ -80,6 +104,7 @@ class FakeRunner(Runner):
         super().__init__(dry_run=dry_run)
         self.fail = fail or set()
         self.pcbnew = pcbnew
+        self.glb_stderr = ""  # what kicad-cli prints beside the GLB export, such as a missing 3D model
         self.display_names = {"In1.Cu": "In1.Cu GND", "In2.Cu": "In2.Cu PWR", "F.Cu MIX": "F.Cu MIX"}
 
     def __call__(
@@ -96,7 +121,10 @@ class FakeRunner(Runner):
         for name in self.fail:
             if name in words:
                 return self._fail(cmd, check)
-        if words.startswith("pcb render"):
+        if words.startswith("pcb export glb"):
+            _board_glb(Path(_arg(cmd, "--output")), Path(cmd[-1]).stem)
+            return subprocess.CompletedProcess(cmd, 0, "", self.glb_stderr)
+        elif words.startswith("pcb render"):
             _png(Path(_arg(cmd, "--output")), (2160, 2160), (400, 700, 1700, 1400))
         elif words.startswith("pcb export svg"):
             Path(_arg(cmd, "--output")).write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")

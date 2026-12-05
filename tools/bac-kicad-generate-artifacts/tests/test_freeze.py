@@ -59,8 +59,10 @@ def test_target_is_a_sibling_of_the_project_folder(synth: Path):
 
 
 def test_flight_freeze_writes_the_fields_and_the_dnp(synth: Path, catalog):
+    (synth / "power.kicad_sch.bak").write_text("an older sheet a tool left behind")
     target, frozen = _freeze(synth, catalog, "flight")
     assert target.is_dir() and not (target / "fp-info-cache").exists()
+    assert not list(target.glob("*.bak"))
     assert sorted(p.name for p in target.iterdir()) == [
         "FROZEN.md", "bac-synth-v2.kicad_pcb", "bac-synth-v2.kicad_pro", "bac-synth-v2.kicad_sch", "power.kicad_sch",
     ]  # fmt: skip
