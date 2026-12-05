@@ -38,6 +38,7 @@ from bac_common.errors import BacError, UsageError
 from . import TOOL_NAME, __version__
 from .config import BOM_SCHEMES, Settings, config_template, desktop_dir, find_ibom_script, load_settings
 from .project import discover, make_plan
+from .render import ENGINES, check_mask
 from .runner import Runner, Tools, find_tools
 from .stages import STAGE_NAMES, Context, legacy_fields, select_stages
 
@@ -68,6 +69,8 @@ def build_parser():
     p.add_argument("--skip", metavar="STAGES", help="skip these stages")
     p.add_argument("--ibom", action="store_true", help="also build the interactive HTML BOM (plugin from --init)")
     p.add_argument("--qr", metavar="TEXT", help="replace QR_MARKER text boxes with a QR code of TEXT")
+    p.add_argument("--render", metavar="ENGINE", choices=ENGINES, help="bac (default, with scale gizmo) or kicad")
+    p.add_argument("--mask-color", metavar="COLOR", help="bac render's mask: default, board, a name or #RRGGBB")
     p.add_argument("--bom-scheme", metavar="SCHEME", choices=BOM_SCHEMES, help="thin (default) or legacy; see [bom]")
     p.add_argument("--freeze", metavar="BUILD", choices=GRADES, help="also write <project>-frozen-BUILD (dev|flight)")
     p.add_argument("--patch", metavar="N", type=int, help="patch revision on the tags (v1r2 → v1r2.N)")
@@ -114,6 +117,8 @@ class Run:
     ibom: bool
     scheme: str
     freeze: str
+    render: str
+    mask: str
     patch: int | None
     open: bool
     dry_run: bool
@@ -190,6 +195,8 @@ def process(kicad_dir: Path, run: Run) -> bool:
         catalog=run.catalog,
         scheme=run.scheme,
         freeze=run.freeze,
+        render=run.render,
+        mask=run.mask,
         spinner=ui.spinner,
     )
     if not run.dry_run:
@@ -251,6 +258,10 @@ def _main(argv: list[str], debug: bool) -> int:
     if "freeze" in only and not args.freeze:
         raise UsageError("--only freeze needs the build.", "Pass --freeze dev or --freeze flight.")
     settings = load_settings(args.config)
+    try:
+        mask = check_mask(args.mask_color) if args.mask_color is not None else settings.render_mask
+    except ValueError as exc:
+        raise UsageError(f"--mask-color: {exc}.") from exc
     scheme = args.bom_scheme or settings.bom_scheme
     if scheme == "legacy":
         catalog = Catalog()  # a legacy project carries its parts; the catalogs are not read
@@ -274,6 +285,8 @@ def _main(argv: list[str], debug: bool) -> int:
         ibom=args.ibom,
         scheme=scheme,
         freeze=args.freeze or "",
+        render=args.render or settings.render_engine,
+        mask=mask,
         patch=args.patch,
         open=args.open,
         dry_run=args.dry_run,
@@ -287,6 +300,11 @@ def _main(argv: list[str], debug: bool) -> int:
         ui.warn(ui.esc(f"Config: {note}."))
     if run.freeze and ("freeze" in skip or (only and "freeze" not in only)):
         ui.warn(f"--freeze {run.freeze} given, but the freeze stage is not in this run's stages.")
+    if run.render == "kicad":
+        ui.dim(
+            "render kicad – kicad-cli's own render, no scale gizmo"
+            + (", --mask-color unused" if args.mask_color else "")
+        )
     if scheme == "legacy":
         ui.dim("bom scheme legacy – the symbols' own fields, no catalog resolution")
     elif run.catalog:

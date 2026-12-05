@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from bac_kicad_generate_artifacts.config import Settings
 from bac_kicad_generate_artifacts.project import discover, make_plan
+from bac_kicad_generate_artifacts.render import board_colors, check_mask, missing_models, stackup_colors
 from bac_kicad_generate_artifacts.runner import Runner, find_tools
 from bac_kicad_generate_artifacts.stages import (
     Context,
@@ -74,8 +75,69 @@ def test_runner_reports_failures(tmp_path: Path):
     assert dry(["anything"]).returncode == 0 and dry.commands == [["anything"]]
 
 
-def test_render_stage_writes_a_square_webp(synth, tmp_path):
-    ctx = _ctx(synth, tmp_path / "o", FakeRunner())
+def test_render_stage_renders_the_glb_export_with_the_gizmo(synth, tmp_path):
+    runner = FakeRunner()
+    runner.glb_stderr = (
+        "Could not add 3D model for U502.\nFile not found: x.step\n" + "Could not add 3D model for J1.\n" * 2
+    )
+    ctx = _ctx(synth, tmp_path / "o", runner)
+    ctx.plan.out_dir.mkdir(parents=True)
+    note = stage_render(ctx)
+    assert ctx.plan.render_webp.is_file()
+    assert "KB, 48 triangles, gizmo 5 mm" in note and note.endswith("no 3D model for U502, J1")
+    export = runner.commands[0]
+    assert export[1:4] == ["pcb", "export", "glb"] and export[-1] == str(ctx.plan.project.pcb_file)
+    assert {"--subst-models", "--include-pads", "--include-silkscreen", "--no-dnp"} <= set(export)
+    with Image.open(ctx.plan.render_webp) as im:
+        assert im.size == (720, 720) and im.mode == "RGBA"
+        # the board in the BAC green, the gizmo in the bottom left corner, nothing in the top left
+        r, g, b, a = im.getpixel((250, 400))
+        assert a == 255 and g > r and g > b
+        assert im.crop((0, 600, 150, 720)).getchannel("A").getbbox() is not None
+        assert im.crop((0, 0, 60, 60)).getchannel("A").getbbox() is None
+    assert not (ctx.plan.work_dir / "render.glb").exists()
+
+
+def test_render_stage_takes_the_mask_from_the_board_or_the_flag(synth, tmp_path):
+    board = synth / "bac-synth-v2.kicad_pcb"
+    stackup = (
+        '(setup\n\t\t(stackup\n\t\t\t(layer "F.Mask"\n\t\t\t\t(type "Top Solder Mask")\n\t\t\t\t(color "Blue")\n'
+        '\t\t\t\t(thickness 0.01)\n\t\t\t)\n\t\t\t(copper_finish "HAL lead-free")\n\t\t)\n'
+    )
+    text = board.read_text()
+    assert "(setup" in text
+    board.write_text(text.replace("(setup", stackup, 1))
+    assert stackup_colors(board) == ("Blue", "HAL lead-free")
+    assert board_colors(board, "default")[1] == "" and board_colors(board, "board")[1] == "mask Blue"
+    assert board_colors(board, "board")[0].mask == board_colors(board, "blue")[0].mask
+    assert board_colors(board, "#FF0000")[0].mask == (1.0, 0.0, 0.0)
+    assert board_colors(board, "default")[0].finish != board_colors(tmp_path / "missing.kicad_pcb", "default")[0].finish
+    ctx = _ctx(synth, tmp_path / "o", FakeRunner(), mask="board")
+    ctx.plan.out_dir.mkdir(parents=True)
+    assert "mask Blue" in stage_render(ctx)
+    with Image.open(ctx.plan.render_webp) as im:
+        r, g, b, _ = im.getpixel((250, 400))
+    assert b > g > r
+    board.write_text(board.read_text().replace('(color "Blue")', '(color "Matte teal")'))
+    assert board_colors(board, "board")[1] == "mask 'Matte teal' unknown, green"
+
+
+def test_mask_values_and_missing_models():
+    assert check_mask(" Board ") == "Board" and check_mask("default") == "default" and check_mask("#abc") == "#abc"
+    with pytest.raises(ValueError):
+        check_mask("teal")
+    assert missing_models("") == [] and missing_models("Wire self-interference check failed\n") == []
+
+
+def test_render_stage_dry_run_names_the_export_and_writes_nothing(synth, tmp_path):
+    runner = FakeRunner(dry_run=True)
+    ctx = _ctx(synth, tmp_path / "o", runner, mask="red")
+    assert stage_render(ctx) == "mask red"
+    assert [c[1:4] for c in runner.commands] == [["pcb", "export", "glb"]] and not (tmp_path / "o").exists()
+
+
+def test_render_stage_with_the_kicad_engine(synth, tmp_path):
+    ctx = _ctx(synth, tmp_path / "o", FakeRunner(), render="kicad")
     ctx.plan.out_dir.mkdir(parents=True)
     note = stage_render(ctx)
     assert ctx.plan.render_webp.is_file() and note.endswith("KB")
@@ -94,6 +156,11 @@ def test_render_stage_without_output_is_an_error(synth, tmp_path):
 
     ctx = _ctx(synth, tmp_path / "o", Silent())
     ctx.plan.out_dir.mkdir(parents=True)
+    ctx.plan.render_webp.write_bytes(b"the last run's picture")
+    with pytest.raises(ExternalToolError, match="no board model"):
+        stage_render(ctx)
+    assert not ctx.plan.render_webp.exists()
+    ctx.render = "kicad"
     with pytest.raises(ExternalToolError, match="no render"):
         stage_render(ctx)
 

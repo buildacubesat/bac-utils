@@ -31,8 +31,11 @@ from bac_common.sexp import Atom, Edit, Node, line_indent, quoted
 __all__ = ["FIELDS", "Frozen", "freeze_project", "target_dir"]
 
 FIELDS = ("Manufacturer PN", "LCSC", "Digikey")  # written in this order after the last property
-# Folders and files a project copy does not need (the QR stage's list).
-COPY_IGNORE = shutil.ignore_patterns("*-backups", ".git", "__pycache__", "fp-info-cache", "*.lck", "~*", "*.kicad_prl")
+# Folders and files a project copy does not need (the QR stage's list): KiCad's backups, caches, locks and
+# local settings, and the .bak files that tools which edit a project in place leave beside it.
+COPY_IGNORE = shutil.ignore_patterns(
+    "*-backups", ".git", "__pycache__", "fp-info-cache", "*.lck", "~*", "*.kicad_prl", "*.bak"
+)
 
 
 @dataclass

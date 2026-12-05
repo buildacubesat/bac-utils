@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""bac-cad-preview – STEP, STL and 3MF files to square WebP previews.
+"""bac-cad-preview – STEP, STL, 3MF and GLB files to square WebP previews.
 
 A batch tool: every input becomes ``<stem>.webp`` beside it or in ``--out-dir``.
 Previews are regenerated on purpose, so an existing output is overwritten in
@@ -18,22 +18,20 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image
-
 from bac_common import cli as bac_cli
 from bac_common import ui
 from bac_common.errors import UsageError
 
 from . import TOOL_NAME, __version__
 from .camera import DEFAULT_FACE, DEFAULT_ROTATE, FLAT_RATIO, auto_face, normalize_face, parse_rotate, view_rotation
-from .gizmo import GizmoSpec, choose_unit, draw_gizmo
-from .image import OUTPUT_SIZE, crop_pad_square_resize_rgba, write_webp
+from .gltf import BoardColors, mask_color
+from .image import write_webp
 from .mesh import STEP_INSTALL_HINT, SUPPORTED_SUFFIXES, LoadError, hex_to_rgb, kind_of, load, step_available
-from .raster import render
+from .preview import make_preview
 
 STEP_COLOR = "#A9ADB2"  # neutral gray for STEP faces without a color
 MESH_COLOR = "#DA291C"  # RBF red for STL/3MF/OBJ/PLY: these parts are not for flight
-DESCRIPTION = "Render STEP, STL and 3MF files to WebP previews framed like the KiCad renders."
+DESCRIPTION = "Render STEP, STL, 3MF and GLB files to WebP previews with a scale gizmo."
 
 
 @dataclass
@@ -44,6 +42,8 @@ class Options:
     face: str
     flat_ratio: float
     color: tuple[float, float, float] | None
+    mask: tuple[float, float, float] | None
+    mask_text: str
     gizmo_unit: float | None
     gizmo: bool
     edges: bool
@@ -70,7 +70,7 @@ def build_parser():
     )
     p.usage = f"{TOOL_NAME} [options] FILE [FILE ...]"
     rot_default = ",".join(f"{a:g}" for a in DEFAULT_ROTATE)
-    p.add_argument("files", nargs="+", metavar="FILE", help="STEP/STP, STL, OBJ, PLY, 3MF files")
+    p.add_argument("files", nargs="+", metavar="FILE", help="STEP/STP, STL, OBJ, PLY, 3MF, GLB files")
     p.add_argument("--out-dir", metavar="DIR", help="output directory (default: next to each input)")
     p.add_argument(
         "--face", metavar="AXIS", default=DEFAULT_FACE, help="axis toward the viewer: auto, xp, xm, yp, ym, zp, zm"
@@ -86,6 +86,7 @@ def build_parser():
         "--rotate", metavar="X,Y,Z", default=rot_default, help=f"kicad-cli --rotate angles (default {rot_default})"
     )
     p.add_argument("--color", metavar="HEX", help="color for faces without one (RBF red; gray for STEP)")
+    p.add_argument("--mask-color", metavar="COLOR", help="KiCad board GLB: solder mask, a name or hex (green)")
     p.add_argument("--gizmo-unit", metavar="MM", type=float, help="gizmo main unit in mm (default: auto, 1-2-5 series)")
     p.add_argument("--no-gizmo", action="store_true", help="omit the scale gizmo")
     p.add_argument("--no-edges", action="store_true", help="omit the thin edge lines")
@@ -99,6 +100,7 @@ def parse_options(argv: list[str]) -> Options:
         face = normalize_face(args.face)
         rotate = parse_rotate(args.rotate)
         color = hex_to_rgb(args.color) if args.color else None
+        mask = mask_color(args.mask_color) if args.mask_color is not None else None
     except ValueError as e:
         raise UsageError(str(e)) from e
     if args.flat_ratio < 1:
@@ -117,6 +119,8 @@ def parse_options(argv: list[str]) -> Options:
         face=face,
         flat_ratio=args.flat_ratio,
         color=color,
+        mask=mask,
+        mask_text=(args.mask_color or "").strip(),
         gizmo_unit=args.gizmo_unit,
         gizmo=not args.no_gizmo,
         edges=not args.no_edges,
@@ -156,12 +160,14 @@ def render_file(src: Path, dst: Path, opt: Options) -> dict:
     t0 = time.perf_counter()
     with ui.spinner(f"Loading {ui.esc(src.name)}"):
         fallback = opt.color or hex_to_rgb(STEP_COLOR if kind_of(src) == "step" else MESH_COLOR)
-        mesh = load(src, fallback, opt.deflection)
+        mesh = load(src, fallback, opt.deflection, BoardColors(mask=opt.mask) if opt.mask else None)
     size = mesh.size_mm()
     extra = ""
     if mesh.stats.get("format") == "step":
         extra = f", {mesh.stats['parts']} parts, deflection {mesh.stats['deflection_mm']:.3g} mm"
-    if mesh.stats.get("colored"):
+    if mesh.stats.get("board"):
+        colored = "KiCad board, mask " + (opt.mask_text if opt.mask else "green")
+    elif mesh.stats.get("colored"):
         colored = "model colors"
     elif opt.color:
         colored = "--color"
@@ -173,7 +179,9 @@ def render_file(src: Path, dst: Path, opt: Options) -> dict:
     )
 
     face, auto = opt.face, False
-    if face == "auto":
+    if face == "auto" and mesh.stats.get("board"):
+        face, auto = "zp", True  # the board view, whatever the parts on it add to its height
+    elif face == "auto":
         face, flat = auto_face(size, opt.flat_ratio)
         auto = True
         if flat:
@@ -185,22 +193,15 @@ def render_file(src: Path, dst: Path, opt: Options) -> dict:
         def advance(fraction: float) -> None:
             progress.update(task, completed=round(fraction * 100))
 
-        result = render(mesh, rot, edges=opt.edges, progress=advance)
-    framed = crop_pad_square_resize_rgba(Image.fromarray(result.image, "RGBA"))
-    px_per_mm = result.px_per_mm * framed.scale
-    img = framed.image
-    unit = None
-    if opt.gizmo:
-        unit = opt.gizmo_unit if opt.gizmo_unit else choose_unit(px_per_mm)
-        img = draw_gizmo(img, GizmoSpec(unit_mm=unit, px_per_mm=px_per_mm, rot=rot, size=OUTPUT_SIZE))
+        preview = make_preview(mesh, rot, edges=opt.edges, gizmo=opt.gizmo, gizmo_unit=opt.gizmo_unit, progress=advance)
     existed = dst.exists()
-    nbytes = write_webp(img, dst)
+    nbytes = write_webp(preview.image, dst)
     return {
         "bytes": nbytes,
         "seconds": time.perf_counter() - t0,
-        "unit": unit,
+        "unit": preview.unit_mm,
         "face": face + (" auto" if auto else ""),
-        "px_per_mm": px_per_mm,
+        "px_per_mm": preview.px_per_mm,
         "overwritten": existed,
     }
 

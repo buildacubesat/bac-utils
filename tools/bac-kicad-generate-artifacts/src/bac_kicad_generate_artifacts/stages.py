@@ -5,7 +5,9 @@ Every stage is a function of a :class:`Context` that returns a short note
 for its ✓ line (``"21 KB"``, ``"11 files"``). Stages talk to kicad-cli
 through ``ctx.run`` (a :class:`~.runner.Runner`), so a dry run records the
 commands and writes nothing. Image work happens in Pillow: the render and
-the pinout are saved as lossless WebP without an external encoder.
+the pinout are saved as lossless WebP without an external encoder. The render
+itself is made by :mod:`bac_cad_preview` from the board's GLB export
+(:mod:`.render`); ``kicad-cli pcb render`` stays as the other engine.
 
 Targets kicad-cli 10.x (:data:`~.runner.TARGET_KICAD`). Zone fills are
 exported as saved – ``--check-zones`` is never passed, so a panel's fills
@@ -30,6 +32,7 @@ from bac_common.catalog import Catalog, resolve
 from bac_common.errors import ConfigError, ExternalToolError
 
 from . import TOOL_NAME, __version__, bom
+from . import render as bac_render
 from .config import LEGACY_FIELDS, Settings
 from .freeze import COPY_IGNORE, freeze_project, target_dir
 from .project import Plan, normalize_export_names, rewrite_gbrjob
@@ -38,7 +41,8 @@ from .runner import Runner, Tools
 
 __all__ = ["Context", "Stage", "STAGES", "STAGE_NAMES", "select_stages", "kb"]
 
-# Render: a square PNG from the 3D viewer, cropped to the board, padded and resized to a 720 px square.
+# Render: the board view at these angles, cropped to the board, padded and resized to a 720 px square. The
+# size, zoom and preset are the kicad engine's; the bac engine frames the same way inside bac_cad_preview.
 RENDER_PNG_SIZE = 2160
 RENDER_ROTATE = "22.5,-22.5,0"
 RENDER_ZOOM = "0.8"
@@ -79,6 +83,8 @@ class Context:
     catalog: Catalog | None = None  # the part catalogs, when [catalog] names them: the bom stage resolves against them
     scheme: str = "thin"  # the BOM scheme of this run: thin (catalog resolution) or legacy (the symbols' own fields)
     freeze: str = ""  # --freeze: the build to write a frozen project for, or ""
+    render: str = "bac"  # the render engine: bac (bac_cad_preview on the GLB export) or kicad (kicad-cli pcb render)
+    mask: str = "default"  # the bac engine's solder mask: default (green), board (the stackup's) or a color
     spinner: Callable[[str], object] = field(default=lambda message: _NoSpinner())
     board: Path | None = None  # the board the stages export: the project's, or the QR stage's copy
     failed: set[str] = field(default_factory=set)  # names of the stages that failed so far in this project
@@ -191,9 +197,43 @@ def stage_qr(ctx: Context) -> str:
 
 
 def stage_render(ctx: Context) -> str:
+    """The 3D render: the BAC renderer on the board's GLB export, or kicad-cli's own with ``--render kicad``."""
+    if ctx.render == "kicad":
+        return _render_kicad(ctx)
+    plan = ctx.plan
+    glb = _work(ctx) / "render.glb"
+    if not ctx.run.dry_run:
+        glb.unlink(missing_ok=True)
+        plan.render_webp.unlink(missing_ok=True)  # a failed render must not leave the last run's picture
+    with ctx.spinner("Exporting the board model"):
+        done = ctx.run(
+            [ctx.tools.kicad_cli, "pcb", "export", "glb", "--output", str(glb), *bac_render.GLB_ARGS, _board(ctx)]
+        )
+    colors, mask_note = bac_render.board_colors(Path(_board(ctx)), ctx.mask)
+    if ctx.run.dry_run:
+        return mask_note
+    if not glb.is_file():
+        raise ExternalToolError("kicad-cli wrote no board model.", str(glb))
+    with ctx.spinner("Rendering the board"):
+        preview, triangles = bac_render.render_board(glb, colors, RENDER_ROTATE)
+    write_webp(preview.image, plan.render_webp)
+    glb.unlink(missing_ok=True)
+    missing = bac_render.missing_models(f"{done.stdout or ''}\n{done.stderr or ''}")
+    notes = [kb(plan.render_webp), f"{triangles:,} triangles".replace(",", "'"), f"gizmo {preview.unit_mm:g} mm"]
+    if mask_note:
+        notes.append(mask_note)
+    if missing:
+        shown = ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else "")
+        notes.append(f"no 3D model for {shown}")
+    return ", ".join(notes)
+
+
+def _render_kicad(ctx: Context) -> str:
     plan = ctx.plan
     png = _work(ctx) / "render.png"
-    png.unlink(missing_ok=True)
+    if not ctx.run.dry_run:
+        png.unlink(missing_ok=True)
+        plan.render_webp.unlink(missing_ok=True)
     with ctx.spinner("Rendering the board in 3D"):
         ctx.run(
             [

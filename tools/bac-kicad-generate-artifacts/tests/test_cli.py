@@ -118,7 +118,8 @@ def test_dry_run_writes_nothing(fake, synth, tmp_path):
     assert "· Zip → bac-synth-v2r3-<YYYY-MM-DD-HH-MM>.zip" in r.stdout
     # every kicad-cli call was recorded, none ran
     subs = fake.subcommands()
-    assert "pcb render --output" in subs and "pcb export step" in subs and "sch export bom" in subs
+    assert "pcb export glb" in subs and "pcb export step" in subs and "sch export bom" in subs
+    assert "pcb render --output" not in subs
     assert not (synth / ".work").exists()
 
 
@@ -292,7 +293,7 @@ def test_debug_keeps_the_work_folder_and_shows_commands(fake, synth, tmp_path):
     r = invoke(cli._main, ["--debug", "--desktop", str(tmp_path / "o"), "--only", "qr,render", "--qr", "x", str(synth)])
     assert r.exit_code == 0, r.output
     assert (tmp_path / "o" / "bac-synth-v2r3" / ".work" / "project" / "bac-synth-v2.kicad_pcb").is_file()
-    assert "$ /usr/bin/kicad-cli pcb render" in r.stdout
+    assert "$ /usr/bin/kicad-cli pcb export glb" in r.stdout
 
 
 def test_qr_without_marker_fails_that_stage(fake, dsw, synth, tmp_path, monkeypatch):
@@ -301,7 +302,44 @@ def test_qr_without_marker_fails_that_stage(fake, dsw, synth, tmp_path, monkeypa
     r = invoke(cli._main, ["--desktop", str(tmp_path / "o"), "--qr", "x", "--only", "qr,render", str(synth)])
     assert r.exit_code == 1 and "No QR_MARKER text box" in r.stdout
     # the render still ran, from the original board
-    assert any(c[1:3] == ["pcb", "render"] and c[-1] == str(board) for c in fake.commands)
+    assert any(c[1:4] == ["pcb", "export", "glb"] and c[-1] == str(board) for c in fake.commands)
+
+
+def test_render_kicad_uses_kicad_clis_own_render(fake, synth, tmp_path):
+    r = invoke(cli._main, ["--desktop", str(tmp_path / "o"), "--only", "render", "--render", "kicad", str(synth)])
+    assert r.exit_code == 0, r.output
+    subs = fake.subcommands()
+    assert "pcb render --output" in subs and "pcb export glb" not in subs
+    line = next(ln for ln in r.stdout.splitlines() if "Render →" in ln)
+    assert "render kicad" in r.stdout and "gizmo" not in line and "triangles" not in line
+    with Image.open(tmp_path / "o" / "bac-synth-v2r3" / "bac-synth-v2r3-render.webp") as im:
+        assert im.size == (720, 720)
+
+
+def test_render_engine_and_mask_come_from_the_config_and_the_flags_win(fake, synth, tmp_path):
+    cfg = tmp_path / "cfg.toml"
+    cfg.write_text('[render]\nengine = "kicad"\nmask_color = "blue"\n')
+    common = ["--desktop", str(tmp_path / "o"), "--only", "render", "--config", str(cfg)]
+    assert invoke(cli._main, [*common, str(synth)]).exit_code == 0
+    assert "pcb render --output" in fake.subcommands()
+    fake.commands.clear()
+    r = invoke(cli._main, [*common, "--render", "bac", str(synth)])
+    assert r.exit_code == 0 and "pcb export glb" in fake.subcommands()
+    assert "mask blue" in r.stdout.replace("\n", " ")
+    r = invoke(cli._main, [*common, "--render", "bac", "--mask-color", "#101010", str(synth)])
+    assert r.exit_code == 0 and "mask #101010" in r.stdout.replace("\n", " ")
+
+
+def test_a_bad_mask_color_is_refused(fake, synth, tmp_path):
+    r = invoke(cli._main, ["--mask-color", "teal", str(synth)])
+    assert r.exit_code == 2 and "--mask-color: mask color must be one of" in r.output
+    cfg = tmp_path / "cfg.toml"
+    cfg.write_text('[render]\nmask_color = "teal"\n')
+    r = invoke(cli._main, ["--config", str(cfg), str(synth)])
+    assert r.exit_code == 1 and "mask_color in [render]" in r.output
+    cfg.write_text('[render]\nengine = "blender"\n')
+    r = invoke(cli._main, ["--config", str(cfg), str(synth)])
+    assert r.exit_code == 1 and "engine in [render] must be one of bac, kicad" in r.output
 
 
 def test_deployment_switch_fixture(fake, dsw, tmp_path):
