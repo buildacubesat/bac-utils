@@ -10,6 +10,7 @@ import trimesh
 from bac_cad_preview import cli
 from bac_cad_preview.camera import view_rotation
 from bac_cad_preview.gltf import (
+    LAMINATE,
     BoardColors,
     _instances,
     _node_matrix,
@@ -72,14 +73,23 @@ def test_a_kicad_board_gets_its_mask_and_finish_and_loses_the_film(tmp_path):
     m = load_gltf(_board(tmp_path / "b.glb"), GRAY, BoardColors(mask=mask_color("blue"), finish=finish_color("ENIG")))
     assert m.stats["board"] and m.n_triangles == 4 * 12  # five boxes written, the mask film left out
     colors = {_key(c) for c in m.colors}
-    blue, gold, fr4 = _key(mask_color("blue")), _key(hex_to_rgb("#C9A55A")), _key(linear_to_srgb(FR4))
-    assert {blue, gold, fr4} <= colors
+    blue, gold, edge = _key(mask_color("blue")), _key(hex_to_rgb("#C9A55A")), _key(hex_to_rgb(LAMINATE))
+    assert {blue, gold, edge} <= colors and _key(linear_to_srgb(FR4)) not in colors
     body = m.faces[:12]
     normals_z = np.abs(np.cross(*(m.vertices[body[:, i]] - m.vertices[body[:, 0]] for i in (1, 2)))[:, 2])
     flat = normals_z > 1e-9  # the top and bottom faces
     assert flat.sum() == 4
     assert all(_key(c) == blue for c in m.colors[:12][flat])
-    assert all(_key(c) == fr4 for c in m.colors[:12][~flat])
+    assert all(_key(c) == edge for c in m.colors[:12][~flat])
+
+
+def test_the_board_edge_is_fr4_whatever_color_the_export_gives_the_body(tmp_path):
+    p = tmp_path / "red.glb"
+    t = 0.0016
+    write_glb(p, [("red_PCB", *_box((0.020, t, 0.010)), (0.47, 0.0, 0.0))])  # KiCad's body in the red mask
+    m = load_gltf(p, GRAY, BoardColors(mask=mask_color("red"), laminate=hex_to_rgb("#102030")))
+    assert {_key(c) for c in m.colors} == {_key(mask_color("red")), _key(hex_to_rgb("#102030"))}
+    assert BoardColors().laminate == hex_to_rgb(LAMINATE) == hex_to_rgb("#AEB493")
 
 
 def test_the_board_defaults_are_bac_green_and_gold(tmp_path):

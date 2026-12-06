@@ -1,6 +1,6 @@
 [project]
 name = "bac-cad-preview"
-version = "0.6.0"
+version = "0.6.1"
 description = "Render STEP, STL, 3MF and GLB files to square WebP previews with an X/Y/Z scale gizmo; the renderer of the BAC board and part previews."
 readme = "README.md"
 license = { text = "MIT" }

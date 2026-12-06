@@ -11,11 +11,12 @@ material. Textures, vertex colors, skins and compressed buffers are not read.
 
 ``kicad-cli pcb export glb`` names the board's own geometry: ``<board>_PCB``
 (the body), ``_pad``, ``_silkscreen`` and ``_soldermask``. When a scene has
-such a body it is a board, and three things change: the mask film is left out
+such a body it is a board, and four things change: the mask film is left out
 (KiCad writes it as a thin translucent sheet, and on outlines with arcs as a
-broken one), the body's top and bottom faces take the mask color instead, and
-the pads, which KiCad writes in a neutral gray, take the color of the copper
-finish.
+broken one), the body's top and bottom faces take the mask color instead, its
+edge takes the FR4 laminate color (KiCad gives the whole body the mask color,
+so a red board would show red edges), and the pads, which KiCad writes in a
+neutral gray, take the color of the copper finish.
 """
 
 from __future__ import annotations
@@ -31,7 +32,16 @@ import numpy as np
 
 from .mesh import SMOOTH_ANGLE_DEG, LoadError, Mesh, face_normals, hex_to_rgb, smooth_corner_normals
 
-__all__ = ["BoardColors", "MASK_COLORS", "FINISH_COLORS", "mask_color", "finish_color", "load_gltf", "write_glb"]
+__all__ = [
+    "FINISH_COLORS",
+    "LAMINATE",
+    "MASK_COLORS",
+    "BoardColors",
+    "finish_color",
+    "load_gltf",
+    "mask_color",
+    "write_glb",
+]
 
 Rgb = tuple[float, float, float]
 
@@ -67,6 +77,11 @@ FINISH_COLORS = {
 }
 DEFAULT_FINISH = "enig"
 
+# The board edge: FR4 laminate, the light olive gray of a bare glass-epoxy edge. Every BAC board is FR4,
+# so the edge does not follow the stackup's dielectric color (a prepreg named "Phenolic natural" would
+# turn it red).
+LAMINATE = "#AEB493"
+
 
 def mask_color(text: str) -> Rgb:
     """A mask color from a stackup name (``Green``) or a hex value (``#RRGGBB``; an alpha pair is dropped)."""
@@ -90,10 +105,11 @@ def finish_color(text: str) -> Rgb:
 
 @dataclass(frozen=True)
 class BoardColors:
-    """The two colors a KiCad board export does not carry in a usable form."""
+    """The colors a KiCad board export does not carry in a usable form."""
 
     mask: Rgb = mask_color(DEFAULT_MASK)
     finish: Rgb = finish_color(DEFAULT_FINISH)
+    laminate: Rgb = hex_to_rgb(LAMINATE)
 
 
 # --- container and accessors -------------------------------------------------
@@ -329,8 +345,8 @@ def _load(path: Path, default_color: Rgb, board: BoardColors | None) -> Mesh:
         if role == "pad":
             c = np.tile(np.asarray(board_colors.finish, np.float32), (f.shape[0], 1))
         elif role == "PCB":
-            c = c.copy()
-            c[np.abs(flat[:, 2]) > FLAT_FACE_COS] = np.asarray(board_colors.mask, np.float32)
+            top_or_bottom = np.abs(flat[:, 2]) > FLAT_FACE_COS
+            c = np.where(top_or_bottom[:, None], board_colors.mask, board_colors.laminate).astype(np.float32)
         colored = colored or has_color
         all_v.append(v)
         all_f.append(f + offset)

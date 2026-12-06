@@ -5,7 +5,7 @@
 :mod:`bac_cad_preview` renders that file with its own shading, edge lines, framing and
 scale gizmo. Two colors do not come with the export and are read here: the solder mask
 (the BAC green, the board's own from its stackup, or one named on the command line) and
-the copper finish, which colors the pads.
+the copper finish, which colors the pads. The board edge is FR4, set by the renderer.
 """
 
 from __future__ import annotations
