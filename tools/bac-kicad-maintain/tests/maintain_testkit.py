@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MIT
-"""Fixture texts shared by the maintain tests: a small board and a small schematic."""
+"""Fixture texts shared by the maintain tests: a small board and a small schematic, and a library split."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 from bac_kicad_maintain.config import DEFAULTS, Settings
 from bac_kicad_maintain.maintain import Outcome, transform
 
-from bac_common.sexp import parse
+from bac_common.sexp import parse, parse_file
 
 BOARD = r"""(kicad_pcb (version 20260101) (generator pcbnew)
   (net 0 "") (net 1 "GND") (net 2 "SIGNAL")
@@ -85,3 +87,17 @@ def run(
     """``transform`` on a text, with the default selection the original script had."""
     selected = {"text", "courtyards"} if selected is None else selected
     return transform(text, parse(text), settings, command, selected, **kwargs)
+
+
+def split_library(packed: Path, target: Path) -> list[Path]:
+    """What ``kicad-cli sym upgrade --output <dir>/`` does to a packed library: one file per symbol, the head kept."""
+    text, root = parse_file(packed)
+    symbols = root.children("symbol")
+    head, tail = text[: symbols[0].start], text[symbols[-1].end :]
+    target.mkdir(parents=True, exist_ok=True)
+    written = []
+    for node in symbols:
+        path = target / (node.value(1) + ".kicad_sym")
+        path.write_text(head + text[node.start : node.end] + tail, encoding="utf-8", newline="")
+        written.append(path)
+    return written

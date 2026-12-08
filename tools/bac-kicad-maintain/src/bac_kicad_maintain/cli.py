@@ -10,14 +10,17 @@ and field mismatches, and ``apply`` prefixes the unused files ``#unused-``;
 tables of their READMEs; ``showcase`` writes one generated KiCad project per
 catalog that places every row once; ``stats`` lists the sizes a file uses;
 ``rename-library`` moves a schematic's symbols to another library nickname,
-cached copies included.
+cached copies included; ``split-library`` turns the packed symbol library
+into a ``.kicad_symdir`` and points every sym-lib-table at it.
 Files are edited by span, so a diff shows only the intended tokens. Nothing
 is written without confirmation (``--yes`` in scripts), a ``.bak`` keeps the
 previous content unless ``--no-backup``, and ``--dry-run`` only reports.
 
 Exit codes: 0 done (``check``: nothing to change, no audit or catalog
 findings), 1 ``check`` found changes or findings, a file could not be read or a write or
-rename failed, 2 bad arguments. ``showcase`` exits 0 whatever its report lists.
+rename failed, 2 bad arguments. ``showcase`` exits 0 whatever its report lists;
+``split-library`` exits 1 when the conversion or the audit after it does not
+come out as before (the tables are then restored and the packed file kept).
 """
 
 from __future__ import annotations
@@ -37,14 +40,27 @@ from bac_common.config import default_config_path, write_config
 from bac_common.errors import BacError, UsageError
 from bac_common.sexp import parse_file
 from bac_kicad_common.files import confirm, write_back
+from bac_kicad_common.library import SYMBOL_SUFFIX, SYMDIR_SUFFIX, find_symbol_libraries
 from bac_kicad_common.report import print_item
 
 from . import __version__
-from .audit import Rename, Report, Repository, audit, load_repository, plan_renames, rel
+from .audit import (
+    Rename,
+    Report,
+    Repository,
+    SymbolEdit,
+    audit,
+    find_symbol_library,
+    load_repository,
+    plan_renames,
+    rel,
+)
 from .catalogs import CatalogReport, inspect
 from .config import CONFIG_TEMPLATE, OPERATIONS, TOOL, Settings, load_settings, number, validate
 from .maintain import Outcome, discover, suffixes_for, transform
-from .showcase import LABELS, PLACEHOLDER, FileOp, Library, Showcase, build, ensure_placeholder
+from .showcase import LABELS, PLACEHOLDER, FileOp, Library, Showcase, SymbolWrite, build, ensure_placeholder
+from .split import SplitPlan, TableEdit, compare_reports, convert, find_kicad_cli, plan_split
+from .split import command as split_command
 
 app = typer.Typer(
     add_completion=False,
@@ -53,7 +69,7 @@ app = typer.Typer(
     help=(
         "Build a CubeSat – text, courtyard, via, label and title-block conventions on KiCad "
         "boards and schematics, the library audit, the catalog check and showcase projects, and "
-        "symbol-library renames, by span."
+        "symbol-library renames and the library split, by span."
     ),
     epilog=(
         "\b\n"
@@ -63,7 +79,8 @@ app = typer.Typer(
         "  bac-kicad-maintain check ~/bac/bac-hardware --audit\n"
         "  bac-kicad-maintain apply ~/bac/bac-hardware --catalog\n"
         "  bac-kicad-maintain showcase ~/bac/bac-hardware --dry-run\n"
-        "  bac-kicad-maintain rename-library . --from 'bac Library v1' --to 'bac v2'"
+        "  bac-kicad-maintain rename-library . --from 'bac Library v1' --to 'bac v2'\n"
+        "  bac-kicad-maintain split-library ~/bac/bac-hardware --dry-run"
     ),
 )
 
@@ -302,6 +319,131 @@ def rename_library(
         raise typer.Exit(1)
 
 
+@app.command("split-library")
+def split_library(
+    ctx: typer.Context,
+    root: Path = typer.Argument(..., metavar="ROOT", help="The repository root."),
+    kicad_cli: str | None = typer.Option(None, "--kicad-cli", metavar="PATH", help="kicad-cli (found on PATH)."),
+    global_path: Path | None = typer.Option(
+        None, "--global-table", metavar="PATH", help="KiCad's global sym-lib-table (found in KiCad 10's config)."
+    ),
+    no_global: bool = typer.Option(False, "--no-global-table", help="Leave KiCad's global sym-lib-table alone."),
+    as_json: bool = Json,
+    dry_run: bool = DryRun,
+    yes: bool = Yes,
+    no_backup: bool = NoBackup,
+) -> None:
+    """Turn the packed symbol library into a .kicad_symdir; every sym-lib-table follows."""
+    if global_path is not None and no_global:
+        raise UsageError("--global-table and --no-global-table contradict each other.")
+    settings = load_settings(ctx.obj.config)
+    root = root.expanduser()
+    if not root.is_dir():
+        raise UsageError("split-library takes one directory: the repository root.")
+    library = Path(settings.audit_library)
+    library = library if library.is_absolute() else root / library
+    if not library.is_dir():
+        raise UsageError(f"No library folder at {library}.", "Set [audit] library to the folder with symbols/.")
+    catalogs = [Path(c) for c in settings.audit_catalogs]
+    _opening(as_json, f"Splitting the symbol library under {library}.")
+    found = find_symbol_libraries(library)
+    if len(found) == 2 and found[0].suffix == SYMBOL_SUFFIX and found[1] == found[0].with_suffix(SYMDIR_SUFFIX):
+        _leftover(root, library, found[0], global_path=global_path, search_global=not no_global)
+    packed = find_symbol_library(library)
+    if packed is None:
+        raise UsageError(f"No symbol library under {library}.")
+    if packed.is_dir():
+        if as_json:
+            typer.echo(json.dumps({"tool": TOOL, "version": __version__, "command": "split-library",
+                                   "library": str(packed), "split": True}, indent=2))  # fmt: skip
+        else:
+            ui.ok(f"{ui.path(rel_root(root, packed))} is split already")
+        return
+    with ui.spinner("Reading the library, the tables and the boards…") if not as_json else _quiet():
+        plan = plan_split(root, library, packed, global_path=global_path, search_global=not no_global)
+        before = audit(load_repository(root, library, catalogs))
+    if plan.target.exists():
+        raise UsageError(f"{rel_root(root, plan.target)} exists already.", "Move it away and run again.")
+    cli_path = find_kicad_cli(kicad_cli)
+    if kicad_cli and cli_path is None and not dry_run:
+        raise UsageError(f"No executable kicad-cli at {kicad_cli}.")
+    if not as_json:
+        _split_show(plan, cli_path)
+    if cli_path is None and not dry_run:
+        raise UsageError("kicad-cli not found.", "Pass --kicad-cli PATH.")
+    if dry_run:
+        if as_json:
+            _split_json(plan, dry_run=True, unchanged=None, removed=False)
+        else:
+            _split_summary(plan, dry_run=True)
+        return
+    assert cli_path is not None
+    _check_lock(plan.packed)
+    for edit in plan.tables:
+        _unchanged(edit.path, edit.original)
+    if not as_json:
+        ui.warn("close KiCad first: it keeps the global table open and writes it back when it quits")
+        confirm(f"Convert {plan.packed.name} and rewrite {len(plan.tables)} table(s)?", yes=yes)
+    elif not yes:
+        raise UsageError("--json writes only with --yes; there is no prompt in a report.")
+    with ui.spinner("Converting with kicad-cli…") if not as_json else _quiet():
+        problems = convert(plan, cli_path)
+    if problems:
+        if not as_json:
+            for line in problems:
+                ui.fail(ui.esc(line))
+            ui.dim(f"the tables are unchanged; remove {rel_root(root, plan.target)} and run again")
+        else:
+            _split_json(plan, dry_run=False, unchanged=None, removed=False, problems=problems)
+        raise typer.Exit(1)
+    if not as_json:
+        ui.ok(f"Wrote {ui.path(rel_root(root, plan.target))}  [dim]{plan.symbols} symbols[/]")
+    written: list[TableEdit] = []  # the tables touched, the one a write failed on included
+    folder = rel_root(root, plan.target)
+    try:
+        _split_tables(plan, written, backup=not no_backup, as_json=as_json)
+        with ui.spinner("Auditing against the folder…") if not as_json else _quiet():
+            after = audit(load_repository(root, library, catalogs, symbol_library=plan.target))
+        differences = compare_reports(before, after)
+    except BacError as exc:
+        lost = _restore_tables(written, as_json=as_json)
+        problems = [exc.message, *lost]
+        if as_json:
+            _split_json(plan, dry_run=False, unchanged=None, removed=False, problems=problems)
+        else:
+            ui.fail(ui.esc(exc.message))
+            ui.dim(f"{_restored(lost)}; {plan.packed.name} is kept; remove {folder} and run again")
+        raise typer.Exit(1) from None
+    except BaseException:  # an interrupt or a bug: the tables go back before anything else
+        _restore_tables(written, as_json=as_json)
+        raise
+    if differences:
+        lost = _restore_tables(written, as_json=as_json)
+        if as_json:
+            _split_json(plan, dry_run=False, unchanged=False, removed=False, problems=[*differences, *lost])
+        else:
+            for line in differences:
+                ui.fail(ui.esc(line))
+            ui.dim(f"the audit changed: {_restored(lost)} and {plan.packed.name} is kept; {folder} is left to look at")
+        raise typer.Exit(1)
+    try:
+        if no_backup:
+            plan.packed.unlink()
+        else:
+            os.replace(plan.packed, plan.packed.with_name(plan.packed.name + ".bak"))
+    except OSError as exc:
+        raise BacError(
+            f"The split is done and every table names {plan.target.name}, but {plan.packed.name} could not be removed.",
+            f"{exc.strerror or exc}; remove {rel_root(root, plan.packed)} by hand.",
+        ) from exc
+    if as_json:
+        _split_json(plan, dry_run=False, unchanged=True, removed=True)
+        return
+    note = "" if no_backup else f" [dim](kept as {ui.esc(plan.packed.name)}.bak)[/]"
+    ui.ok(f"The audit is unchanged; removed {ui.path(rel_root(root, plan.packed))}{note}")
+    _split_summary(plan, dry_run=False)
+
+
 @app.command("showcase")
 def showcase(
     ctx: typer.Context,
@@ -329,7 +471,7 @@ def showcase(
         if not dry_run and not yes:
             raise UsageError("--json writes only with --yes; there is no prompt in a report.")
     else:
-        _showcase_show(root, library, shows, symbols is not None)
+        _showcase_show(root, shows, symbols)
     pending = sum(len(s.pending) for s in shows) + (symbols is not None)
     written = failed = 0
     if pending and not dry_run:
@@ -686,7 +828,7 @@ def _catalog_write(report: CatalogReport, *, dry_run: bool, yes: bool, backup: b
 # ---------------------------------------------------------------------------
 
 
-def _showcase_show(root: Path, library: Library, shows: list[Showcase], add_symbol: bool) -> None:
+def _showcase_show(root: Path, shows: list[Showcase], add_symbol: SymbolWrite | None) -> None:
     for show in shows:
         c = show.counts
         version = f"v{show.version}, {show.date}" if show.version else "no version history"
@@ -704,10 +846,9 @@ def _showcase_show(root: Path, library: Library, shows: list[Showcase], add_symb
             ui.step(f"  [dim]{op.state}[/]  {ui.path(rel_root(root, op.path))}")
         if quiet:
             ui.dim(f"  {quiet} file(s) unchanged")
-    if add_symbol:
-        ui.step(
-            f"  [dim]changed[/]  {ui.path(rel_root(root, library.symbol_file))}  [dim]adds {ui.esc(PLACEHOLDER)}[/]"
-        )
+    if add_symbol is not None:
+        state = "new" if add_symbol.original is None else "changed"
+        ui.step(f"  [dim]{state}[/]  {ui.path(rel_root(root, add_symbol.path))}  [dim]adds {ui.esc(PLACEHOLDER)}[/]")
 
 
 def _showcase_json(
@@ -719,7 +860,7 @@ def _showcase_json(
         "command": "showcase",
         "dry_run": dry_run,
         "root": str(root),
-        "symbol_library_changes": add_symbol,
+        "symbol_library_changes": add_symbol is not None,
         "written_files": written,
         "failed_files": failed,
         "catalogs": [
@@ -759,24 +900,22 @@ def _showcase_perform(op: FileOp, *, backup: bool) -> Path | None:
 
 
 def _showcase_write(
-    root: Path, library: Library, shows: list[Showcase], symbols: str | None, *, backup: bool, as_json: bool
+    root: Path, library: Library, shows: list[Showcase], symbols: SymbolWrite | None, *, backup: bool, as_json: bool
 ) -> tuple[int, int]:
     """The symbol library first (the projects name the placeholder), then every project. Returns (written, failed)."""
     written = failed = 0
     if symbols is not None:
         try:
-            _check_lock(library.symbol_file)
-            _unchanged(library.symbol_file, library.symbol_text)
-            saved = write_back(library.symbol_file, symbols, backup=backup)
+            saved = _write_symbol(library, symbols, backup=backup)
         except BacError as exc:
             if not as_json:
-                ui.fail(f"{ui.path(rel_root(root, library.symbol_file))}: {ui.esc(exc.message)}")
+                ui.fail(f"{ui.path(rel_root(root, symbols.path))}: {ui.esc(exc.message)}")
                 ui.dim("nothing else was written: the projects need the placeholder symbol in the library")
             return 0, 1
         written += 1
         if not as_json:
             note = f" [dim](backup {ui.esc(saved.name)})[/]" if saved else ""
-            ui.ok(f"Wrote {ui.path(rel_root(root, library.symbol_file))}{note}")
+            ui.ok(f"Wrote {ui.path(rel_root(root, symbols.path))}{note}")
     for show in shows:
         for op in show.pending:
             try:
@@ -793,6 +932,139 @@ def _showcase_write(
                 verb = "Removed" if op.state == "remove" else "Wrote"
                 ui.ok(f"{verb} {ui.path(rel_root(root, op.path))}{note}")
     return written, failed
+
+
+def _write_symbol(library: Library, symbols: SymbolWrite, *, backup: bool) -> Path | None:
+    """The placeholder into the packed library (``.bak`` kept), or its own new file in the ``.kicad_symdir``."""
+    _check_lock(library.symbol_file)
+    if symbols.original is not None:
+        _unchanged(symbols.path, symbols.original)
+        return write_back(symbols.path, symbols.text, backup=backup)
+    try:
+        with symbols.path.open("x", encoding="utf-8", newline="") as f:
+            f.write(symbols.text)
+    except FileExistsError:
+        raise BacError(f"{symbols.path.name} exists already; run again.") from None
+    except OSError as exc:
+        raise BacError(f"Cannot write {symbols.path}", exc.strerror or str(exc)) from exc
+    return None
+
+
+# ---------------------------------------------------------------------------
+# The library split
+# ---------------------------------------------------------------------------
+
+
+def _split_show(plan: SplitPlan, cli_path: str | None) -> None:
+    root = plan.root
+    ui.step(f"  {ui.path(rel_root(root, plan.packed))} → {ui.path(plan.target.name)}  [dim]{plan.symbols} symbols[/]")
+    ui.rule(f"tables ({len(plan.tables)})")
+    for edit in plan.tables:
+        where = ui.path(edit.path) if edit.is_global else ui.path(rel_root(root, edit.path))
+        names = ", ".join(edit.nicknames)
+        note = " (KiCad's global table)" if edit.is_global else ""
+        ui.step(f"  {where}  [dim]{ui.esc(names)}{note}[/]")
+    if not any(e.is_global for e in plan.tables):
+        if plan.global_searched:
+            ui.dim("KiCad's global table names no packed library here (looked in " + ", ".join(
+                str(p) for p in plan.global_searched) + ")")  # fmt: skip
+        else:
+            ui.dim("KiCad's global table left alone (--no-global-table)")
+    for table, nickname, uri in plan.unresolved:
+        ui.warn(f"{rel_root(root, table)}: {nickname} → {uri} uses another variable; not rewritten")
+    if plan.mentions:
+        ui.rule(f"files that name {plan.packed.name} ({len(plan.mentions)})")
+        for path in plan.mentions:
+            ui.step(f"  {ui.path(rel_root(root, path))}  [dim]to check by hand[/]")
+    if cli_path is None:
+        ui.warn("kicad-cli not found; pass --kicad-cli PATH")
+    else:
+        ui.dim(" ".join(f"'{a}'" if " " in a else a for a in split_command(cli_path, plan)))
+
+
+def _split_summary(plan: SplitPlan, *, dry_run: bool) -> None:
+    rows: list[tuple[str, int | str]] = [
+        ("Symbols", plan.symbols),
+        ("Tables to rewrite" if dry_run else "Tables rewritten", len(plan.tables)),
+        ("Files that name the library", len(plan.mentions)),
+    ]
+    if plan.unresolved:
+        rows.append(("Entries not rewritten", len(plan.unresolved)))
+    ui.summary(rows, dry_run=dry_run)
+
+
+def _split_json(
+    plan: SplitPlan, *, dry_run: bool, unchanged: bool | None, removed: bool, problems: list[str] | None = None
+) -> None:
+    out = {
+        "tool": TOOL,
+        "version": __version__,
+        "command": "split-library",
+        "dry_run": dry_run,
+        "root": str(plan.root),
+        "library": str(plan.packed),
+        "target": str(plan.target),
+        "symbols": plan.symbols,
+        "tables": [{"path": str(e.path), "nicknames": e.nicknames, "global": e.is_global} for e in plan.tables],
+        "not_rewritten": [{"table": str(t), "nickname": n, "uri": u} for t, n, u in plan.unresolved],
+        "mentions": [str(p) for p in plan.mentions],
+        "audit_unchanged": unchanged,
+        "removed": removed,
+        "problems": problems or [],
+    }
+    typer.echo(json.dumps(out, indent=2))
+
+
+def _split_tables(plan: SplitPlan, written: list[TableEdit], *, backup: bool, as_json: bool) -> None:
+    """Every table in turn; ``written`` collects each one touched, the one a write fails on included."""
+    for edit in plan.tables:
+        try:
+            _unchanged(edit.path, edit.original)
+        except BacError as exc:
+            raise BacError(f"{edit.path}: {exc.message}") from None
+        written.append(edit)  # before the write: a failed write may have truncated it
+        try:
+            write_back(edit.path, edit.text, backup=backup)
+        except BacError as exc:
+            raise BacError(f"{edit.path}: {exc.message}") from None
+        if not as_json:
+            shown = edit.path if edit.is_global else rel_root(plan.root, edit.path)
+            ui.ok(f"Wrote {ui.path(shown)}")
+
+
+def _restore_tables(written: list[TableEdit], *, as_json: bool) -> list[str]:
+    """The tables back as they were read; returns a line per table that could not be restored."""
+    lost: list[str] = []
+    for edit in written:
+        try:
+            write_back(edit.path, edit.original, backup=False)
+        except BacError as exc:
+            line = f"{edit.path} not restored ({exc.message}); its .bak or git has it"
+            lost.append(line)
+            if as_json:
+                typer.echo(line, err=True)
+            else:
+                ui.fail(ui.esc(line))
+    return lost
+
+
+def _restored(lost: list[str]) -> str:
+    return "the tables are restored" if not lost else "the other tables are restored"
+
+
+def _leftover(root: Path, library: Path, packed: Path, *, global_path: Path | None, search_global: bool) -> None:
+    """The packed file and its folder side by side: a split stopped before or after the tables changed."""
+    folder = rel_root(root, packed.with_suffix(SYMDIR_SUFFIX))
+    plan = plan_split(root, library, packed, global_path=global_path, search_global=search_global)
+    if plan.tables:
+        raise UsageError(
+            f"{folder} exists next to {packed.name}, and the tables still name the file.",
+            f"Move {folder} away and run again.",
+        )
+    raise UsageError(
+        f"{folder} exists next to {packed.name}, and no table names the file any more: the split is done.",
+        f"Remove {rel_root(root, packed)} by hand, or restore it from git if a branch needs it.",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -825,21 +1097,21 @@ def _audit_run(
     with ui.spinner("Reading the library, the boards and the catalogs…") if not as_json else _quiet():
         repo = load_repository(root, Path(settings.audit_library), [Path(c) for c in settings.audit_catalogs])
         report = audit(repo)
-    renames, symbol_text = plan_renames(repo, report) if command == "apply" else ([], None)
+    renames, symbol_edits = plan_renames(repo, report) if command == "apply" else ([], [])
     if as_json:
-        _audit_json(repo, report, command, renames, symbol_text is not None, dry_run)
+        _audit_json(repo, report, command, renames, symbol_edits, dry_run)
     else:
         _audit_show(repo, report)
     if command == "check":
         if not as_json:
-            _audit_summary(repo, report, [], False, command)
+            _audit_summary(repo, report, [], [], command)
         if report.total:
             raise typer.Exit(1)
         return
-    written = _audit_write(repo, renames, symbol_text, dry_run=dry_run, yes=yes, backup=backup, as_json=as_json)
+    written = _audit_write(repo, renames, symbol_edits, dry_run=dry_run, yes=yes, backup=backup, as_json=as_json)
     if not as_json:
-        _audit_summary(repo, report, renames, symbol_text is not None, command, written=written, dry_run=dry_run)
-    if not dry_run and written < len(renames) + (symbol_text is not None):
+        _audit_summary(repo, report, renames, symbol_edits, command, written=written, dry_run=dry_run)
+    if not dry_run and written < len(renames) + len(symbol_edits):
         raise typer.Exit(1)
 
 
@@ -868,7 +1140,7 @@ def _audit_show(repo: Repository, report: Report) -> None:
 
 
 def _audit_json(
-    repo: Repository, report: Report, command: str, renames: list[Rename], symbols_change: bool, dry_run: bool
+    repo: Repository, report: Report, command: str, renames: list[Rename], symbol_edits: list[SymbolEdit], dry_run: bool
 ) -> None:
     out = {
         "tool": TOOL,
@@ -881,7 +1153,8 @@ def _audit_json(
         "counts": report.counts,
         "findings": {name.replace(" ", "_"): [f.as_dict() for f in items] for name, items in report.sections()},
         "renames": [{"from": str(r.path), "to": str(r.new_path), "reason": r.reason} for r in renames],
-        "symbol_library_changes": symbols_change,
+        "symbol_library_changes": bool(symbol_edits),
+        "symbol_files": [str(e.path) for e in symbol_edits],
     }
     typer.echo(json.dumps(out, indent=2))
 
@@ -890,7 +1163,7 @@ def _audit_summary(
     repo: Repository,
     report: Report,
     renames: list[Rename],
-    symbols_change: bool,
+    symbol_edits: list[SymbolEdit],
     command: str,
     *,
     written: int = 0,
@@ -898,7 +1171,7 @@ def _audit_summary(
 ) -> None:
     rows: list[tuple[str, int | str]] = [(name[0].upper() + name[1:], len(items)) for name, items in report.sections()]
     if command == "apply":
-        rows.append(("Files to rename or edit", len(renames) + int(symbols_change)))
+        rows.append(("Files to rename or edit", len(renames) + len(symbol_edits)))
         if not dry_run:
             rows.append(("Files written", written))
     ui.summary(rows, dry_run=dry_run)
@@ -911,7 +1184,7 @@ def _lock_for(path: Path) -> Path:
 def _audit_write(
     repo: Repository,
     renames: list[Rename],
-    symbol_text: str | None,
+    symbol_edits: list[SymbolEdit],
     *,
     dry_run: bool,
     yes: bool,
@@ -919,7 +1192,7 @@ def _audit_write(
     as_json: bool,
 ) -> int:
     """Show the plan, confirm once, move and edit. Returns how many files were written or moved."""
-    pending = len(renames) + (symbol_text is not None)
+    pending = len(renames) + len(symbol_edits)
     if not pending:
         if not as_json:
             ui.dim("nothing to rename")
@@ -929,11 +1202,11 @@ def _audit_write(
         for r in renames:
             arrow = f" → {ui.path(r.new_path.name)}" if r.new_path != r.path else " (edited in place)"
             ui.step(f"  {ui.path(r.path.name)}{arrow}  [dim]{ui.esc(r.reason)}[/]")
-        if symbol_text is not None:
-            ui.step(f"  {ui.path(repo.symbol_file.name if repo.symbol_file else '')}  [dim]#unused symbols follow[/]")
+        for edit in symbol_edits:
+            ui.step(f"  {ui.path(edit.path.name)} (edited in place)  [dim]#unused symbols follow[/]")
     if dry_run:
         return 0
-    _preflight(repo, renames, symbol_text)  # every file checked before the first one moves
+    _preflight(repo, renames, symbol_edits)  # every file checked before the first one moves
     if not as_json:
         confirm(f"Rename or edit {pending} file(s)?", yes=yes)
     elif not yes:
@@ -949,26 +1222,33 @@ def _audit_write(
         done += 1
         if not as_json:
             ui.ok(f"{'Moved' if r.new_path != r.path else 'Wrote'} {ui.path(rel(repo, r.new_path))}")
-    if symbol_text is not None and repo.symbol_file is not None:
+    for edit in symbol_edits:
         try:
-            _check_lock(repo.symbol_file)
-            _unchanged(repo.symbol_file, repo.symbol_text)
-            saved = write_back(repo.symbol_file, symbol_text, backup=backup)
+            _check_symbol_lock(repo, edit.path)
+            _unchanged(edit.path, edit.original)
+            saved = write_back(edit.path, edit.text, backup=backup)
             done += 1
             if not as_json:
                 note = f" [dim](backup {ui.esc(saved.name)})[/]" if saved else ""
-                ui.ok(f"Wrote {ui.path(rel(repo, repo.symbol_file))}{note}")
+                ui.ok(f"Wrote {ui.path(rel(repo, edit.path))}{note}")
         except BacError as exc:
             if not as_json:
-                ui.fail(f"{ui.path(rel(repo, repo.symbol_file))}: {ui.esc(exc.message)}")
+                ui.fail(f"{ui.path(rel(repo, edit.path))}: {ui.esc(exc.message)}")
     return done
 
 
-def _preflight(repo: Repository, renames: list[Rename], symbol_text: str | None) -> None:
-    """Refuse the whole batch when a target exists, a file is locked or a file changed since it was read."""
-    if symbol_text is not None and repo.symbol_file is not None:
+def _check_symbol_lock(repo: Repository, path: Path) -> None:
+    """KiCad's lock on a symbol file, and on its .kicad_symdir when the library is split."""
+    _check_lock(path)
+    if repo.symbol_file is not None and repo.symbol_file != path:
         _check_lock(repo.symbol_file)
-        _unchanged(repo.symbol_file, repo.symbol_text)
+
+
+def _preflight(repo: Repository, renames: list[Rename], symbol_edits: list[SymbolEdit]) -> None:
+    """Refuse the whole batch when a target exists, a file is locked or a file changed since it was read."""
+    for edit in symbol_edits:
+        _check_symbol_lock(repo, edit.path)
+        _unchanged(edit.path, edit.original)
     for r in renames:
         _check_lock(r.path)
         if r.new_path != r.path and r.new_path.exists():

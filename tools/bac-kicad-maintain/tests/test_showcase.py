@@ -14,6 +14,7 @@ from bac_kicad_maintain import cli
 from bac_kicad_maintain import showcase as sc
 from bac_kicad_maintain.audit import audit, load_repository
 from bac_kicad_maintain.config import Settings, load_settings
+from maintain_testkit import split_library
 
 from bac_common.catalog import load_catalog
 from bac_common.errors import ConfigError, UsageError
@@ -462,11 +463,35 @@ def test_the_placeholder_symbol_is_added_in_name_order_once(tmp_path):
     root = make_root(tmp_path, placeholder=False)
     lib, shows = sc.build(root, settings(tmp_path), ["ics"])
     assert by_catalog(shows)["ics"].counts["As placeholder"] > 0  # the built-in copy serves the plan
-    text = sc.ensure_placeholder(lib)
+    write = sc.ensure_placeholder(lib)
+    assert write.path == root / SYMBOLS and write.original is not None
+    text = write.text
     names = [s.value(1) for s in parse(text).children("symbol")]
     assert names == sorted(names) and sc.PLACEHOLDER in names
     assert names.index(sc.PLACEHOLDER) == names.index("bac C") + 1
     (root / SYMBOLS).write_text(text, encoding="utf-8")
+    lib, _ = sc.build(root, settings(tmp_path), ["ics"])
+    assert sc.ensure_placeholder(lib) is None
+
+
+def test_a_split_library_gets_the_placeholder_as_a_file_of_its_own(tmp_path):
+    root = make_root(tmp_path, placeholder=False)
+    packed = root / SYMBOLS
+    symdir = packed.with_suffix(".kicad_symdir")
+    split_library(packed, symdir)
+    packed.unlink()
+    lib, shows = sc.build(root, settings(tmp_path), ["ics"])
+    assert lib.symbol_file == symdir and not lib.symbols.packed
+    write = sc.ensure_placeholder(lib)
+    assert write.path == symdir / f"{sc.PLACEHOLDER}.kicad_sym" and write.original is None
+    head = (symdir / "bac C.kicad_sym").read_text()
+    assert write.text.startswith(head[: head.index("\t(symbol")]) and write.text.endswith("\n)\n")
+    assert [s.value(1) for s in parse(write.text).children("symbol")] == [sc.PLACEHOLDER]
+    table = next(op for op in shows[0].files if op.path.name == "sym-lib-table")
+    assert "symbols/bac.kicad_symdir" in table.text
+    r = call(tmp_path, "showcase", str(root), "--catalog", "ics", "--yes")
+    assert r.exit_code == 0, r.stdout + r.stderr
+    assert (symdir / f"{sc.PLACEHOLDER}.kicad_sym").is_file() and not packed.exists()
     lib, _ = sc.build(root, settings(tmp_path), ["ics"])
     assert sc.ensure_placeholder(lib) is None
 
@@ -638,7 +663,7 @@ def test_crlf_inputs_stay_consistent(tmp_path):
             assert "\r" not in op.text
     readme = text_of(shows[0], "README.md")
     assert readme.count("\r\n") == readme.count("\n") and sc.README_BEGIN in readme
-    library = sc.ensure_placeholder(lib)
+    library = sc.ensure_placeholder(lib).text
     assert library.count("\r\n") == library.count("\n")
     (root / SYMBOLS).write_bytes(library.encode())
     write_all(shows)

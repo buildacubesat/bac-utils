@@ -43,6 +43,7 @@ from pathlib import Path
 from bac_common.catalog import IC_FILE, OTHER_FILE, PASSIVE_FILES, load_catalog
 from bac_common.errors import BacError, UsageError
 from bac_common.sexp import Node, apply_edits, fmt_number, parse, quoted
+from bac_kicad_common.library import SymbolLibrary, symbol_file_name
 
 from .audit import (
     FOOTPRINT_SUFFIX,
@@ -53,6 +54,7 @@ from .audit import (
     UNUSED_SYMBOL,
     _read_symbols,
     _walk_files,
+    find_symbol_library,
 )
 from .catalogs import _classify
 from .config import Settings
@@ -68,6 +70,7 @@ __all__ = [
     "README_END",
     "FileOp",
     "Finding",
+    "SymbolWrite",
     "Placement",
     "Showcase",
     "ShowcaseError",
@@ -581,10 +584,19 @@ def _footprint_box(root: Node) -> tuple[float, float, float, float]:
 
 
 @dataclass(slots=True)
+class SymbolWrite:
+    """The placeholder's way into the library: the packed file edited, or a new file in the .kicad_symdir."""
+
+    path: Path
+    original: str | None  # None: a new file
+    text: str
+
+
+@dataclass(slots=True)
 class Library:
     root: Path  # resources/kicad-libraries
-    symbol_file: Path
-    symbol_text: str
+    symbol_file: Path  # the .kicad_sym file or the .kicad_symdir folder
+    symbols: SymbolLibrary
     symbol_nickname: str
     footprint_nickname: str
     pretty: Path
@@ -632,10 +644,10 @@ def load_library(root: Path, settings: Settings) -> Library:
     library = library if library.is_absolute() else root / library
     if not library.is_dir():
         raise UsageError(f"No library folder at {library}.", "Set [audit] library to the folder with symbols/.")
-    symbol_files = _walk_files(library, (".kicad_sym",))
-    if len(symbol_files) != 1:
-        raise UsageError(f"Expected one symbol library under {library}, found {len(symbol_files)}.")
-    text, _, symbols = _read_symbols(symbol_files[0])
+    symbol_file = find_symbol_library(library)
+    if symbol_file is None:
+        raise UsageError(f"Expected one symbol library under {library}, found none.")
+    symbol_lib, symbols = _read_symbols(symbol_file)
     pretties = sorted(
         {p.parent for p in _walk_files(library, (FOOTPRINT_SUFFIX,)) if p.parent.name.endswith(".pretty")}
     )
@@ -654,13 +666,13 @@ def load_library(root: Path, settings: Settings) -> Library:
     stock = Path(settings.showcase_kicad_footprints).expanduser() if settings.showcase_kicad_footprints else None
     return Library(
         root=library,
-        symbol_file=symbol_files[0],
-        symbol_text=text,
+        symbol_file=symbol_file,
+        symbols=symbol_lib,
         symbol_nickname=settings.showcase_symbol_library,
         footprint_nickname=settings.showcase_footprint_library,
         pretty=pretties[0],
         stock=stock if stock and stock.is_dir() else None,
-        raw={name: text[sym.node.start : sym.node.end].replace("\r\n", "\n") for name, sym in symbols.items()},
+        raw={name: sym.file.text[sym.node.start : sym.node.end].replace("\r\n", "\n") for name, sym in symbols.items()},
         by_mpn=dict(by_mpn),
         models=models,
     )
@@ -749,20 +761,39 @@ def _board_symbol_of(lib: Library, lib_id: str, raw: str) -> LibSymbol | None:
     return symbol
 
 
-def ensure_placeholder(library: Library) -> str | None:
-    """The symbol library's text with the placeholder symbol added in name order, or ``None`` when it has it."""
+_SYMBOL_FILE = (
+    '(kicad_symbol_lib\n\t(version 20251024)\n\t(generator "kicad_symbol_editor")\n'
+    '\t(generator_version "10.0")\n\t{}\n)\n'
+)
+
+
+def ensure_placeholder(library: Library) -> SymbolWrite | None:
+    """How the placeholder symbol gets into the library, or ``None`` when it has it.
+
+    A packed library gets it in name order; a ``.kicad_symdir`` gets a file of its own, with the head
+    of a file already there so KiCad's next save adds no diff.
+    """
     if PLACEHOLDER in library.raw:
         return None
-    text = library.symbol_text
-    root = parse(text, where=str(library.symbol_file))
-    symbols = root.children("symbol")
+    if not library.symbols.packed:
+        model = next((f for f in library.symbols.files if f.root.children("symbol")), None)
+        if model is None:
+            text = _SYMBOL_FILE.format(PLACEHOLDER_SYMBOL)
+        else:
+            nodes = model.root.children("symbol")
+            eol = "\r\n" if "\r\n" in model.text else "\n"
+            text = model.text[: nodes[0].start] + PLACEHOLDER_SYMBOL.replace("\n", eol) + model.text[nodes[-1].end :]
+        return SymbolWrite(library.symbol_file / symbol_file_name(PLACEHOLDER), None, text)
+    file = library.symbols.files[0]
+    text = file.text
+    symbols = file.root.children("symbol")
     after = next((s for s in symbols if s.value(1) > PLACEHOLDER), None)
     eol = "\r\n" if "\r\n" in text else "\n"
     block = PLACEHOLDER_SYMBOL.replace("\n", eol)
     if after is not None:
-        return text[: after.start] + block + eol + "\t" + text[after.start :]
-    last = symbols[-1].end if symbols else root.end - 1
-    return text[:last] + eol + "\t" + block + text[last:]
+        return SymbolWrite(file.path, text, text[: after.start] + block + eol + "\t" + text[after.start :])
+    last = symbols[-1].end if symbols else file.root.end - 1
+    return SymbolWrite(file.path, text, text[:last] + eol + "\t" + block + text[last:])
 
 
 # ---------------------------------------------------------------------------

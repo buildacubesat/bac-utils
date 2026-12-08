@@ -1,4 +1,4 @@
-# bac-cad-preview v0.6.1
+# bac-cad-preview v0.6.2
 
 Build a CubeSat – renders STEP, STL, 3MF and GLB files to 720 × 720 px lossless WebP previews with a transparent background and a small X/Y/Z scale gizmo bottom left. It is the renderer of both kinds of BAC preview: structure parts go through this tool, and `bac-kicad-generate-artifacts` renders its boards through the same code from kicad-cli's GLB export, so a board and a part share shading, framing and gizmo. The renderer is a numpy z-buffer rasterizer: no OpenGL, no display, no FreeCAD or KiCad installation needed.
 
@@ -51,12 +51,13 @@ Shading is two-sided Lambert with an ambient floor, a camera headlight, a key li
 
 ### 4.1 GLB, glTF and KiCad Boards
 
-A glTF scene is in meters with Y up and its material colors are linear RGB; the reader converts to millimeters, Z up and sRGB, places every node with its transform and keeps the file's own vertex normals. It reads what CAD exporters write – triangle primitives with positions, optional normals and indices, one base color per material – and nothing else: no textures, vertex colors, skins or compressed buffers (a file that requires an extension is refused with its name).
+A glTF scene is in meters with Y up and its material colors are linear RGB; the reader converts to millimeters, Z up and sRGB (a KiCad board's own geometry aside, see below), places every node with its transform and keeps the file's own vertex normals. It reads what CAD exporters write – triangle primitives with positions, optional normals and indices, one base color per material – and nothing else: no textures, vertex colors, skins or compressed buffers (a file that requires an extension is refused with its name).
 
 A file from `kicad-cli pcb export glb` is recognized by the names KiCad gives the board's own geometry (`<board>_PCB`, and with the same stem `_pad`, `_silkscreen`, `_soldermask`) and treated as a board:
 
 - The mask film is left out. KiCad writes it as a thin translucent sheet, and on board outlines with arcs as a broken one; the board body's top and bottom faces take the mask color instead. `--mask-color` sets it: `green` (the default, the BAC render green), `red`, `blue`, `purple`, `black`, `white`, `yellow` – close to KiCad's stackup colors – or `#RRGGBB`.
 - The board edge takes the color of FR4 laminate (`#AEB493`, `gltf.LAMINATE`). KiCad writes the whole body in the mask color, so without this a red or white board would show red or gray edges and a green one green edges; the stackup's dielectric color is not used either, since every BAC board is FR4.
+- KiCad writes the colors of the board's own geometry – silkscreen, pads, body – as sRGB values, not linear ones (white silkscreen arrives as 0.961, 245/255), while the colors of the parts come from their STEP models through OpenCascade and are linear (a standard IC body arrives as 0.0192, KiCad's 0.148); the reader takes the board's colors as they are and converts the parts' only. Converting both rendered black silkscreen gray.
 - The pads, which KiCad writes in a neutral gray, take the gold of an ENIG finish (the library call takes any finish color; `bac-kicad-generate-artifacts` passes the board's).
 - Every color is raised 8 % toward white, so connector bodies and packages modeled in pure black keep their shading and edge lines instead of rendering as silhouettes.
 - The view is `zp` whatever the parts add to the board's height.
@@ -100,6 +101,7 @@ MIT – see the BAC licensing conventions (software: MIT, hardware: CERN OHL-S 2
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.6.2 | 2026-12-08 | A KiCad board's own colors – silkscreen, pads, body – are read as the sRGB values KiCad writes, not as linear ones; only the parts' colors, which come from their STEP models, are converted. Black silkscreen rendered `#3B3B3B` (§4.1). 65 tests. |
 | 0.6.1 | 2026-12-06 | The board edge of a KiCad GLB export is FR4 laminate (`#AEB493`, `BoardColors.laminate`) instead of the color KiCad gave the body, which is the mask color: red and white boards had red and gray edges, green ones green (§4.1). 64 tests. |
 | 0.6.0 | 2026-12-05 | GLB and glTF input through the tool's own reader (`gltf`): meters, Y up and linear colors become millimeters, Z up and sRGB, with the nodes' transforms and the file's normals; trimesh's scene loader dropped a few of a board's thousands of same-named nodes at random and scaled the linear colors as if they were sRGB, which rendered dark packages black. A `kicad-cli pcb export glb` board is recognized by KiCad's geometry names: the mask film is left out and the body's faces take the mask color (`--mask-color`, the BAC green by default), the pads take the finish color, the colors get an 8 % lift, and the view is `zp` (§4.1). `preview.make_preview` is the one call from a loaded model to the framed image with its gizmo; `bac-kicad-generate-artifacts` 0.9.0 renders its boards through it. `gltf.write_glb` writes small GLB files for tests. 63 tests. |
 | 0.5.2 | 2026-11-28 | American spelling in the help text, the messages and this README (color, gray, center). |

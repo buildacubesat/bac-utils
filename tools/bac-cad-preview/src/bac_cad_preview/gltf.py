@@ -308,10 +308,15 @@ def _load(path: Path, default_color: Rgb, board: BoardColors | None) -> Mesh:
     roles = _roles(meshes)
     is_board = "PCB" in roles
     board_colors = (board or BoardColors()) if is_board else None
+    # Model colors come from STEP through OCCT and are linear, as glTF wants. KiCad writes its own
+    # board colors (silkscreen, pads, body) as sRGB values, so those meshes take them as they are.
     colors: list[Rgb | None] = []
+    board_srgb: list[Rgb | None] = []
     for material in doc.get("materials", []):
         pbr = material.get("pbrMetallicRoughness") or {}
-        colors.append(linear_to_srgb(pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0))))
+        factor = pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0))
+        colors.append(linear_to_srgb(factor))
+        board_srgb.append(tuple(float(x) for x in np.clip(np.asarray(factor, np.float64)[:3], 0.0, 1.0)))
 
     cache: dict[int, tuple | None] = {}
     all_v, all_f, all_n, all_c = [], [], [], []
@@ -324,7 +329,7 @@ def _load(path: Path, default_color: Rgb, board: BoardColors | None) -> Mesh:
         if role == "soldermask":
             continue
         if index not in cache:
-            cache[index] = _mesh_parts(doc, buffers, meshes[index], colors, default_color)
+            cache[index] = _mesh_parts(doc, buffers, meshes[index], board_srgb if role else colors, default_color)
         part = cache[index]
         if part is None:
             continue

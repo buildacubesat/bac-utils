@@ -83,6 +83,25 @@ def test_a_kicad_board_gets_its_mask_and_finish_and_loses_the_film(tmp_path):
     assert all(_key(c) == edge for c in m.colors[:12][~flat])
 
 
+def test_kicad_board_colors_are_srgb_and_model_colors_linear(tmp_path):
+    # KiCad writes black silkscreen as 0.08 and keeps it; a model's 0.0192 (OCCT, linear) is KiCad's 0.148.
+    p = tmp_path / "silk.glb"
+    t = 0.0016
+    write_glb(
+        p,
+        [
+            ("silk_PCB", *_box((0.020, t, 0.010)), FR4),
+            ("silk_silkscreen", *_box((0.004, 0.00002, 0.001), (-0.005, t / 2 + 0.00001, 0)), (0.08, 0.08, 0.08)),
+            ("IC", *_box((0.005, 0.0015, 0.004), (0, t / 2 + 0.00075, 0)), (0.0192, 0.0185, 0.0185)),
+        ],
+    )
+    m = load(p, GRAY)
+    colors = {_key(c) for c in m.colors}
+    assert _key((0.08, 0.08, 0.08)) in colors
+    assert _key(linear_to_srgb((0.0192, 0.0185, 0.0185))) in colors
+    assert linear_to_srgb((0.0192, 0.0185, 0.0185))[0] == pytest.approx(0.148, abs=1e-3)
+
+
 def test_the_board_edge_is_fr4_whatever_color_the_export_gives_the_body(tmp_path):
     p = tmp_path / "red.glb"
     t = 0.0016
