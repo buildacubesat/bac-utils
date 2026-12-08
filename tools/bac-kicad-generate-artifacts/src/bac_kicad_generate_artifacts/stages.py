@@ -217,7 +217,8 @@ def stage_render(ctx: Context) -> str:
     with ctx.spinner("Rendering the board"):
         preview, triangles = bac_render.render_board(glb, colors, RENDER_ROTATE)
     write_webp(preview.image, plan.render_webp)
-    glb.unlink(missing_ok=True)
+    if not ctx.debug:  # --debug keeps it with the rest of .work/
+        glb.unlink(missing_ok=True)
     missing = bac_render.missing_models(f"{done.stdout or ''}\n{done.stderr or ''}")
     notes = [kb(plan.render_webp), f"{triangles:,} triangles".replace(",", "'"), f"gizmo {preview.unit_mm:g} mm"]
     if mask_note:

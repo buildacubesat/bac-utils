@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """The library audit: what the central KiCad library holds, what uses it, and what is broken.
 
-:func:`load_repository` reads the symbol library, the ``.pretty`` footprints,
+:func:`load_repository` reads the symbol library (a packed ``.kicad_sym`` or a
+``.kicad_symdir``, 1.7.0), the ``.pretty`` footprints,
 the ``3d/`` model names and the design blocks under the library root, every
 board and sheet under the repository root (projects, templates, generated
 boards) with their lib tables, and the ``footprint`` column of the catalog
@@ -31,6 +32,7 @@ from pathlib import Path
 
 from bac_common.errors import BacError, UsageError
 from bac_common.sexp import Node, SexpError, parse_file, quoted
+from bac_kicad_common.library import SymbolFile, SymbolLibrary, find_symbol_libraries, read_symbol_library
 
 from .maintain import SKIP_DIRS, Patches
 
@@ -42,6 +44,7 @@ __all__ = [
     "Repository",
     "Report",
     "Rename",
+    "SymbolEdit",
     "load_repository",
     "audit",
     "plan_renames",
@@ -52,7 +55,7 @@ UNUSED_SYMBOL = "#unused "
 UNUSED_FILE = "#unused-"
 PLACEHOLDER_NAME = "bac Catalog Placeholder"  # placed by the showcase projects (showcase.py)
 LIB_VAR = "BAC_LIB_DIR"
-COMPARED_FIELDS = ("Datasheet", "Description")
+COMPARED_FIELDS = ("Datasheet",)
 STANDARD_FOOTPRINT_FIELDS = {"Reference", "Value", "Datasheet", "Description", "Footprint"}
 SYMBOL_SUFFIX = ".kicad_sym"
 FOOTPRINT_SUFFIX = ".kicad_mod"
@@ -75,6 +78,7 @@ class Symbol:
     name: str
     properties: dict[str, str]
     node: Node
+    file: SymbolFile  # the packed library, or the symbol's own file in a .kicad_symdir
 
     @property
     def unused(self) -> bool:
@@ -116,7 +120,7 @@ class Document:
 class Repository:
     root: Path
     library: Path
-    symbol_file: Path | None
+    symbol_file: Path | None  # the symbol library: a .kicad_sym file or a .kicad_symdir folder
     pretty: Path | None
     symbols: dict[str, Symbol]
     footprints: dict[str, Footprint]
@@ -126,8 +130,7 @@ class Repository:
     catalogs: list[Path]
     footprint_libs: set[str] = field(default_factory=set)  # every nickname some project resolves to the .pretty
     symbol_libs: set[str] = field(default_factory=set)  # … to the symbol library
-    symbol_text: str = ""
-    symbol_root: Node | None = None
+    symbol_library: SymbolLibrary | None = None
 
 
 @dataclass(slots=True)
@@ -177,6 +180,15 @@ class Rename:
     reason: str
 
 
+@dataclass(slots=True)
+class SymbolEdit:
+    """One symbol-library file whose ``#unused`` symbols follow their renamed footprints."""
+
+    path: Path
+    original: str
+    text: str
+
+
 # ---------------------------------------------------------------------------
 # Reading
 # ---------------------------------------------------------------------------
@@ -203,17 +215,31 @@ def _walk_files(base: Path, suffixes: tuple[str, ...]) -> list[Path]:
     return found
 
 
-def _read_symbols(path: Path) -> tuple[str, Node, dict[str, Symbol]]:
-    text, root = parse_file(path)
-    if root.head != "kicad_symbol_lib":
-        raise AuditError(f"{path}: not a symbol library (the file starts with ({root.head} …)).")
+def _read_symbols(path: Path) -> tuple[SymbolLibrary, dict[str, Symbol]]:
+    """A packed ``.kicad_sym`` or a ``.kicad_symdir`` and its symbols by name."""
+    try:
+        library = read_symbol_library(path)
+    except SexpError as exc:
+        raise AuditError(exc.message) from None
     symbols: dict[str, Symbol] = {}
-    for node in root.children("symbol"):
+    for file, node in library.symbols():
         name = node.value(1)
         if not name:
-            raise AuditError(f"{path}: a symbol has no name.")
-        symbols[name] = Symbol(name, _properties(node), node)
-    return text, root, symbols
+            raise AuditError(f"{file.path}: a symbol has no name.")
+        symbols[name] = Symbol(name, _properties(node), node, file)
+    return library, symbols
+
+
+def find_symbol_library(library: Path) -> Path | None:
+    """The one symbol library under the library root, packed or split; ``None`` when there is none."""
+    found = [
+        p
+        for p in find_symbol_libraries(library)
+        if not any(part in SKIP_DIRS or part.endswith("-backups") for part in p.relative_to(library).parts)
+    ]
+    if len(found) > 1:
+        raise UsageError("More than one symbol library under " + str(library) + ".", ", ".join(p.name for p in found))
+    return found[0] if found else None
 
 
 def _read_footprint(path: Path) -> Footprint:
@@ -291,8 +317,11 @@ def _read_catalogs(paths: list[Path]) -> tuple[dict[str, list[str]], list[Path]]
     return dict(refs), files
 
 
-def load_repository(root: Path, library: Path, catalogs: list[Path]) -> Repository:
-    """Read everything the audit looks at. ``library`` and ``catalogs`` are resolved against ``root`` when relative."""
+def load_repository(root: Path, library: Path, catalogs: list[Path], symbol_library: Path | None = None) -> Repository:
+    """Read everything the audit looks at. ``library`` and ``catalogs`` are resolved against ``root`` when relative.
+
+    ``symbol_library`` picks the symbol library when there are two for a moment (``split-library``).
+    """
     root = root.expanduser()
     if not root.is_dir():
         raise UsageError(f"Not a directory: {root}")
@@ -303,13 +332,8 @@ def load_repository(root: Path, library: Path, catalogs: list[Path]) -> Reposito
         )
     catalogs = [c if c.is_absolute() else root / c for c in catalogs]
 
-    symbol_files = _walk_files(library, (SYMBOL_SUFFIX,))
-    if len(symbol_files) > 1:
-        raise UsageError(
-            "More than one symbol library under " + str(library) + ".", ", ".join(p.name for p in symbol_files)
-        )
-    symbol_file = symbol_files[0] if symbol_files else None
-    symbol_text, symbol_root, symbols = _read_symbols(symbol_file) if symbol_file else ("", None, {})
+    symbol_file = symbol_library or find_symbol_library(library)
+    symbol_lib, symbols = _read_symbols(symbol_file) if symbol_file else (None, {})
 
     pretties = sorted(
         {p.parent for p in _walk_files(library, (FOOTPRINT_SUFFIX,)) if p.parent.name.endswith(".pretty")}
@@ -371,8 +395,7 @@ def load_repository(root: Path, library: Path, catalogs: list[Path]) -> Reposito
         catalogs=catalog_files,
         footprint_libs=union_fp,
         symbol_libs=union_sym,
-        symbol_text=symbol_text,
-        symbol_root=symbol_root,
+        symbol_library=symbol_lib,
     )
 
 
@@ -414,8 +437,10 @@ def audit(repo: Repository) -> Report:
     central_fp_names = set(repo.footprints)
     seen_missing: set[tuple[Path, str, str]] = set()
     seen_foreign: set[tuple[Path, str, str]] = set()
+    retired = 0
 
-    # Library symbols: their default footprint.
+    # Library symbols: their default footprint. A parked symbol on a parked footprint the library
+    # has dropped (the #unused- files are git-ignored and removed) is retired, not broken.
     for sym in sorted(repo.symbols.values(), key=lambda s: s.name):
         ref = sym.footprint
         if not ref:
@@ -426,6 +451,9 @@ def audit(repo: Repository) -> Report:
         if not nickname and name not in central_fp_names:
             continue
         if name not in central_fp_names:
+            if sym.unused and name.startswith(UNUSED_FILE) and name[len(UNUSED_FILE) :] not in central_fp_names:
+                retired += 1
+                continue
             report.broken_links.append(Finding("symbol footprint", sym.name, _missing_fp(repo, ref, name), ""))
             continue
         (fp_dead_users if sym.unused else fp_users)[name].append(f"symbol {sym.name}")
@@ -543,13 +571,8 @@ def audit(repo: Repository) -> Report:
             detail = f"(descr …) {descr.value(1)!r} differs from the Description property {description!r}"
             report.field_mismatches.append(Finding("descr", stem, detail, ""))
 
-    # Symbol fields against their footprint. Description is compared only where the footprint
-    # belongs to one symbol that names a part (a Manufacturer PN): a generic footprint (R-0603 under
-    # every resistor) describes the package, and a generic symbol (bac R) describes the function.
-    live_by_fp: dict[str, int] = defaultdict(int)
-    for sym in repo.symbols.values():
-        if not sym.unused:
-            live_by_fp[_split(sym.footprint)[1]] += 1
+    # Symbol fields against their footprint: Datasheet only. A footprint may describe its part at
+    # more length than the symbol (1.7.0), and a generic one (R-0603) describes the package.
     for sym in sorted(repo.symbols.values(), key=lambda s: s.name):
         if sym.unused:
             continue
@@ -558,8 +581,6 @@ def audit(repo: Repository) -> Report:
             continue
         fp = repo.footprints[name]
         for key in COMPARED_FIELDS:
-            if key == "Description" and (live_by_fp[name] > 1 or not sym.properties.get("Manufacturer PN", "")):
-                continue
             mine, theirs = sym.properties.get(key, ""), fp.properties.get(key, "")
             if mine != theirs:
                 report.field_mismatches.append(
@@ -588,6 +609,7 @@ def audit(repo: Repository) -> Report:
     report.counts = {
         "symbols": len(repo.symbols),
         "symbols #unused": sum(s.unused for s in repo.symbols.values()),
+        "symbols #unused on retired footprints": retired,
         "footprints": len(repo.footprints),
         "footprints #unused": sum(f.unused for f in repo.footprints.values()),
         "models": len(repo.models),
@@ -645,14 +667,15 @@ def _missing_model(repo: Repository, raw: str, key: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def plan_renames(repo: Repository, report: Report) -> tuple[list[Rename], str | None]:
-    """The files ``apply --audit`` moves and the symbol library text with the references that follow.
+def plan_renames(repo: Repository, report: Report) -> tuple[list[Rename], list[SymbolEdit]]:
+    """The files ``apply --audit`` moves and the symbol-library files with the references that follow.
 
     Unused footprints get the ``#unused-`` prefix on the file and on the
     name inside it; unused models get it on the file, and the unused
     footprints that point at them follow; ``#unused`` symbols whose default
     footprint is renamed follow in the symbol library. Returns the renames
-    and the new symbol-library text (``None`` when it does not change).
+    and the symbol-library files that change – the packed file, or the
+    symbols' own files in a ``.kicad_symdir``.
     """
     renames: list[Rename] = []
     fp_new: dict[str, str] = {}  # old stem -> new stem
@@ -703,17 +726,15 @@ def plan_renames(repo: Repository, report: Report) -> tuple[list[Rename], str | 
         path = repo.models[key]
         renames.append(Rename(path, repo.library / new_key, None, None, "unused model"))
 
-    symbol_text: str | None = None
-    if repo.symbol_root is not None:
-        patches = Patches(repo.symbol_text)
-        for sym in repo.symbols.values():
-            if not sym.unused:
-                continue  # a live symbol on a missing footprint is a broken link for a person, not a rename
-            nickname, name = _split(sym.footprint)
-            twin_only = name not in repo.footprints and UNUSED_FILE + name in repo.footprints
-            if (name in fp_new or twin_only) and _is_central_fp(repo, nickname):
-                prop = next(p for p in sym.node.children("property") if p.value(1) == "Footprint")
-                patches.replace(prop.atoms()[2], quoted(f"{nickname}:{fp_new.get(name, UNUSED_FILE + name)}"))
-        if patches.count:
-            symbol_text = patches.render()
-    return renames, symbol_text
+    patches: dict[Path, tuple[SymbolFile, Patches]] = {}
+    for sym in repo.symbols.values():
+        if not sym.unused:
+            continue  # a live symbol on a missing footprint is a broken link for a person, not a rename
+        nickname, name = _split(sym.footprint)
+        twin_only = name not in repo.footprints and UNUSED_FILE + name in repo.footprints
+        if (name in fp_new or twin_only) and _is_central_fp(repo, nickname):
+            prop = next(p for p in sym.node.children("property") if p.value(1) == "Footprint")
+            _, file_patches = patches.setdefault(sym.file.path, (sym.file, Patches(sym.file.text)))
+            file_patches.replace(prop.atoms()[2], quoted(f"{nickname}:{fp_new.get(name, UNUSED_FILE + name)}"))
+    edits = [SymbolEdit(path, file.text, p.render()) for path, (file, p) in sorted(patches.items()) if p.count]
+    return renames, edits

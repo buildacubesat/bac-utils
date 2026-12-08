@@ -40,6 +40,7 @@ members = [
     "bac-kicad-stitch",
     "bac-kicad-symfields",
     "bac-link-budget",
+    "bac-magnetorquer-coil",
     "bac-markdown-to-youtube",
     "bac-media-convert",
     "bac-optical-payload",
@@ -280,7 +281,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-cad"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "lib/bac-cad" }
 
 [package.dev-dependencies]
@@ -295,7 +296,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-cad-preview"
-version = "0.6.1"
+version = "0.6.2"
 source = { editable = "tools/bac-cad-preview" }
 dependencies = [
     { name = "bac-common" },
@@ -566,7 +567,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-common"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "lib/bac-kicad-common" }
 dependencies = [
     { name = "bac-common" },
@@ -585,7 +586,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-generate-artifacts"
-version = "0.9.1"
+version = "0.9.2"
 source = { editable = "tools/bac-kicad-generate-artifacts" }
 dependencies = [
     { name = "bac-cad-preview" },
@@ -662,7 +663,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-maintain"
-version = "1.6.1"
+version = "1.7.0"
 source = { editable = "tools/bac-kicad-maintain" }
 dependencies = [
     { name = "bac-common" },
@@ -795,6 +796,43 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.0" },
     { name = "pyarrow", specifier = ">=15.0" },
 ]
+
+[[package]]
+name = "bac-magnetorquer-coil"
+version = "0.2.0"
+source = { editable = "tools/bac-magnetorquer-coil" }
+dependencies = [
+    { name = "bac-common" },
+    { name = "matplotlib" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "rich" },
+    { name = "shapely" },
+]
+
+[package.optional-dependencies]
+notebook = [
+    { name = "marimo" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "bac-common", editable = "lib/bac-common" },
+    { name = "marimo", marker = "extra == 'notebook'", specifier = ">=0.14" },
+    { name = "matplotlib", specifier = ">=3.8" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "rich", specifier = ">=13.7" },
+    { name = "shapely", specifier = ">=2.0" },
+]
+provides-extras = ["notebook"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-markdown-to-youtube"

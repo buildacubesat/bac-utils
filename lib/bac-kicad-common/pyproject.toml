@@ -1,6 +1,6 @@
 [project]
 name = "bac-kicad-common"
-version = "0.1.1"
+version = "0.2.0"
 description = "Shared KiCad library logic for Build a CubeSat tools: TOML field rules, property splicing, library layout, backups."
 readme = "README.md"
 license = { text = "MIT" }

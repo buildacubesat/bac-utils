@@ -98,6 +98,13 @@ def test_render_stage_renders_the_glb_export_with_the_gizmo(synth, tmp_path):
     assert not (ctx.plan.work_dir / "render.glb").exists()
 
 
+def test_render_stage_keeps_the_glb_with_debug(synth, tmp_path):
+    ctx = _ctx(synth, tmp_path / "o", FakeRunner(), debug=True)
+    ctx.plan.out_dir.mkdir(parents=True)
+    stage_render(ctx)
+    assert (ctx.plan.work_dir / "render.glb").is_file()
+
+
 def test_render_stage_takes_the_mask_from_the_board_or_the_flag(synth, tmp_path):
     board = synth / "bac-synth-v2.kicad_pcb"
     stackup = (

@@ -5,9 +5,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from bac_kicad_maintain import cli
 from bac_kicad_maintain.audit import audit, load_repository, plan_renames
+from maintain_testkit import split_library
 
+from bac_common.errors import UsageError
 from bac_common.testing import invoke
 
 PRETTY = "resources/kicad-libraries/footprints/lib.pretty"
@@ -154,9 +157,7 @@ def test_usage_rule_and_findings(tmp_path):
     fields = kinds(report.field_mismatches)
     assert fields["nonstandard field"] == ["E"]
     assert fields["Datasheet"] == ["K"]  # Orphan says ds-k, the footprint says nothing
-    # R is shared by two live symbols and Orphan names no part: the package description is its own.
-    # A names a part, so its footprint should describe that part.
-    assert fields["Description"] == ["A"]
+    assert "Description" not in fields  # A's footprint describes its part at more length (1.7.0)
     assert kinds(report.symbols)["symbol not placed"] == ["Catalog Part", "Live C", "Orphan"]
     assert kinds(report.libraries)["library missing"] == ["gone"]
     assert report.libraries[0].where == "boards/x" and "sym-lib-table points at" in report.libraries[0].detail
@@ -175,10 +176,51 @@ def test_descr_mismatch_and_twin_hint(tmp_path):
     assert "nothing references it" in next(f.detail for f in report.unused_footprints if f.subject == "B")
 
 
+def test_retired_footprints_are_not_broken(tmp_path):
+    repo = make_repo(tmp_path)
+    sym = repo / SYMBOLS
+    # #unused Dead B now names a #unused- footprint the library dropped.
+    sym.write_text(sym.read_text().replace('"lib:B"', '"lib:#unused-Gone"'), newline="")
+    report = audit(load(repo))
+    assert kinds(report.broken_links)["symbol footprint"] == ["#unused Twin", "Live C"]
+    assert report.counts["symbols #unused on retired footprints"] == 1
+    # A live symbol on a dropped #unused- footprint is still broken.
+    sym.write_text(sym.read_text().replace('"lib:A"', '"lib:#unused-Lost"'), newline="")
+    report = audit(load(repo))
+    assert kinds(report.broken_links)["symbol footprint"] == ["#unused Twin", "Live A", "Live C"]
+
+
+def _findings(report):
+    return [(name, f.kind, f.subject, f.detail, f.where) for name, items in report.sections() for f in items]
+
+
+def test_a_split_library_audits_like_the_packed_one(tmp_path):
+    repo = make_repo(tmp_path)
+    before = audit(load(repo))
+    packed = repo / SYMBOLS
+    symdir = packed.with_suffix(".kicad_symdir")
+    split_library(packed, symdir)
+    with pytest.raises(UsageError, match="More than one symbol library"):
+        load(repo)
+    table = repo / "boards/x/sym-lib-table"
+    table.write_text(table.read_text().replace("lib.kicad_sym", "lib.kicad_symdir"), newline="")
+    packed.unlink()
+    loaded = load(repo)
+    after = audit(loaded)
+    assert loaded.symbol_file == symdir and _findings(after) == _findings(before) and after.counts == before.counts
+    _, edits = plan_renames(loaded, after)
+    assert [e.path.name for e in edits] == ["#unused Dead B.kicad_sym", "#unused Twin.kicad_sym"]
+    assert '"lib:#unused-B"' in edits[0].text and edits[0].original == (symdir / "#unused Dead B.kicad_sym").read_text()
+    r = invoke(cli._main, ["apply", str(repo), "--audit", "--yes", "--no-backup"])
+    assert r.exit_code == 0, r.stdout + r.stderr
+    assert '"lib:#unused-H"' in (symdir / "#unused Twin.kicad_sym").read_text()
+    assert '"lib:A"' in (symdir / "Live A.kicad_sym").read_text()
+
+
 def test_plan_renames_follow_references(tmp_path):
     repo = make_repo(tmp_path)
     loaded = load(repo)
-    renames, symbol_text = plan_renames(loaded, audit(loaded))
+    renames, edits = plan_renames(loaded, audit(loaded))
     moves = {r.path.name: (r.new_path.name, r.reason) for r in renames}
     assert moves["B.kicad_mod"] == ("#unused-B.kicad_mod", "unused footprint")
     assert moves["D.kicad_mod"] == ("#unused-D.kicad_mod", "unused footprint")
@@ -190,7 +232,8 @@ def test_plan_renames_follow_references(tmp_path):
     assert len(moves) == 7
     b = next(r for r in renames if r.path.name == "B.kicad_mod")
     assert '(footprint "#unused-B"' in b.text and "${BAC_LIB_DIR}/3d/#unused-B.step" in b.text
-    assert symbol_text is not None
+    assert [e.path for e in edits] == [repo / SYMBOLS]
+    symbol_text = edits[0].text
     assert '(property "Footprint" "lib:#unused-B"' in symbol_text
     assert '(property "Footprint" "lib:#unused-H"' in symbol_text  # the twin that was prefixed earlier
     assert symbol_text.count("#unused-") == 2
@@ -274,8 +317,8 @@ def test_a_live_symbol_on_a_missing_footprint_is_not_rewritten(tmp_path):
     sym.write_text(head + symbol("Live Needs H", "lib:H") + sep, newline="")
     loaded = load(repo)
     report = audit(loaded)
-    _, symbol_text = plan_renames(loaded, report)
-    assert symbol_text is not None
+    _, edits = plan_renames(loaded, report)
+    symbol_text = edits[0].text
     assert symbol_text.count('"lib:#unused-H"') == 1  # the #unused Twin follows, Live Needs H stays broken
     assert '(property "Footprint" "lib:H"' in symbol_text
     assert any(f.subject == "Live Needs H" for f in report.broken_links)
@@ -304,13 +347,13 @@ def test_a_twin_that_exists_already_is_skipped_and_reported(tmp_path):
     (repo / MODELS / "#unused-B.step").write_text("ISO-10303-21;\n")
     loaded = load(repo)
     report = audit(loaded)
-    renames, symbol_text = plan_renames(loaded, report)
+    renames, edits = plan_renames(loaded, report)
     moves = {r.path.name: r.new_path.name for r in renames}
     assert moves["D.kicad_mod"] == "D.kicad_mod"  # edited in place for its model, not prefixed
     assert "B.step" not in moves and moves["B.kicad_mod"] == "#unused-B.kicad_mod"
     twins = [f for f in report.libraries if f.kind == "twin"]
     assert [f.subject for f in twins] == ["D", "3d/B.step"]
-    assert '"lib:#unused-B"' in (symbol_text or "")
+    assert '"lib:#unused-B"' in edits[0].text
     r = invoke(cli._main, ["apply", str(repo), "--audit", "--yes", "--no-backup"])
     assert r.exit_code == 0, r.stdout + r.stderr
     r = invoke(cli._main, ["apply", str(repo), "--audit", "--dry-run"])

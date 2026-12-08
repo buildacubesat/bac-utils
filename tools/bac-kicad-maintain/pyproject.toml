@@ -1,13 +1,13 @@
 [project]
 name = "bac-kicad-maintain"
-version = "1.6.1"
+version = "1.7.0"
 description = "Text, courtyard, via, label and title-block conventions on KiCad boards and schematics, the library audit, the catalog check, and symbol-library renames, editing files by span."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
     "bac-common>=0.5",
-    "bac-kicad-common>=0.1",
+    "bac-kicad-common>=0.2",
     "rich>=13.7",
     "typer>=0.12",
 ]

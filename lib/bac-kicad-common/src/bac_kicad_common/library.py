@@ -4,17 +4,24 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 from bac_common.errors import UsageError
-from bac_common.sexp import Node, SexpError
+from bac_common.sexp import Node, SexpError, parse_file
 
 __all__ = [
     "SYMBOL_SUFFIX",
     "FOOTPRINT_SUFFIX",
     "SCHEMATIC_SUFFIX",
+    "SYMDIR_SUFFIX",
     "LIBRARY_SUFFIXES",
+    "SymbolFile",
+    "SymbolLibrary",
+    "find_symbol_libraries",
+    "read_symbol_library",
+    "symbol_file_name",
     "REF_PREFIX_RE",
     "find_files",
     "library_name",
@@ -26,9 +33,96 @@ __all__ = [
 SYMBOL_SUFFIX = ".kicad_sym"
 FOOTPRINT_SUFFIX = ".kicad_mod"
 SCHEMATIC_SUFFIX = ".kicad_sch"
+SYMDIR_SUFFIX = ".kicad_symdir"
 LIBRARY_SUFFIXES = (SYMBOL_SUFFIX, FOOTPRINT_SUFFIX)
 
 REF_PREFIX_RE = re.compile(r"^#?([A-Za-z]+)")
+# Characters KiCad escapes when it names a symbol's file in a .kicad_symdir; a name with one is refused.
+_UNSAFE_FILE_CHARS = set('/\\:"<>|?*{}')
+
+
+@dataclass(slots=True)
+class SymbolFile:
+    """One ``.kicad_sym`` file as read: the packed library, or one symbol's file in a ``.kicad_symdir``."""
+
+    path: Path
+    text: str
+    root: Node
+
+
+@dataclass(slots=True)
+class SymbolLibrary:
+    """A symbol library in either form: a packed ``.kicad_sym`` file or a ``.kicad_symdir`` folder."""
+
+    path: Path
+    files: list[SymbolFile]
+    packed: bool  # one file, as read; False for a folder
+
+    @property
+    def name(self) -> str:
+        return self.path.stem
+
+    def symbols(self) -> Iterator[tuple[SymbolFile, Node]]:
+        """Every top-level symbol with the file it lives in, in file order."""
+        for file in self.files:
+            for node in file.root.children("symbol"):
+                yield file, node
+
+
+def find_symbol_libraries(folder: Path) -> list[Path]:
+    """Every symbol library under ``folder``: ``.kicad_symdir`` folders, and ``.kicad_sym`` files outside them.
+
+    Hidden folders, backups (``~``) and autosaves are skipped.
+    """
+    found: list[Path] = []
+    for path in sorted(folder.rglob("*")):
+        parts = path.relative_to(folder).parts
+        if any(part.startswith(".") for part in parts) or path.name.startswith(("~", "_autosave")):
+            continue
+        if any(part.endswith(SYMDIR_SUFFIX) for part in parts[:-1]):
+            continue  # a symbol's file inside a library already found
+        if path.is_symlink():
+            continue
+        if (path.is_dir() and path.suffix == SYMDIR_SUFFIX) or (path.is_file() and path.suffix == SYMBOL_SUFFIX):
+            found.append(path)
+    return found
+
+
+def read_symbol_library(path: Path) -> SymbolLibrary:
+    """Read a packed ``.kicad_sym`` or every ``.kicad_sym`` directly inside a ``.kicad_symdir``.
+
+    Raises ``SexpError`` for a file that is no symbol library or a symbol name twice in a folder.
+    """
+    packed = not path.is_dir()
+    if not packed:
+        paths = sorted(p for p in path.glob("*" + SYMBOL_SUFFIX) if p.is_file() and not p.name.startswith("~"))
+    else:
+        paths = [path]
+    files: list[SymbolFile] = []
+    seen: dict[str, Path] = {}
+    for file in paths:
+        text, root = parse_file(file)
+        if root.head != "kicad_symbol_lib":
+            raise SexpError(f"{file}: not a kicad_symbol_lib file (head is {root.head!r})")
+        for node in root.children("symbol"):
+            name = node.value(1)
+            if name in seen and seen[name] != file:
+                raise SexpError(f"{file}: symbol {name!r} is also in {seen[name].name}")
+            seen[name] = file
+        files.append(SymbolFile(file, text, root))
+    return SymbolLibrary(path, files, packed)
+
+
+def symbol_file_name(name: str) -> str:
+    """The file KiCad keeps a symbol in inside a ``.kicad_symdir``: the name as it is plus ``.kicad_sym``.
+
+    Raises ``ValueError`` for a name KiCad would escape (``/``, ``:``, ``*`` …), which this does not imitate.
+    """
+    bad = sorted(set(name) & _UNSAFE_FILE_CHARS)
+    if not name or bad or name in (".", ".."):
+        detail = f" ({''.join(bad)})" if bad else ""
+        raise ValueError(f"symbol name {name!r} is no file name KiCad keeps as it is{detail}")
+    return name + SYMBOL_SUFFIX
 
 
 def find_files(roots: Iterable[Path], suffixes: tuple[str, ...] = LIBRARY_SUFFIXES) -> list[Path]:
