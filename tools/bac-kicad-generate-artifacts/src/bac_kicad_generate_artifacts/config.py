@@ -224,7 +224,8 @@ group_by = ""
 # The part catalogs the bom stage resolves the schematic against (README §5): the folder with
 # bac-passives-capacitors.csv and bac-passives-resistors.csv, the folder with bac-ics.csv, and the
 # folder with bac-other.csv (connectors, switches, LEDs, holders – the ICs' columns). Empty: the
-# stage writes the plain export only.
+# stage writes the plain export only. A relative folder (resources/catalog/ics) is read from the
+# board's own checkout, so a release from a worktree takes the worktree's catalogs.
 passives = ""
 ics = ""
 other = ""

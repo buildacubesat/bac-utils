@@ -27,6 +27,8 @@ from bac_common import sexp
 from bac_common.errors import BacError
 from bac_common.utils import slugify
 
+from .checkout import LIBRARY, checkout_root
+
 __all__ = [
     "ProjectError",
     "TitleBlock",
@@ -134,11 +136,20 @@ _VERSION_SUFFIX = re.compile(r"(?i)(?:^|[-_ ])v\d+(?:\.\d+)*(?:r\d+)?$")
 
 
 def detect_subsystem(kicad_dir: Path, hardware_root: str) -> str | None:
-    """The folder below ``hardware_root`` on the project's path, or ``None`` when the path has none."""
+    """The folder below ``hardware_root`` on the project's path, or ``None`` when the path has none.
+
+    A worktree of the hardware repository has a folder name of its own; there the folder below its
+    checkout counts, when the checkout has the KiCad library (``resources/kicad-libraries``).
+    """
     parts = kicad_dir.resolve().parts
     for i, part in enumerate(parts[:-1]):
         if part == hardware_root:
             return parts[i + 1]
+    root = checkout_root(kicad_dir)
+    if root is not None and (root / LIBRARY).is_dir():
+        rest = kicad_dir.resolve().relative_to(root).parts
+        if len(rest) > 1:
+            return rest[0]
     return None
 
 

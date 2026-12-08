@@ -10,6 +10,7 @@ stage expects.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -62,6 +63,7 @@ class Runner:
     dry_run: bool = False
     timeout: float = 600.0
     commands: list[list[str]] = field(default_factory=list)
+    env: dict[str, str] = field(default_factory=dict)  # added to the environment: BAC_LIB_DIR per board
 
     def __call__(
         self, cmd: list[str], *, cwd: Path | None = None, check: bool = True
@@ -71,7 +73,13 @@ class Runner:
             return subprocess.CompletedProcess(cmd, 0, "", "")
         try:
             result = subprocess.run(
-                cmd, cwd=str(cwd) if cwd else None, text=True, capture_output=True, timeout=self.timeout, check=False
+                cmd,
+                cwd=str(cwd) if cwd else None,
+                env={**os.environ, **self.env} if self.env else None,
+                text=True,
+                capture_output=True,
+                timeout=self.timeout,
+                check=False,
             )
         except FileNotFoundError as exc:
             raise ExternalToolError(f"Program not found: {cmd[0]}", str(exc)) from exc
