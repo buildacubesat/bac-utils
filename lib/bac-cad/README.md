@@ -1,8 +1,8 @@
-# bac-cad v0.1.0
+# bac-cad v0.1.1
 
 Build a CubeSat – the shared library for scripted FreeCAD parts. It holds what every BAC CAD repository needs besides its own part modules: geometry helpers, anodize compensation, settings from the environment, export with mesh checks, geometry fingerprints and the script guard for `freecadcmd`.
 
-Lifted from the bac-kit-case port (`geom.py`, `circles.py`, the export and settings code of its `build_all.py`) and generalized. The code runs inside FreeCAD's own Python, which can't install packages, so CAD repositories vendor a tagged copy of `src/bac_cad/` (for example `bac-structure/vendor/bac_cad/`). Only `finish`, `settings`, `chain` and the JSON part of `fingerprint` import without FreeCAD; they are what the tests here cover.
+Lifted from the bac-kit-case port (`geom.py`, `circles.py`, the export and settings code of its `build_all.py`) and generalized. The code runs inside FreeCAD's own Python, which can't install packages, so CAD repositories vendor a tagged copy of `src/bac_cad/` (for example `bac-structure/vendor/bac_cad/`). Only `finish`, `settings`, `chain` and `fingerprint` import without FreeCAD; they are what the tests here cover, `fingerprint.measure()` with stand-in shapes.
 
 ## 1. What It Provides
 
@@ -14,7 +14,7 @@ Lifted from the bac-kit-case port (`geom.py`, `circles.py`, the export and setti
 | `bac_cad.circles` | Closed outlines of circles joined by their common tangents, like a belt around pulleys (pure Python) |
 | `bac_cad.settings` | `env_str()`, `env_float()`, `env_int()`, `env_bool()`, `env_choice()`, `env_list()` with `SettingError` naming the variable: `freecadcmd` mangles command-line arguments, so builds take their settings from the environment |
 | `bac_cad.export` | `step()` with the part name as label, `stl()` and `threemf()` through `mesh()`, which retries on the healed solid and refuses a mesh with open edges, `document()` for an FCStd file |
-| `bac_cad.fingerprint` | `measure()` (volume, area, bounding box, center of mass, face and edge counts), `compare()` within STEP round-trip tolerances, `load()`/`dump()` as JSON: a released variant's geometry can't change without a version bump |
+| `bac_cad.fingerprint` | `measure()` (solid count, volume, area, bounding box, center of mass, face counts by surface type; the center of mass is the volume-weighted center of the solids, `center_of_mass()`, since a `Part.Compound` has none of its own), `compare()` within STEP round-trip tolerances, `load()`/`dump()` as JSON: a released variant's geometry can't change without a version bump |
 | `bac_cad.run` | `guarded(main)`: exits 1 on an exception and 0 otherwise (`freecadcmd` exits 0 either way); `say()` prints and flushes to the real console, also from the FreeCAD GUI and on an ASCII locale |
 
 ## 2. Usage
@@ -65,4 +65,5 @@ All dimensions in part modules are finished (drawing) sizes. Anodizing grows eac
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.1.1 | 2026-12-08 | `fingerprint.measure()` works on a `Part.Compound`: FreeCAD 1.1 gives a compound no `CenterOfMass`, so 0.1.0 raised `AttributeError` on most built or imported parts. The center of mass is now the single solid's own, or the center of several solids weighted by their volume (an inside-out solid by its absolute volume; `center_of_mass()`), and the bounding-box center without solids – for a single solid the same value as before. bac-structure, which measured `shape.Solids[0]` meanwhile, had recorded no fingerprints. 14 tests. |
 | 0.1.0 | 2026-12-02 | Initial release, lifted from the bac-kit-case port and generalized: `finish` (anodize compensation), `settings`, `fingerprint`, `run` and `export` (STEP label, mesh check, 3MF, FCStd) are new; `geom` gains `bore()` and `halfspace()`. First used by the bac-structure rail. |
