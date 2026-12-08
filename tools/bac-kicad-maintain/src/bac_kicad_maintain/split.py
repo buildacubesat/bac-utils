@@ -154,6 +154,7 @@ def plan_split(root: Path, library: Path, packed: Path, *, global_path: Path | N
         symbols = sum(1 for _ in read_symbol_library(packed).symbols())
     except SexpError as exc:
         raise BacError(exc.message) from None
+    root, library, packed = root.resolve(), library.resolve(), packed.resolve()  # relative URIs need these absolute
     plan = SplitPlan(root, library, packed, packed.with_suffix(SYMDIR_SUFFIX), symbols)
     for path in _walk(root):
         if path.name == TABLE:

@@ -337,7 +337,7 @@ def split_library(
     if global_path is not None and no_global:
         raise UsageError("--global-table and --no-global-table contradict each other.")
     settings = load_settings(ctx.obj.config)
-    root = root.expanduser()
+    root = root.expanduser().resolve()  # table URIs resolve against absolute paths, also for ROOT "."
     if not root.is_dir():
         raise UsageError("split-library takes one directory: the repository root.")
     library = Path(settings.audit_library)
@@ -364,6 +364,11 @@ def split_library(
         before = audit(load_repository(root, library, catalogs))
     if plan.target.exists():
         raise UsageError(f"{rel_root(root, plan.target)} exists already.", "Move it away and run again.")
+    if not plan.tables and not dry_run:
+        raise UsageError(
+            f"No sym-lib-table under {root} names {plan.packed.name}; nothing would follow the split.",
+            "Check the dry run's table list and [audit] library.",
+        )
     cli_path = find_kicad_cli(kicad_cli)
     if kicad_cli and cli_path is None and not dry_run:
         raise UsageError(f"No executable kicad-cli at {kicad_cli}.")
@@ -959,6 +964,8 @@ def _split_show(plan: SplitPlan, cli_path: str | None) -> None:
     root = plan.root
     ui.step(f"  {ui.path(rel_root(root, plan.packed))} → {ui.path(plan.target.name)}  [dim]{plan.symbols} symbols[/]")
     ui.rule(f"tables ({len(plan.tables)})")
+    if not plan.tables:
+        ui.warn(f"no sym-lib-table names {plan.packed.name}; the run would stop here")
     for edit in plan.tables:
         where = ui.path(edit.path) if edit.is_global else ui.path(rel_root(root, edit.path))
         names = ", ".join(edit.nicknames)

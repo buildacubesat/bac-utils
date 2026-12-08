@@ -1,6 +1,6 @@
 [project]
 name = "bac-cad"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shared helpers for scripted FreeCAD models: outlines, anodize compensation, export, fingerprints."
 readme = "README.md"
 license = { text = "MIT" }

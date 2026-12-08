@@ -247,3 +247,22 @@ def test_a_backslash_uri_is_reported(tmp_path):
     )
     r = run(tmp_path, repo, "--no-global-table", "--dry-run", "--json")
     assert json.loads(r.stdout)["not_rewritten"][0]["nickname"] == "elsewhere"
+
+
+def test_a_relative_root_finds_the_tables(tmp_path, monkeypatch):
+    repo, _ = setup(tmp_path)
+    monkeypatch.chdir(repo)
+    r = run(tmp_path, Path("."), "--kicad-cli", str(fake_cli(tmp_path)), "--no-global-table", "--yes")
+    assert r.exit_code == 0, r.stdout + r.stderr
+    assert "lib.kicad_symdir" in (repo / "boards/x/sym-lib-table").read_text()
+
+
+def test_no_table_to_rewrite_stops_before_converting(tmp_path):
+    repo, _ = setup(tmp_path)
+    for table in (repo / "boards/x/sym-lib-table", repo / "templates/blank/sym-lib-table"):
+        table.write_text(table.read_text().replace("${BAC_LIB_DIR}/symbols/lib.kicad_sym", "/elsewhere/lib.kicad_sym"))
+    r = run(tmp_path, repo, "--no-global-table", "--dry-run")
+    assert r.exit_code == 0 and "the run would stop here" in r.stdout
+    r = run(tmp_path, repo, "--kicad-cli", str(fake_cli(tmp_path)), "--no-global-table", "--yes")
+    assert r.exit_code == 2 and "No sym-lib-table" in r.stdout + r.stderr
+    assert not (repo / SYMBOLS).with_suffix(".kicad_symdir").exists()
