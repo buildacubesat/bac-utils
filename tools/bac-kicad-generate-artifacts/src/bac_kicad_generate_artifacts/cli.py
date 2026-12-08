@@ -26,16 +26,17 @@ import shutil
 import subprocess
 import time
 import traceback
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from bac_common import cli as bac_cli
 from bac_common import config as bac_config
 from bac_common import ui
 from bac_common.catalog import GRADES, Catalog, load_catalog
-from bac_common.errors import BacError, UsageError
+from bac_common.errors import BacError, ConfigError, UsageError
 
 from . import TOOL_NAME, __version__
+from .checkout import LIB_VAR, catalog_dirs, library_env
 from .config import BOM_SCHEMES, Settings, config_template, desktop_dir, find_ibom_script, load_settings
 from .project import discover, make_plan
 from .render import ENGINES, check_mask
@@ -123,7 +124,8 @@ class Run:
     open: bool
     dry_run: bool
     debug: bool
-    catalog: Catalog | None = None
+    catalog_dirs: tuple[Path | None, ...] = (None, None, None)  # as configured; relative ones per board
+    catalogs: dict[tuple[Path | None, ...], Catalog] = field(default_factory=dict)  # read once per folder set
 
 
 def open_outputs(out_dir: Path, zip_path: Path | None) -> None:
@@ -146,6 +148,22 @@ def open_outputs(out_dir: Path, zip_path: Path | None) -> None:
         ui.warn(f"Could not open the output: {ui.esc(str(exc))}")
 
 
+def _relative_catalogs(run: Run) -> bool:
+    return any(d is not None and not d.expanduser().is_absolute() for d in run.catalog_dirs)
+
+
+def _board_catalog(run: Run, kicad_dir: Path) -> tuple[Catalog | None, list[str]]:
+    """The catalogs this board resolves against (``None``: none configured) and notes on where they lie."""
+    if all(d is None for d in run.catalog_dirs):
+        return None, []
+    dirs, notes = catalog_dirs(run.catalog_dirs, kicad_dir)
+    key = run.catalog_dirs if run.catalog_dirs in run.catalogs else dirs
+    if key not in run.catalogs:
+        run.catalogs[key] = load_catalog(*dirs)
+    catalog = run.catalogs[key]
+    return (None if catalog.empty else catalog), notes
+
+
 def process(kicad_dir: Path, run: Run) -> bool:
     """One project folder; returns True when every stage succeeded."""
     settings, runner, debug = run.settings, run.runner, run.debug
@@ -160,9 +178,23 @@ def process(kicad_dir: Path, run: Run) -> bool:
             pcb_patch=run.patch,
             sch_patch=run.patch,
         )
+        uses_catalog = project.sch_file is not None and bool(
+            {"bom", "freeze"}
+            & {s.name for s in select_stages(run.only, run.skip, ibom=run.ibom, qr=False, freeze=bool(run.freeze))}
+        )
+        catalog, catalog_notes = _board_catalog(run, kicad_dir) if uses_catalog else (None, [])
+        if run.freeze and catalog_notes:
+            raise ConfigError(
+                catalog_notes[0] + "; a release takes its catalogs from the board's own checkout.",
+                "Set the [catalog] folders relative: resources/catalog/passives, …/ics, …/other.",
+            )
+    except (OSError, UnicodeDecodeError) as exc:
+        ui.fail(f"{ui.path(kicad_dir)}: cannot read the catalogs – {ui.esc(str(exc))}")
+        return False
     except BacError as exc:
         ui.fail(f"{ui.path(kicad_dir)}: {ui.esc(exc.message)}" + (f" – {ui.esc(exc.detail)}" if exc.detail else ""))
         return False
+    runner.env = library_env(kicad_dir)
 
     rows = [
         ("Board", project.pcb_file.name),
@@ -171,9 +203,15 @@ def process(kicad_dir: Path, run: Run) -> bool:
         ("Schematic", project.sch_file.name if project.sch_file else "none – panel"),
         ("Output", str(plan.out_dir)),
     ]
+    if runner.env:
+        rows.append(("Library", runner.env[LIB_VAR]))
+    if catalog is not None and _relative_catalogs(run):
+        rows.append(("Catalog", catalog.counts()))
     if project.sch_file and plan.sch_tag != plan.pcb_tag:
         rows.insert(4, ("Sch. tag", plan.sch_tag))
     ui.fields(rows)
+    for note in catalog_notes:
+        ui.warn(ui.esc(note + "."))
     if project.panel:
         ui.warn("No schematic – a panel: schematic, pinout, BOM and iBOM are skipped, User.Comments joins the Gerbers.")
     elif run.scheme == "thin" and legacy_fields(plan):
@@ -192,7 +230,7 @@ def process(kicad_dir: Path, run: Run) -> bool:
         qr_text=run.qr_text,
         open=run.open,
         debug=debug,
-        catalog=run.catalog,
+        catalog=catalog,
         scheme=run.scheme,
         freeze=run.freeze,
         render=run.render,
@@ -263,19 +301,22 @@ def _main(argv: list[str], debug: bool) -> int:
     except ValueError as exc:
         raise UsageError(f"--mask-color: {exc}.") from exc
     scheme = args.bom_scheme or settings.bom_scheme
+    dirs: tuple[Path | None, ...] = (settings.catalog_passives, settings.catalog_ics, settings.catalog_other)
+    catalogs: dict[tuple[Path | None, ...], Catalog] = {}
     if scheme == "legacy":
-        catalog = Catalog()  # a legacy project carries its parts; the catalogs are not read
+        dirs = (None, None, None)  # a legacy project carries its parts; the catalogs are not read
         if args.freeze:
             raise UsageError("A legacy-scheme project cannot be frozen.", "Its symbols carry their parts already.")
-    else:
-        catalog = load_catalog(settings.catalog_passives, settings.catalog_ics, settings.catalog_other)
-        if args.freeze and catalog.empty:
-            raise UsageError("--freeze needs the part catalogs.", "Set passives, ics and other in [catalog].")
+    elif args.freeze and all(d is None for d in dirs):
+        raise UsageError("--freeze needs the part catalogs.", "Set passives, ics and other in [catalog].")
+    elif not any(d is not None and not d.is_absolute() for d in dirs):
+        catalogs[dirs] = load_catalog(*dirs)  # absolute folders: read once, before the first board
     # Absolute: the iBOM plugin resolves a relative --dest-dir against the board's folder, not the cwd.
     root = (Path(args.desktop).expanduser() if args.desktop else (settings.output_root or desktop_dir())).resolve()
     run = Run(
         settings=settings,
-        catalog=None if catalog.empty else catalog,
+        catalog_dirs=dirs,
+        catalogs=catalogs,
         tools=find_tools(),
         runner=Runner(dry_run=args.dry_run, timeout=settings.timeout),
         root=root,
@@ -307,8 +348,10 @@ def _main(argv: list[str], debug: bool) -> int:
         )
     if scheme == "legacy":
         ui.dim("bom scheme legacy – the symbols' own fields, no catalog resolution")
-    elif run.catalog:
-        ui.dim(f"catalog {run.catalog.counts()}")
+    elif _relative_catalogs(run):
+        ui.dim("catalog from each board's checkout")
+    elif catalogs and not catalogs[dirs].empty:
+        ui.dim(f"catalog {catalogs[dirs].counts()}")
     if not args.dry_run:
         root.mkdir(parents=True, exist_ok=True)
     done = failed = 0
