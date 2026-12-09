@@ -5,4 +5,4 @@ Pure modules (no FreeCAD): chain, circles, finish, settings, fingerprint (compar
 FreeCAD modules: geom, export, run; fingerprint.measure takes a FreeCAD shape.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
