@@ -34,6 +34,10 @@ def test_fingerprint_compare(tmp_path):
     moved = dict(PRINT, bbox=[-50.0, 37.5, -56.75, -37.5, 50.0, 56.76])
     assert fingerprint.compare(PRINT, moved) == [f"bbox: {PRINT['bbox']} -> {moved['bbox']}"]
     assert fingerprint.compare(PRINT, dict(PRINT, volume=9563.5 + 1e-4)) == []
+    # the EPS Heatsink Upper v1r3 STEP: its box 0.00011 mm off after the round trip is the same part
+    box = PRINT["bbox"]
+    assert fingerprint.compare(PRINT, dict(PRINT, bbox=[box[0] + 0.00011, *box[1:]])) == []
+    assert fingerprint.compare(PRINT, dict(PRINT, bbox=[box[0] + 0.0011, *box[1:]])) != []
     assert len(fingerprint.compare(PRINT, dict(PRINT, volume=9564.0, faces={"Plane": 170}))) == 2
     path = tmp_path / "rail.json"
     fingerprint.dump(path, {"1U-chamfer": PRINT})

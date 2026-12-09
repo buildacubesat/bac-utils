@@ -14,7 +14,7 @@ from pathlib import Path
 __all__ = ["center_of_mass", "measure", "compare", "load", "dump"]
 
 # Tolerances: STEP round trips and OpenCascade versions move values in the last digits only.
-TOL_LENGTH = 1e-4  # mm, bounding box and center of mass
+TOL_LENGTH = 1e-3  # mm, bounding box and center of mass: a STEP round trip moves a box by ~1e-4
 TOL_REL = 1e-6  # relative, volume and area
 
 
