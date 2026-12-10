@@ -586,7 +586,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-kicad-generate-artifacts"
-version = "0.10.0"
+version = "0.11.0"
 source = { editable = "tools/bac-kicad-generate-artifacts" }
 dependencies = [
     { name = "bac-cad-preview" },
@@ -986,7 +986,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-pricing"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "ops/bac-pricing" }
 dependencies = [
     { name = "altair" },
@@ -1108,7 +1108,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-suite-db"
-version = "0.1.1"
+version = "0.2.0"
 source = { editable = "lib/bac-suite-db" }
 dependencies = [
     { name = "bac-common" },

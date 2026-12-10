@@ -81,15 +81,27 @@ One row per item needing adjustment: `item_id`, `factor`, `additive_<base>`, `ab
 
 ## 6. SKU Scheme
 
-SKUs follow the Project & Tooling Guide §2.9:
+SKUs follow the Project & Tooling Guide §2.9 with the closed lists of the SKU spec approved on 2026-12-09 and amended on 2026-12-10:
 
 ```
 bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]
 ```
 
-Every field lowercase; hyphens between fields and inside a name, which may carry dots for legibility (`1.5u`); the hardware version string `v<N>r<N>[.<N>]`; an optional store variant after it for the deliverable's options (`-b` B-stock, `-hdr` headers fitted, `-eu`). A revision is part of the version string, so two revisions are two SKUs; a different design (a board with two bacBus connectors) is a different item, never a variant. The example data: `bac-dev-kit-2u-v1r1` (Dev Kit v1), `bac-dev-eps-main-board-v2r2` (EPS v2 as a standalone spare), `bac-edu-kit-1u-v1r1` (Education Kit v1). Parts and services may carry SKUs but are not required to.
+| Field | Rule |
+| :-- | :-- |
+| cat | What the unit is sold as: `dev`, `edu`, `flight`, `tool`, `merch`. A single board sold today is `dev`; `edu` is for products intended for educational use, built from the `-dev` files. |
+| sub | From its cat's list: `kit`, `adcs`, `bacbus`, `eps`, `inhibit`, `mcu`, `network`, `panel`, `rf`, `sbc`, `util`, `str` for `dev`, `edu` and `flight`; `debug`, `fixture`, `case` for `tool`; `shirt`, `sticker`, `tag` for `merch`. |
+| name | The item's name in its repository, lowercased, words joined by hyphens; no dots (a fractional form factor is `1u5`) and no word that looks like a version string. A different design is a different name, never a variant. |
+| versionstring | The hardware version `v<N>r<N>[.<N>]`. A revision is part of it, so two revisions are two SKUs. The build variant (`dev`, `flight`) is carried by cat, not repeated here. |
+| variant | Optional, at most one token per kind, in this order: size `s`, `m`, `l`, `xl`, `xxl`; origin `eu`; condition `b` (B-stock); build `hdr` (headers fitted). |
 
-Open for the identity specification (suite concept §9): whether a board kitted with its buck or charger modules is a variant of the board or a bundle item of its own.
+The pattern, plus two checks it cannot make – the sub is in its cat's list, and no name word matches `v<N>r<N>`:
+
+```text
+^bac-(dev|edu|flight|tool|merch)-([a-z0-9]+)-([a-z0-9]+(?:-[a-z0-9]+)*)-(v\d+r\d+(?:\.\d+)?)(-(?:s|m|l|xl|xxl))?(-eu)?(-b)?(-hdr)?$
+```
+
+`bac_suite_db.sku` applies all three, and `validate_model()` (§8) applies it to every item that carries a SKU. A board kitted with its buck or charger modules is an item of its own, with its own name and version and its contents in the BOM. The example data: `bac-dev-kit-2u-v1r1` (Dev Kit v1), `bac-dev-eps-main-board-v2r4` (the EPS main board as a standalone spare), `bac-edu-kit-1u-v1r1` (Education Kit v1). Parts and services may carry SKUs but are not required to.
 
 ## 7. Migration Notes (Flat Dev Kit → Hierarchy, 2026-06)
 
@@ -121,6 +133,7 @@ Bootstrap configuration (backend, data directory, DSN) is `bac-suite-db`'s: `~/.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.6.0 | 2026-12-10 | §6 on the approved SKU spec: the closed cat, sub and variant lists, no dots in names, the pattern and its two extra checks; the kitted-board question closed (an item of its own); the example EPS SKU at v2r4. |
 | 1.4.0 | 2026-10-07 | SKU scheme replaced by the Tooling Guide's (§6), the three SKUs migrated; `bac-catalog.csv` as the catalog seed (§1, §9); the validation rules as `validate_model()` (§8, replacing the `validate.py` reference); cost-column suffixes written as `_<base>` throughout; item register wording; the tool history moved to `README.md`. |
 | 1.3.0 | 2026-07-06 | Database-first storage: `bac.items`, `bac.catalog`, `pricing.bom`, `pricing.price_breaks`, `pricing.overrides`, `pricing.params` (§9). |
 | 1.0.0 | 2026-06-18 | Cost columns in the hand-edited CSVs carry the base-currency suffix (`consumables_<base>`, `additive_<base>`, `absolute_<base>`); `salary_monthly` without a currency suffix. |

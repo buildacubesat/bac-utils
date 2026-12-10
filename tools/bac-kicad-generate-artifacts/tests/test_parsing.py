@@ -337,3 +337,14 @@ class TestPlan:
     def test_deployment_switch_without_hardware_root(self, tmp_path: Path):
         plan = make_plan(discover(DSW), tmp_path, prefix="bac", hardware_root="bac-hardware")
         assert plan.base == "bac-deployment-switch-v1r1" and plan.out_dir.name == "bac-deployment-switch-v1r1"
+
+
+def test_release_dir_is_beside_the_kicad_folder():
+    from bac_kicad_generate_artifacts.project import release_dir
+
+    board = Path("/hw/eps/main-board")
+    assert release_dir(board / "kicad10", "v2r4") == board / "releases" / "v2r4" / "artifacts"
+    assert release_dir(board / "kicad", "v2r4.1") == board / "releases" / "v2r4.1" / "artifacts"
+    assert release_dir(board, "v2r4") == board / "releases" / "v2r4" / "artifacts"  # project files in the board folder
+    frozen = board / "bac-eps-main-board-v2-frozen-flight"
+    assert release_dir(frozen, "v2r4") == board / "releases" / "v2r4" / "artifacts"

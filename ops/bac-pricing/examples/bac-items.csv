@@ -10,7 +10,7 @@ eps_bay_inserts,,EPS Bay Inserts FDM,part,Hardware,STR,nihil.space,,,pcs,false,g
 eps_bay_standoffs,,EPS Bay Standoffs FDM,part,Hardware,STR,nihil.space,,,pcs,false,ground,
 pcb_holders_short,,PCB Holders Short,part,Hardware,STR,nihil.space,,,pcs,false,ground,
 pcb_holders_long,,PCB Holders Long,part,Hardware,STR,nihil.space,,,pcs,false,ground,
-eps_v2,bac-dev-eps-main-board-v2r2,EPS v2,subassembly,Hardware,EPS,,,,pcs,true,ground,Sold as a standalone spare; revision 2 is the r2 of the SKU.
+eps_v2,bac-dev-eps-main-board-v2r4,EPS v2,subassembly,Hardware,EPS,,,,pcs,true,ground,Sold as a standalone spare; revision 4 is the r4 of the SKU.
 eps_mainboard,,EPS Main Board PCBA,part,Hardware,EPS,PCBWay,,,pcs,false,ground,
 bc_pcb,,Battery Contact PCB,subassembly,Hardware,EPS,,,,pcs,false,ground,
 bc_pcb_pcb,,Battery Contact PCB – bare PCB,part,Hardware,EPS,PCBWay,,,pcs,false,ground,

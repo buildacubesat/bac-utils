@@ -32,9 +32,10 @@ __all__ = ["FIELDS", "Frozen", "freeze_project", "target_dir"]
 
 FIELDS = ("Manufacturer PN", "LCSC", "Digikey")  # written in this order after the last property
 # Folders and files a project copy does not need (the QR stage's list): KiCad's backups, caches, locks and
-# local settings, and the .bak files that tools which edit a project in place leave beside it.
+# local settings, the .bak files that tools which edit a project in place leave beside it, and the
+# releases/ folder, where the artifacts of a project kept in its board folder go (it may be the copy's target).
 COPY_IGNORE = shutil.ignore_patterns(
-    "*-backups", ".git", "__pycache__", "fp-info-cache", "*.lck", "~*", "*.kicad_prl", "*.bak"
+    "*-backups", ".git", "__pycache__", "fp-info-cache", "*.lck", "~*", "*.kicad_prl", "*.bak", "releases"
 )
 
 

@@ -126,7 +126,7 @@ def _():
 
 @app.cell
 def _(suite_config):
-    TOOL_VERSION = "1.5.0"
+    TOOL_VERSION = "1.6.0"
     SETTINGS = suite_config.load_settings()
 
     # Currency symbols for display. Unknown codes fall back to the code itself.
@@ -1395,6 +1395,7 @@ def _(TOOL_VERSION, mo):
 
     | Version | Date | Change |
     | :-- | :-- | :-- |
+    | 1.6.0 | 2026-12-10 | SKUs checked against the approved SKU spec through bac-suite-db 0.2 (closed cat, sub and variant lists, no dots in names), so `validate_model()`, `bac-db import` and the notebook's Checks callout refuse SKUs that 1.5 let through. The example EPS main board SKU moves to `bac-dev-eps-main-board-v2r4`, the revision in Dev Kit v1r1. SCHEMA.md §6 rewritten to the spec. No figure moves. |
     | 1.5.0 | 2026-11-28 | Labels in Title Case and American spelling, the engine's names included: `labor_minutes_per_unit()`, `CostRollup.labor`, `CostRollup.labor_min_per_unit`, `PriceResult.realized_margin`. No figure moves; the CSV columns and the database schema are unchanged. |
     | 1.4.3 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray (#6D6D6D light, #A9A8A6 dark); the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), the sequential ramp runs light blue to info blue, and tints mix toward the new dark surface. No change to the prices. |
     | 1.4.2 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the prices. |

@@ -61,7 +61,7 @@ IBOM_GLOBS = (
 
 @dataclass(frozen=True)
 class Settings:
-    output_root: Path | None = None  # None: the desktop
+    output_root: Path | None = None  # None: each board's releases/<vXrY>/artifacts/
     prefix: str = "bac"
     hardware_root: str = "bac-hardware"
     author: str = ""
@@ -95,6 +95,15 @@ class Settings:
 def desktop_dir() -> Path:
     xdg = os.environ.get("XDG_DESKTOP_DIR")
     return Path(xdg).expanduser() if xdg else Path.home() / "Desktop"
+
+
+def _output_root(value: str) -> Path | None:
+    """``""``: the board's release folder; ``"desktop"``: the desktop; anything else: that folder."""
+    if not value:
+        return None
+    if value.lower() == "desktop":
+        return desktop_dir()
+    return Path(value).expanduser()
 
 
 def find_ibom_script() -> Path | None:
@@ -154,7 +163,7 @@ def load_settings(config_path: str | os.PathLike[str] | None) -> Settings:
         raise ConfigError("timeout_s in [output] must be a positive number.")
     path = Path(config_path).expanduser() if config_path else bac_config.default_config_path(TOOL_NAME)
     return Settings(
-        output_root=Path(root).expanduser() if root else None,
+        output_root=_output_root(root),
         prefix=_text(naming, "prefix", "bac").strip("-") or "bac",
         hardware_root=_text(naming, "hardware_root", "bac-hardware"),
         author=_text(meta, "author", ""),
@@ -185,7 +194,8 @@ def config_template(ibom_script: Path | None, today: date | None = None) -> str:
     return f'''# {TOOL_NAME} – written by --init on {stamp}. Every key is optional.
 
 [output]
-# Where the per-project folders go. Empty: $XDG_DESKTOP_DIR or ~/Desktop. --desktop overrides.
+# Empty: each board's own releases/<vXrY>/artifacts/ (git-ignored in bac-hardware).
+# "desktop": $XDG_DESKTOP_DIR or ~/Desktop. A folder: <root>/<asset name>/ per project. --out-dir overrides.
 root = ""
 # Per-command limit for kicad-cli and friends, in seconds.
 timeout_s = 600
