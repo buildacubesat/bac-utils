@@ -83,7 +83,7 @@ def test_catalog_seed_comes_from_the_file_not_the_code(conn, data_dir):
     (data_dir / "bac-catalog.csv").unlink()
     store.import_files(conn, data_dir)
     rows = {r["sku"]: r for r in conn.tables["bac.catalog"]}
-    assert set(rows) == {"bac-dev-kit-2u-v1r1", "bac-dev-eps-main-board-v2r2", "bac-edu-kit-1u-v1r1"}
+    assert set(rows) == {"bac-dev-kit-2u-v1r1", "bac-dev-eps-main-board-v2r4", "bac-edu-kit-1u-v1r1"}
     assert rows["bac-dev-kit-2u-v1r1"]["hs_code"] is None  # nothing seeded by the code
 
 

@@ -4,8 +4,8 @@ Build a CubeSat – the tools that turn hardware into shipped product: what a ba
 
 | Directory | What it is | Version |
 | :-- | :-- | :-- |
-| [`../lib/bac-suite-db`](../lib/bac-suite-db/) | The shared layer: `bac.items`, `bac.catalog`, config, SKU scheme, `bac-db` | v0.1.1 |
-| [`bac-pricing`](bac-pricing/) | Pricing engine: BOM cost rollup and price derivation, notebook, the `pricing` schema | v1.5.0 |
+| [`../lib/bac-suite-db`](../lib/bac-suite-db/) | The shared layer: `bac.items`, `bac.catalog`, config, SKU scheme, `bac-db` | v0.2.0 |
+| [`bac-pricing`](bac-pricing/) | Pricing engine: BOM cost rollup and price derivation, notebook, the `pricing` schema | v1.6.0 |
 | [`bac-suite`](bac-suite/) | The orchestrated shell, `bac-suite` | v0.2.2 |
 
 Inventory and spending, quality control and fulfillment follow as engines of their own, each registering its tables and its notebook through the two entry-point groups `bac_suite.engines` and `bac_suite.apps`.
@@ -29,6 +29,7 @@ Two network calls happen at run time: the notebooks load their fonts from Google
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.33.0 | 2026-12-10 | `bac-suite-db` v0.2.0: the SKU parser on the approved SKU spec – closed cat, sub and variant lists, no dots in names. `bac-pricing` v1.6.0: validation through it, `SCHEMA.md` §6 on the spec, the example EPS main board SKU at v2r4. |
 | 0.28.0 | 2026-11-28 | Guides alignment (step 2g): `bac-pricing` v1.5.0 – labels in Title Case, American spelling, the engine's names included (`labor_minutes_per_unit()`, `CostRollup.labor`, `PriceResult.realized_margin`); no figure moves, CSV columns and database schema unchanged. Headings on this page in Title Case. |
 | 0.16.2 | 2026-10-24 | `bac-pricing` v1.4.2: the notebook's chart text and axes defer to marimo's vega theme, one series palette on both surfaces. |
 | 0.16.1 | 2026-10-24 | `bac-suite-db` v0.1.1: `bac-db import` on the `files` backend validates and stops with a note instead of asking for a database. |

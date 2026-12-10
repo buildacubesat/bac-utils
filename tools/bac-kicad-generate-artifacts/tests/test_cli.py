@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 
+import pytest
 from bac_kicad_generate_artifacts import __version__, cli
 from bac_kicad_generate_artifacts.stages import STAGE_NAMES
 from PIL import Image
@@ -26,7 +29,7 @@ def test_help_fits_and_names_the_options(no_config):
     r = invoke(cli._main, ["--help"])
     assert r.exit_code == 0
     for word in (
-        "--desktop",
+        "--out-dir",
         "--only",
         "--skip",
         "--ibom",
@@ -40,7 +43,7 @@ def test_help_fits_and_names_the_options(no_config):
         "--dry-run",
     ):
         assert word in r.stdout
-    assert "--debug" not in r.stdout and "--env-file" not in r.stdout
+    assert "--debug" not in r.stdout and "--env-file" not in r.stdout and "--desktop" not in r.stdout
     assert max(len(line) for line in r.stdout.splitlines()) <= 80
 
 
@@ -455,3 +458,61 @@ def test_missing_catalog_file_stops_the_run(fake, synth, tmp_path):
     cfg.write_text(f'[catalog]\nics = "{tmp_path}"\n')
     r = invoke(cli._main, ["--config", str(cfg), "--only", "bom", str(synth)])
     assert r.exit_code == 1 and "IC catalog file missing" in r.stderr and "Check ics in [catalog]" in r.stderr
+
+
+def test_default_output_is_the_boards_release_folder(fake, synth, tmp_path):
+    r = invoke(cli._main, ["--only", "render,centroid", str(synth)])
+    assert r.exit_code == 0, r.output
+    out = synth.parent / "releases" / "v2r3" / "artifacts"
+    assert (out / "bac-synth-v2r3-render.webp").is_file()
+    assert not (tmp_path / "Desktop").exists()
+    assert "releases/<vXrY>/artifacts" in r.stdout
+
+
+def test_out_dir_and_the_old_desktop_flag_name_the_root(fake, synth, tmp_path):
+    for flag, name in (("--out-dir", "a"), ("--desktop", "b")):
+        r = invoke(cli._main, [flag, str(tmp_path / name), "--only", "render", str(synth)])
+        assert r.exit_code == 0, r.output
+        assert (tmp_path / name / "bac-synth-v2r3" / "bac-synth-v2r3-render.webp").is_file()
+    assert not (synth.parent / "releases").exists()
+
+
+def test_config_root_desktop_keeps_the_old_default(fake, synth, tmp_path):
+    cfg = tmp_path / "ga.toml"
+    cfg.write_text('[output]\nroot = "desktop"\n')
+    r = invoke(cli._main, ["--config", str(cfg), "--only", "render", str(synth)])
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / "Desktop" / "bac-synth-v2r3" / "bac-synth-v2r3-render.webp").is_file()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+@pytest.mark.parametrize(("ignore", "warned"), [("", True), ("**/releases/*\n", False)])
+def test_release_folder_not_ignored_by_git_is_flagged(fake, synth, tmp_path, monkeypatch, ignore, warned):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")  # no machine-wide excludes file
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    repo = tmp_path / "hw"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)  # noqa: S603, S607
+    (repo / ".gitignore").write_text(ignore)
+    r = invoke(cli._main, ["--only", "render", str(synth)])
+    assert r.exit_code == 0, r.output
+    assert ("not ignored by git" in r.output) is warned
+
+
+def test_dry_run_with_the_default_output_writes_nothing(fake, synth):
+    before = sorted(p.relative_to(synth.parent) for p in synth.parent.rglob("*"))
+    r = invoke(cli._main, ["--dry-run", "--qr", "x", str(synth)])
+    assert r.exit_code == 0, r.output
+    assert sorted(p.relative_to(synth.parent) for p in synth.parent.rglob("*")) == before
+
+
+def test_project_in_its_board_folder_keeps_its_releases_out_of_the_copies(fake, synth):
+    flat = synth.parent  # the project files directly in the board folder
+    for f in synth.iterdir():
+        shutil.move(str(f), flat / f.name)
+    synth.rmdir()
+    r = invoke(cli._main, ["--qr", "x", "--only", "qr,render", str(flat)])
+    assert r.exit_code == 0, r.output
+    out = flat / "releases" / "v2r3" / "artifacts"
+    assert (out / "bac-synth-v2r3-render.webp").is_file()
+    r = invoke(cli._main, ["--qr", "x", "--only", "qr,render", str(flat)])  # again, with releases/ in place
+    assert r.exit_code == 0, r.output

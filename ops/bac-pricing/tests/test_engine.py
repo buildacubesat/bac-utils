@@ -127,7 +127,7 @@ def test_dump_config_round_trips_and_keeps_every_currency(model):
 
 def test_price_list_covers_every_sellable_item(model):
     rows = eng.price_list(model, BATCH)
-    assert {r["sku"] for r in rows} == {"bac-dev-kit-2u-v1r1", "bac-dev-eps-main-board-v2r2", "bac-edu-kit-1u-v1r1"}
+    assert {r["sku"] for r in rows} == {"bac-dev-kit-2u-v1r1", "bac-dev-eps-main-board-v2r4", "bac-edu-kit-1u-v1r1"}
     kit = next(r for r in rows if r["item_id"] == ROOT)
     assert kit["price"] == pytest.approx(1137.74, abs=0.01)
 

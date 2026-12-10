@@ -122,3 +122,11 @@ def test_stage_selection():
     assert [s.name for s in select_stages({"ibom"}, set(), ibom=False, qr=False)] == ["ibom"]
     assert [s.name for s in select_stages(set(), {"step", "zip"}, ibom=False, qr=False)][-1] == "centroid"
     assert select_stages({"render"}, {"render"}, ibom=False, qr=False) == []
+
+
+def test_output_root_desktop_and_folder(no_config, tmp_path):
+    cfg = tmp_path / "ga.toml"
+    cfg.write_text('[output]\nroot = "Desktop"\n')
+    assert load_settings(str(cfg)).output_root == tmp_path / "Desktop"
+    cfg.write_text('[output]\nroot = ""\n')
+    assert load_settings(str(cfg)).output_root is None

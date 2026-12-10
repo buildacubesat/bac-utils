@@ -31,7 +31,7 @@ bac-kicad-generate-artifacts --bom-scheme legacy ~/nihil.space/blackwing-cm5-pay
 
 | Option | Effect |
 | :-- | :-- |
-| `--desktop DIR` | Output root. Default: `root` in the config, else `$XDG_DESKTOP_DIR` or `~/Desktop`. |
+| `--out-dir DIR` | Output root: each project gets `DIR/<base>/`. Default: `root` in the config, else each board's own `releases/<vXrY>/artifacts/`, with no `<base>/` folder below it (§4). `--desktop DIR`, the name before 0.11.0, still works. |
 | `--only STAGES`, `--skip STAGES` | Run only, or run without, the named stages (comma-separated; §3 has the names). An unknown name exits 2 and lists them. |
 | `--ibom` | Also build the interactive HTML BOM (opt-in: it needs KiCad's own Python). |
 | `--qr TEXT` | Replace the `QR_MARKER` text boxes on the board with a QR code of `TEXT` (§6). |
@@ -81,7 +81,7 @@ The ✓ line names the triangle count, the gizmo's unit and any part kicad-cli f
 
 ## 4. Names and the Config File
 
-The output folder is `<root>/<base>/`, so two projects of the same name in different subsystems never share a folder. The pieces of the scheme:
+By default a board's artifacts go into its own release folder, `<board>/releases/<vXrY>/artifacts/` – the board folder is the one above `kicad10/` (any `kicad<N>/`) or above a frozen project, else the project folder itself – as bac-structure keeps its parts' artifacts; bac-hardware's `.gitignore` leaves everything under `releases/` out of git except the `vXrY.md` summaries. When the folder is in a checkout that does not ignore it, the run says so. With `--out-dir` or `root` in the config the output folder is `<root>/<base>/` instead, so two projects of the same name in different subsystems never share a folder; `root = "desktop"` gives the desktop (`$XDG_DESKTOP_DIR` or `~/Desktop`), the default before 0.11.0. The pieces of the scheme:
 
 - **prefix** – `bac` (`prefix` in `[naming]`).
 - **subsystem** – the folder below the hardware repository on the project's path: `.../bac-hardware/inhibit/deployment-switch/kicad10` gives `inhibit` (`hardware_root` in `[naming]` names the repository folder). A project outside that repository gets no subsystem and the prefix stands alone; so does a project folder that is the subsystem itself.
@@ -92,7 +92,7 @@ The output folder is `<root>/<base>/`, so two projects of the same name in diffe
 
 ```toml
 [output]
-root = ""              # empty: $XDG_DESKTOP_DIR or ~/Desktop; --desktop overrides
+root = ""              # empty: the board's releases/<vXrY>/artifacts/; "desktop"; a folder; --out-dir overrides
 timeout_s = 600        # per command
 
 [naming]
@@ -175,12 +175,12 @@ The stage is a reimplementation of Emil Fresk's [kicad-qr-inserter](https://gith
 
 ## 7. Fixtures and Tests
 
-`tests/fixtures/deployment-switch/kicad10/` is the BAC deployment switch (KiCad 10 format, one sheet, two footprints, 4.8 × 8.7 mm) with a `QR_MARKER` text box added on `B.SilkS`; it is the live fixture for a run with the installed KiCad. `tests/fixtures/eps/` holds a hand-written four-layer project with renamed inner layers, a hierarchical sheet and two marker boxes, and a schematic-less copy of it as a panel with a V-cut line on `User.Comments`. `kicad-cli` is not needed to run the tests: a stand-in runner writes the files each subcommand would produce, a small board GLB among them, which the render stage then renders. The 150 tests cover the board's checkout (relative catalogs from a worktree, two boards from two checkouts in one run, an absolute folder outside it named and refused by `--freeze`, `BAC_LIB_DIR` passed to the programs, the subsystem from a worktree, no catalog read without a BOM), the title block and version tags, the naming, the layer map and the rename pass including the job file, the QR geometry front and back, every stage, the two render engines and the mask colors, the command line and the config, the build BOMs with `Build` and `Qty per footprint`, the two schemes and the frozen project (the catalog reader's own 49 tests are in `bac-common`). The synthetic project places two resistors, a CAN transceiver and a module landing pad (`Build` `dev`, `Qty per footprint` `4`) for the BOM and freeze tests.
+`tests/fixtures/deployment-switch/kicad10/` is the BAC deployment switch (KiCad 10 format, one sheet, two footprints, 4.8 × 8.7 mm) with a `QR_MARKER` text box added on `B.SilkS`; it is the live fixture for a run with the installed KiCad. `tests/fixtures/eps/` holds a hand-written four-layer project with renamed inner layers, a hierarchical sheet and two marker boxes, and a schematic-less copy of it as a panel with a V-cut line on `User.Comments`. `kicad-cli` is not needed to run the tests: a stand-in runner writes the files each subcommand would produce, a small board GLB among them, which the render stage then renders. The 159 tests cover the output folder (the board's release folder by default, `--out-dir` and its old name, `root = "desktop"`, the warning when git does not ignore it, a project kept in its board folder, a dry run writing nothing), the board's checkout (relative catalogs from a worktree, two boards from two checkouts in one run, an absolute folder outside it named and refused by `--freeze`, `BAC_LIB_DIR` passed to the programs, the subsystem from a worktree, no catalog read without a BOM), the title block and version tags, the naming, the layer map and the rename pass including the job file, the QR geometry front and back, every stage, the two render engines and the mask colors, the command line and the config, the build BOMs with `Build` and `Qty per footprint`, the two schemes and the frozen project (the catalog reader's own 49 tests are in `bac-common`). The synthetic project places two resistors, a CAN transceiver and a module landing pad (`Build` `dev`, `Qty per footprint` `4`) for the BOM and freeze tests.
 
 A run on the deployment switch with kicad-cli present looks like this:
 
 ```sh
-bac-kicad-generate-artifacts --desktop ~/Desktop/releases --qr '${COMMENT4}' tests/fixtures/deployment-switch/kicad10
+bac-kicad-generate-artifacts --out-dir ~/Desktop/releases --qr '${COMMENT4}' tests/fixtures/deployment-switch/kicad10
 ```
 
 ## 8. Changes Against 0.4.2 and 0.5.0
@@ -208,6 +208,7 @@ MIT, like the rest of bac-utils. The QR stage follows Emil Fresk's kicad-qr-inse
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.11.0 | 2026-12-10 | The default output is the board's own release folder, `<board>/releases/<vXrY>/artifacts/`, as in bac-structure, instead of the desktop; bac-hardware's `.gitignore` already keeps it out of git, and a run says so when a checkout does not ignore the folder. The QR and freeze copies of a project leave its `releases/` folder out. `--out-dir DIR` names another root (`--desktop` stays as its old name), and `root = "desktop"` in `[output]` gives the old default. 159 tests. |
 | 0.10.0 | 2026-12-08 | The board's own checkout (§4.1): relative `[catalog]` folders resolve against it, so a release from a worktree takes that worktree's catalogs (the SWD Breakout v1r1 release read them from `~/bac/bac-hardware`) – set the three folders relative to use it; an absolute folder outside the checkout is named in a warning and refused by `--freeze`. Every program run gets `BAC_LIB_DIR` pointing at the checkout's `resources/kicad-libraries`, so the 3D models come from the same state as the board. A worktree folder not named `bac-hardware` still gives the subsystem. The catalogs are read only when a board's `bom` or `freeze` runs. The README's `--qr` example names `bac.page/dsw-v1`, the short link printed on the Deployment Switch, which exists since 2026-12-08. 150 tests. |
 | 0.9.2 | 2026-12-08 | `--debug` keeps the board's GLB export in `.work/render.glb`; 0.9.0 removed it even then. Needs `bac-cad-preview` 0.6.2: black silkscreen renders black (§3.1). 140 tests. |
 | 0.9.1 | 2026-12-06 | Needs `bac-cad-preview` 0.6.1: the board edge in the render is FR4 laminate instead of the mask color KiCad gives the whole body (§3.1). 139 tests. |

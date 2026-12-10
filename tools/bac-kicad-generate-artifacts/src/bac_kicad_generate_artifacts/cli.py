@@ -2,7 +2,8 @@
 """bac-kicad-generate-artifacts – the release bundle of a KiCad project from one command.
 
 For every project folder given (the one holding the ``.kicad_pro``), the tool
-creates ``<root>/<prefix>-<subsystem>-<name>-<vXrY>/`` on the desktop (or ``--desktop``) and runs
+writes into the board's ``releases/<vXrY>/artifacts/`` (``<root>/<prefix>-<subsystem>-<name>-<vXrY>/``
+with ``--out-dir`` or ``root`` in the config) and runs
 the stages in order: an optional QR code on a copy of the board, the 3D
 render, the schematic PDF, the pinout plot, the CSV BOM, the optional
 interactive BOM, the optional frozen project, Gerbers, drills, the centroid
@@ -19,6 +20,7 @@ the config file is invalid, 2 bad arguments.
 
 from __future__ import annotations
 
+import argparse
 import os
 import platform
 import shlex
@@ -37,7 +39,7 @@ from bac_common.errors import BacError, ConfigError, UsageError
 
 from . import TOOL_NAME, __version__
 from .checkout import LIB_VAR, catalog_dirs, library_env
-from .config import BOM_SCHEMES, Settings, config_template, desktop_dir, find_ibom_script, load_settings
+from .config import BOM_SCHEMES, Settings, config_template, find_ibom_script, load_settings
 from .project import discover, make_plan
 from .render import ENGINES, check_mask
 from .runner import Runner, Tools, find_tools
@@ -65,7 +67,10 @@ def build_parser():
     p.usage = f"{TOOL_NAME} [options] KICAD_DIR [KICAD_DIR ...]"
     p._option_string_actions["--config"].help = "TOML config (default: ~/.config/bac/<tool>.toml)"  # noqa: SLF001
     p.add_argument("kicad_dirs", nargs="*", metavar="KICAD_DIR", help="KiCad project folders, processed in turn")
-    p.add_argument("--desktop", metavar="DIR", help="output root (default: the desktop, or root in the config)")
+    p.add_argument(
+        "--out-dir", metavar="DIR", help="output root (default: root in config, else releases/<vXrY>/artifacts)"
+    )
+    p.add_argument("--desktop", dest="out_dir", metavar="DIR", help=argparse.SUPPRESS)  # the name before 0.11
     p.add_argument("--only", metavar="STAGES", help="run only these stages, comma-separated")
     p.add_argument("--skip", metavar="STAGES", help="skip these stages")
     p.add_argument("--ibom", action="store_true", help="also build the interactive HTML BOM (plugin from --init)")
@@ -111,7 +116,7 @@ class Run:
     settings: Settings
     tools: Tools
     runner: Runner
-    root: Path
+    root: Path | None  # None: each board's releases/<vXrY>/artifacts
     only: set[str]
     skip: set[str]
     qr_text: str
@@ -126,6 +131,23 @@ class Run:
     debug: bool
     catalog_dirs: tuple[Path | None, ...] = (None, None, None)  # as configured; relative ones per board
     catalogs: dict[tuple[Path | None, ...], Catalog] = field(default_factory=dict)  # read once per folder set
+
+
+def git_tracks(folder: Path) -> bool:
+    """True when ``folder`` sits in a git checkout that does not ignore it. No git, no checkout: False."""
+    git = shutil.which("git")
+    if git is None:
+        return False
+    try:
+        done = subprocess.run(  # noqa: S603 – a fixed argument list
+            [git, "-C", str(folder), "check-ignore", "-q", "."],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return done.returncode == 1  # 0 ignored, 1 not ignored, 128 not a checkout
 
 
 def open_outputs(out_dir: Path, zip_path: Path | None) -> None:
@@ -240,6 +262,8 @@ def process(kicad_dir: Path, run: Run) -> bool:
     if not run.dry_run:
         plan.out_dir.mkdir(parents=True, exist_ok=True)
         shutil.rmtree(plan.work_dir, ignore_errors=True)  # a copy a --debug run kept must not feed this run
+        if run.root is None and git_tracks(plan.out_dir):
+            ui.warn(ui.esc(f"{plan.out_dir} is not ignored by git; add **/releases/*/ to the repository's .gitignore."))
     ok = True
     try:
         for stage in stages:
@@ -312,7 +336,8 @@ def _main(argv: list[str], debug: bool) -> int:
     elif not any(d is not None and not d.is_absolute() for d in dirs):
         catalogs[dirs] = load_catalog(*dirs)  # absolute folders: read once, before the first board
     # Absolute: the iBOM plugin resolves a relative --dest-dir against the board's folder, not the cwd.
-    root = (Path(args.desktop).expanduser() if args.desktop else (settings.output_root or desktop_dir())).resolve()
+    chosen = Path(args.out_dir).expanduser() if args.out_dir else settings.output_root
+    root = chosen.resolve() if chosen else None  # None: each board's release folder
     run = Run(
         settings=settings,
         catalog_dirs=dirs,
@@ -352,7 +377,9 @@ def _main(argv: list[str], debug: bool) -> int:
         ui.dim("catalog from each board's checkout")
     elif catalogs and not catalogs[dirs].empty:
         ui.dim(f"catalog {catalogs[dirs].counts()}")
-    if not args.dry_run:
+    if root is None:
+        ui.dim("output into each board's releases/<vXrY>/artifacts")
+    elif not args.dry_run:
         root.mkdir(parents=True, exist_ok=True)
     done = failed = 0
     for d in args.kicad_dirs:

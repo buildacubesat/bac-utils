@@ -9,4 +9,4 @@ Engines register themselves through the ``bac_suite.engines`` entry-point
 group (see :mod:`bac_suite_db.schema`).
 """
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"

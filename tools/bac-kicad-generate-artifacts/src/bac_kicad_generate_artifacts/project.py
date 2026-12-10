@@ -35,6 +35,7 @@ __all__ = [
     "Project",
     "Plan",
     "discover",
+    "release_dir",
     "read_titleblock",
     "extract_v_from_title",
     "normalize_r",
@@ -478,9 +479,22 @@ class Plan:
         return self.work_dir / "project" / self.project.pcb_file.name
 
 
+_IN_BOARD = re.compile(r"kicad\d*|.+-frozen-.+")
+
+
+def release_dir(kicad_dir: Path, tag: str) -> Path:
+    """``<board>/releases/<tag>/artifacts``.
+
+    The board folder is the one above ``kicad10/`` (any ``kicad<N>/``) or above a frozen project
+    (``<stem>-frozen-<build>/``); a project kept in its board folder is its own.
+    """
+    board = kicad_dir.parent if _IN_BOARD.fullmatch(kicad_dir.name) else kicad_dir
+    return board / "releases" / tag / "artifacts"
+
+
 def make_plan(
     project: Project,
-    root: Path,
+    root: Path | None,
     *,
     prefix: str,
     hardware_root: str,
@@ -502,4 +516,5 @@ def make_plan(
     else:
         sch_tag = apply_patch_rev(make_vr_tag(project.sch_title.title, project.sch_title.rev), sch_patch)
     asset = asset_prefix(prefix, subsystem, name)
-    return Plan(project, name, asset, pcb_tag, sch_tag, root / f"{asset}{name}-{pcb_tag}")
+    out_dir = release_dir(project.kicad_dir, pcb_tag) if root is None else root / f"{asset}{name}-{pcb_tag}"
+    return Plan(project, name, asset, pcb_tag, sch_tag, out_dir)
