@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: MIT */
+/* bac-md-card: Markdown cards for video, 3840 x 2160. Sizes are twice the guide's
+   pixels, as in the lower thirds. Colors come from the tokens; the card surfaces are
+   the lower thirds' looks: Graphite Well (dark) and the paper well (light). */
+
+html {
+  --card-bg: var(--bg);
+  --card-edge: var(--border-strong);
+  --card-title: var(--text-strong);
+  --card-text: var(--text);
+  --card-muted: var(--text-muted);
+  --card-code: var(--surface-sunken);
+  --card-rule: var(--border);
+  background: transparent;
+}
+html[data-theme="light"] {
+  --card-bg: var(--space-paper);
+  --card-edge: var(--mission-paper-well-border);
+  --card-title: #1F1F1F;
+  --card-text: #3F3F3F;
+  --card-muted: #6D6D6D;
+  --card-code: rgba(36, 27, 63, 0.06);
+  --card-rule: rgba(36, 27, 63, 0.12);
+}
+
+body {
+  margin: 0;
+  font-family: "Nunito Sans", "BAC Symbols", sans-serif;
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1.5;
+  color: var(--card-text);
+}
+
+.card, .window { position: fixed; box-sizing: border-box; border-radius: 20px; z-index: -1; }
+.card { background: var(--card-bg); border: 2px solid var(--card-edge); }
+/* The window: a bezel of the card's surface; the video fills the whole window and the
+   bezel covers its edge and corners */
+.window { border: 14px solid var(--card-bg); }
+
+.eyebrow {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 500;
+  font-size: 34px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--card-text);
+  margin: 0 0 32px 0;
+}
+.kicker {
+  display: inline-block;
+  width: 74px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--kicker);
+  margin-right: 28px;
+  vertical-align: 0.2em;
+}
+
+h1, h2, h3, h4 { color: var(--card-title); font-weight: 500; line-height: 1.15; break-after: avoid; }
+h1 { font-size: 112px; margin: 0 0 64px 0; }
+h2 { font-size: 64px; margin: 64px 0 24px 0; }
+h3 { font-size: 52px; font-weight: 600; margin: 48px 0 16px 0; }
+h4 { font-size: 44px; font-weight: 600; margin: 32px 0 8px 0; }
+h1 + h2, h1 + h3 { margin-top: 0; }
+
+p, ul, ol, table, pre, blockquote { margin: 0 0 32px 0; }
+ul, ol { padding-left: 1.2em; }
+li { margin: 0 0 12px 0; }
+li::marker { color: var(--card-muted); }
+strong { font-weight: 700; color: var(--card-title); }
+a { color: inherit; text-decoration: none; }
+blockquote { border-left: 8px solid var(--kicker); padding-left: 40px; color: var(--card-title); }
+
+code, pre {
+  font-family: "IBM Plex Mono", "BAC Symbols", monospace;
+  font-size: 0.86em;
+}
+code { background: var(--card-code); border-radius: 8px; padding: 2px 10px; }
+pre { background: var(--card-code); border-radius: 12px; padding: 28px 36px; white-space: pre-wrap; }
+pre code { background: none; padding: 0; font-size: 1em; }
+
+table { border-collapse: collapse; width: 100%; font-size: 40px; }
+th, td { text-align: left; padding: 16px 24px 16px 0; border-bottom: 2px solid var(--card-rule); vertical-align: top; }
+th {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--card-muted);
+}
+
+/* A thematic break starts a new page */
+hr { break-after: page; border: none; height: 0; margin: 0; }
+
+/* D2 diagrams: drawn at the size they show, centered in the card */
+img[alt="diagram"] { display: block; margin: 24px auto 40px auto; }
+
+/* Credits. The scroll: a centered column on transparency. The half-frame version: the card
+   beside the free half, left-aligned like the other cards. Names in rows (three in the column,
+   two in the card); a short last row stays centered in the column. */
+body.credits, body.credits-half { color: var(--card-title); }
+body.credits { text-align: center; }
+.credits .eyebrow, .credits-half .eyebrow { margin-bottom: 40px; }
+.credits h1 { font-size: 128px; margin-bottom: 160px; }
+.credits-half h1 { margin-bottom: 96px; }
+.credits h2, .credits-half h2 {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--card-text);
+  margin: 160px 0 56px 0;
+}
+.credits-half h2 { margin: 96px 0 40px 0; }
+.credits-half h1 + h2 { margin-top: 0; }
+.credits h2::before, .credits-half h2::before {
+  content: "";
+  display: inline-block;
+  width: 74px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--kicker);
+  margin-right: 28px;
+  vertical-align: 0.2em;
+}
+.credits h3, .credits-half h3 { font-size: 52px; font-weight: 600; margin: 72px 0 32px 0; color: var(--card-muted); }
+.credits-half h3 { font-size: 44px; margin: 48px 0 24px 0; }
+.credits h2 + h3, .credits-half h2 + h3 { margin-top: 0; }
+.credits ul, .credits-half ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 96px;
+  list-style: none;
+  padding: 0;
+}
+.credits-half ul { justify-content: flex-start; }
+.credits li, .credits-half li { font-size: 56px; line-height: 1.3; margin: 0 0 24px 0; break-inside: avoid; }
+.credits-half li { font-size: 52px; margin-bottom: 16px; }
+.credits p { font-size: 48px; }
+.credits-half p { font-size: 44px; }

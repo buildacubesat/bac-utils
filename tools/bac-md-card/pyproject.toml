@@ -1,0 +1,36 @@
+[project]
+name = "bac-md-card"
+version = "0.2.0"
+description = "Renders Markdown as transparent UHD overlays for the devlog: full-screen pages, a page beside a window for video, and a credits scroll – the BAC fonts and tokens, drawn by WeasyPrint, rasterized by PDFium."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "bac-common>=0.4.2",
+    "bac-design-export>=0.1.0",
+    "pillow>=10.0",
+    "pypdfium2>=4.30",
+    "resvg-py>=0.5",
+    "weasyprint>=62.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+bac-md-card = "bac_md_card.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bac_md_card"]
+
+[tool.uv.sources]
+bac-common = { workspace = true }
+bac-design-export = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

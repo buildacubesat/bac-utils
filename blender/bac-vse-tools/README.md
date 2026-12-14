@@ -1,8 +1,8 @@
-# bac-vse-tools v1.0.1
+# bac-vse-tools v1.1.0
 
-Build a CubeSat – one Blender extension for the Video Sequencer with the three helpers the BAC video work keeps needing: a bulk importer that lays a folder of clips end to end, a proxy builder that takes one strip at a time, and a meta separator that keeps the trim. They appear as three panels in the VSE sidebar's VSE Tools tab (press N in the sequencer), and the meta separator also in the Strip menu.
+Build a CubeSat – one Blender extension for the Video Sequencer with the helpers the BAC video work keeps needing: a bulk importer that lays a folder of clips end to end, a proxy builder that takes one strip at a time, a meta separator that keeps the trim, and the BAC Assets tools that bring the devlog's graphics into the edit – lower thirds and callouts from the asset library, their QR codes, Markdown cards, the credits and the recap frame. They appear as four panels in the VSE sidebar's VSE Tools tab (press N in the sequencer), and the meta separator also in the Strip menu.
 
-The extension replaces the three 1.x add-ons `vse_bulk_import_addon.py`, `vse_build_proxies_addon.py` and `unmeta_trim_addon.py`; §5 lists what changed.
+The extension replaces the three 1.x add-ons `vse_bulk_import_addon.py`, `vse_build_proxies_addon.py` and `unmeta_trim_addon.py`; §6 lists what changed.
 
 ## 1. Install
 
@@ -10,7 +10,7 @@ Blender 4.2 LTS or newer. Build the zip from `src/bac_vse_tools/` (the manifest 
 
 ```sh
 cd blender/bac-vse-tools/src/bac_vse_tools
-zip -r ../../bac_vse_tools-1.0.1.zip . -x '__pycache__/*'
+zip -r ../../bac_vse_tools-1.1.0.zip . -x '__pycache__/*'
 # or, with Blender on the PATH, the validating way:
 blender --command extension build --source-dir . --output-dir ../..
 ```
@@ -37,13 +37,29 @@ Separate Meta (Preserve Trim) ungroups the selected meta strips and clips their 
 
 The settings of all three tools are one property group on the scene (`scene.bac_vse_tools`), saved with the `.blend` file. Labels are title case and carry units in parentheses, every property has a description for the tooltip, and each panel is laid out label → button → properties, as the BAC Project & Tooling Guide §5 asks (the guide calls them sub-panels; in Blender's terms they are the three panels of the VSE Tools category).
 
-## 5. What Changed Against the 1.x Add-ons
+## 5. BAC Assets
+
+The devlog's graphics live in their own repository (bac-ops, `video/`): one generated `.blend` per kind of asset, each scene a ready graphic at 3840 × 2160. This panel brings them into the edit and does the parts that need Python while editing. It holds no assets itself.
+
+| Button | What it does |
+| :-- | :-- |
+| Add BAC Asset | Lists the scenes of the newest revision of every `.blend` in the asset library and its subfolders (`name-v0r6.blend` over `name-v0r5.blend`; previews and the intro's Earth and sky scenes left out), appends the chosen one and adds it as a scene strip at the current frame, on the lowest free channel, blending Alpha Over. |
+| Update QR Codes | For every lower third in the file whose QR URL changed: encodes the URL (error correction M) as a small image, one pixel per module, packs it into the file and hands it to the lower third, which draws the modules as geometry. Until then the lower third shows warning stripes instead of a code. |
+| Pointer to Cursor | Click into the preview where the callout should point (that sets the 2D cursor), select the callout's strip, press the button: Pointer Position is set and the pointer switched on. Works at any edit resolution. |
+| Add Recap | Puts the selected strips – the previous episode's video, and its sound if selected – into a meta strip and adds a Compositor modifier with the `BAC Recap` node group, appended from the newest `bac-recap-v*.blend` in the asset library. The meta renders at the edit's resolution, so the recap's label and frame stay sharp whatever the clip's resolution. Eyebrow, Title, the window's Size and Center, Dim and the look are inputs in the meta's Modifiers panel; the transitions follow the meta's start and end. On a meta selected alone it adds the modifier to that meta. Needs Blender 5.2 or newer (String to Image and Strip Info in the compositor); grayed out before. |
+| Bake to Image Strip | Renders the selected scene strips once into PNG sequences in `bac-baked/` beside the file and adds them as image strips over the scene strips, which are muted. A finished lower third then costs nothing on export. Blender is busy while it renders. |
+| Add Markdown | Runs `bac-md-card` (bac-utils `tools/`) on the Markdown File with the chosen Layout and Look, then adds the pages at the current frame: one image strip per page, Page Length (s) each, with a Fade (frames) at the start and end. The credits come in Rise (px) below their place, moving up at Speed (px/s) while they fade in over their own Fade (frames), and ease to a stop: the column (Credits) scrolls on first while it is taller than the frame, then holds for Hold (s) and fades out; the half-frame card (Credits, Left Half or Right Half) turns its pages after Page Length (s) each: the text fades out to the empty card and the next page fades in. Without `bac-md-card` it adds the pages rendered earlier, or names the command to run in a terminal. |
+| Fit to Window | With a left or right Markdown card as the active strip, fits the other selected movie, image or scene strips into the card's window: scaled to fill it and cropped to it. Put the video below the card; the card's bezel covers its edge. |
+
+Settings in the extension's preferences: Asset Library (default `~/bac/bac-ops/video`, or `BAC_ASSET_LIBRARY` from the environment) and bac-md-card Command. In the Flatpak build of Blender, Add Markdown starts `bac-md-card` on the host through `flatpak-spawn --host`. QR codes are encoded by segno (BSD-3-Clause), bundled as a wheel.
+
+## 6. What Changed Against the 1.x Add-ons
 
 Must-fix items from the batch review: Bulk Import no longer saves the open file after every clip and no longer writes copies into the media folder (autosave is opt-in, into a folder of your choice, confirmed before the run); the proxy timeout now covers the whole wait and a proxy left over from an earlier build no longer counts as done; Separate Meta asks before it removes strips. Found while porting: the 1.x proxy builder called the synchronous path of Rebuild Proxy, so each encode blocked the interface and the file-watching that followed waited on a file that was already complete – the build is now a background job and the wait clock starts after it is triggered; its proxy path used the strip's name where Blender uses the file's, so a renamed strip's proxy was never found, and the project proxy directory was not resolved at all; its modal swallowed every click and key for the whole run. Also: settings in a property group instead of operator properties the panel reset on every redraw (the 1.x Bulk Import rows did nothing), the folder is a setting instead of a file browser, the Add Movie operator is called with explicit arguments and `set_view_transform` off (it otherwise switches the scene's color management on the first import), the scene frame rate is written in the `fps / fps_base` form (Blender's `use_framerate` writes `3 / 0.1` for 30 fps), unreadable files are retried and then reported, the orphan sound datablocks of removed strips are cleaned up, Skip Existing and the custom and project proxy directories, movie strips inside metas and duplicate files handled, proxy size and scope as settings, the strips' selection restored after a proxy run, natural file order, the `strips` API with a fallback to `sequences` for 4.2 and 4.3, `cancel()` on both modal operators so a file load mid-run releases the timer, one extension with a manifest instead of three `bl_info` add-ons, MIT.
 
-## 6. Tests
+## 7. Tests
 
-`tests/test_logic.py` covers the parts that need no Blender (file listing, frame maths, the proxy wait, the trim plan) on any Python; `tests/test_blender.py` runs inside Blender's Python when the `bpy` module is importable (`uv pip install bpy` in a Python 3.11 environment gives a headless Blender 4.5) and skips otherwise: registration, the 4.2 API fallback, the three tools' work on a sequencer made from ffmpeg-generated clips at 25 and 30 fps (the add operators run under a context override with a Video Sequencer area), proxies built as jobs into the three storage locations, and the zip installed and enabled by a second headless Blender. The modal timers, the confirm dialogs and the panels themselves need a window and are checked by hand in Blender.
+`tests/test_logic.py` covers the parts that need no Blender (file listing, frame maths, the proxy wait, the trim plan) on any Python; `tests/test_blender.py` runs inside Blender's Python when the `bpy` module is importable (`uv pip install bpy` in a Python 3.11 environment gives a headless Blender 4.5) and skips otherwise: registration, the 4.2 API fallback, the three tools' work on a sequencer made from ffmpeg-generated clips at 25 and 30 fps (the add operators run under a context override with a Video Sequencer area), proxies built as jobs into the three storage locations, the BAC Assets tools on a small asset library written by the test (revisions, QR image against segno's matrix, the pointer from a preview cursor, Markdown pages, the credits' motion and the window fit, the recap's meta strip, a bake), and the zip installed and enabled by a second headless Blender, the bundled segno included. The Blender tests need `segno` in that environment too (`uv pip install segno`). Under Blender 5.3's `bpy`, the bulk import, proxy and meta tests fail at the poll of Blender's own add and meta operators, which want a sequencer scene in the context there; the CI's 4.5 runs all of them. The modal timers, the confirm dialogs and the panels themselves need a window and are checked by hand in Blender.
 
 ```sh
 uv run pytest blender                    # the logic tests; the Blender ones skip
@@ -52,9 +68,10 @@ uv run pytest blender                    # the logic tests; the Blender ones ski
 
 The repository's CI runs the Blender tests in a job of their own (`.github/workflows/blender.yml`: Python 3.11, the `bpy` wheel, ffmpeg) when something under `blender/` changes, and on request.
 
-## 7. Version History
+## 8. Version History
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.1.0 | 2026-12-02 | BAC Assets, a fourth panel: Add BAC Asset, Update QR Codes, Pointer to Cursor, Bake to Image Strip, Add Markdown (credits that rise in, as a column or on half the frame), Fit to Window and Add Recap (§5); segno bundled as a wheel; preferences for the asset library and the bac-md-card command. 17 new tests, 6 of them inside Blender. |
 | 1.0.1 | 2026-11-28 | American spelling: the summary of a stopped run reads "Canceled". Blender's own `CANCELLED` result is unchanged. |
-| 1.0.0 | 2026-10-07 | The three 1.x add-ons (`vse_bulk_import_addon.py` 1.3.0, `vse_build_proxies_addon.py` 1.2.0, `unmeta_trim_addon.py` 1.0.0) as one Blender extension with a manifest, three panels under VSE Tools, settings in a property group on the scene, and the changes in §5. 34 tests, 26 of them inside a headless Blender 4.5. |
+| 1.0.0 | 2026-10-07 | The three 1.x add-ons (`vse_bulk_import_addon.py` 1.3.0, `vse_build_proxies_addon.py` 1.2.0, `unmeta_trim_addon.py` 1.0.0) as one Blender extension with a manifest, three panels under VSE Tools, settings in a property group on the scene, and the changes in §6. 34 tests, 26 of them inside a headless Blender 4.5. |

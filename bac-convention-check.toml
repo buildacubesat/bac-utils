@@ -17,6 +17,8 @@ max_hits = 40
 # The Codeberg owner slug and the tokens' reverse-domain extension key are identifiers
 # in these READMEs, not display names.
 B2 = ["tools/bac-issue-print/README.md", "tools/bac-design-tokens/README.md"]
+# A wheel's file name is the format's own (name-version-tags.whl); Blender reads it as such.
+V2 = ["blender/bac-vse-tools/src/bac_vse_tools/wheels/*.whl"]
 
 [severity]
 # bac-utils is clean on the three rules of 0.3.0 (step 2g, 2026-11-28) and stays so.

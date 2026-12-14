@@ -27,6 +27,17 @@ __all__ = [
     "TrimAction",
     "trim_plan",
     "count_actions",
+    "ASSET_SIZE",
+    "latest_versions",
+    "is_asset_scene",
+    "cursor_to_asset",
+    "window_in_edit",
+    "cover_fit",
+    "credits_scroll",
+    "credits_pages",
+    "qr_pixels",
+    "free_channel",
+    "span",
 ]
 
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mxf", ".mkv", ".avi", ".mpg", ".mpeg", ".m4v", ".webm", ".wmv"})
@@ -195,3 +206,177 @@ def count_actions(plans: Sequence[TrimAction]) -> dict[str, int]:
     for item in plans:
         counts[item.action] += 1
     return counts
+
+
+# -- BAC assets: the library, QR codes, the pointer, Markdown cards -----------------------
+# Assets are drawn for 3840 x 2160; the edit may be smaller.
+
+ASSET_SIZE = (3840, 2160)
+_VERSIONED = re.compile(r"^(?P<stem>.+?)-v(?P<v>\d+)r(?P<r>\d+)$")
+_HELPER_SCENES = (" Preview", " Earth", " Sky")
+
+
+def latest_versions(paths) -> list:
+    """Of several revisions of one file in one folder (``name-v0r5.blend``, ``name-v0r6.blend``), the newest."""
+    best: dict = {}
+    for path in paths:
+        match = _VERSIONED.match(path.stem)
+        key = (path.parent, match.group("stem") if match else path.stem)
+        rank = (int(match.group("v")), int(match.group("r"))) if match else (-1, -1)
+        if key not in best or rank > best[key][0]:
+            best[key] = (rank, path)
+    return sorted(path for _, path in best.values())
+
+
+def is_asset_scene(name: str) -> bool:
+    """A scene meant for the edit: ``BAC …``, but not the previews and the intro's Earth and sky."""
+    return name.startswith("BAC ") and not name.endswith(_HELPER_SCENES)
+
+
+def cursor_to_asset(cursor, edit_size, asset_size=ASSET_SIZE) -> tuple[float, float]:
+    """The sequencer's 2D cursor (pixels from the middle of the edit) in asset pixels from the bottom left.
+    Values within ±1 are taken as preview units (fractions of the edit's size)."""
+    cx, cy = cursor
+    ew, eh = edit_size
+    if abs(cx) <= 1 and abs(cy) <= 1:
+        cx, cy = cx * ew, cy * eh
+    return (cx / ew + 0.5) * asset_size[0], (cy / eh + 0.5) * asset_size[1]
+
+
+def window_in_edit(window, edit_size, asset_size=ASSET_SIZE) -> tuple[float, float, float, float]:
+    """A window (x, y, width, height in asset pixels, top left origin) as the sequencer places strips:
+    offset of its middle from the edit's middle (y up), and its size, in edit pixels."""
+    x, y, w, h = window
+    sx, sy = edit_size[0] / asset_size[0], edit_size[1] / asset_size[1]
+    return (x + w / 2) * sx - edit_size[0] / 2, edit_size[1] / 2 - (y + h / 2) * sy, w * sx, h * sy
+
+
+def cover_fit(source_size, box_size) -> tuple[float, tuple[int, int, int, int]]:
+    """Scale that fills the box with the source, and the crop that trims the overflow, per side in source
+    pixels: (left, right, bottom, top)."""
+    sw, sh = source_size
+    bw, bh = box_size
+    if min(sw, sh, bw, bh) <= 0:
+        raise ValueError("sizes must be positive")
+    scale = max(bw / sw, bh / sh)
+    cx = max(0.0, (sw - bw / scale) / 2)
+    cy = max(0.0, (sh - bh / scale) / 2)
+    return scale, (round(cx), round(cx), round(cy), round(cy))
+
+
+def _ease_frames(rise: float, speed: float, fps: float) -> int:
+    """Frames of a quadratic ease-out over ``rise`` that starts at ``speed``: it lasts 2 * rise / speed."""
+    return max(1, round(2 * rise / speed * fps)) if rise > 0 else 0
+
+
+def _fades(length: int, fade: int, fade_in: bool = True, fade_out: bool = True) -> list[tuple[int, float]]:
+    keys = []
+    if fade and fade_in:
+        keys += [(0, 0.0), (fade, 1.0)]
+    if fade and fade_out:
+        keys += [(length - fade, 1.0), (length, 0.0)]
+    return keys
+
+
+def credits_scroll(
+    image_height: int,
+    edit_height: int,
+    scale: float,
+    *,
+    speed: float,
+    rise: float,
+    hold: float,
+    fade: int,
+    fps: float,
+) -> tuple[int, list[tuple[int, float, str | None]], list[tuple[int, float]]]:
+    """The credits column. It comes in ``rise`` below its place, moving up at ``speed`` while it fades in,
+    scrolls on at that speed while it is taller than the frame, eases to a stop over the last ``rise``,
+    holds for ``hold`` seconds and fades out. ``speed`` and ``rise`` in pixels of the 3840 x 2160 asset.
+
+    Returns the length in frames, the offset keys (frame, y, interpolation of the segment that follows:
+    "LINEAR", "EASE_OUT" or None) and the alpha keys (frame, alpha); y in edit pixels from the middle,
+    frames from 0."""
+    if speed <= 0 or fps <= 0:
+        raise ValueError("speed and fps must be positive")
+    h, r, v = image_height * scale, max(0.0, rise) * scale, speed * scale
+    ease = _ease_frames(r, v, fps)
+    if h <= edit_height:  # fits: centered
+        keys = [(0, -r, "EASE_OUT"), (ease, 0.0, None)] if ease else []
+    else:
+        top, bottom = (edit_height - h) / 2, (h - edit_height) / 2
+        run = max(1, round((bottom - top) / v * fps))
+        keys = [(0, top - r, "LINEAR"), (run, bottom - r, "EASE_OUT" if ease else None)]
+        if ease:
+            keys.append((run + ease, bottom, None))
+    moving = keys[-1][0] if keys else 0
+    length = max(1, moving + round(max(0.0, hold) * fps) + fade)
+    return length, keys, _fades(length, fade)
+
+
+def credits_pages(
+    count: int,
+    page_frames: int,
+    scale: float,
+    *,
+    speed: float,
+    rise: float,
+    fade: int,
+    fps: float,
+) -> tuple[list[dict], dict | None]:
+    """The half-frame credits. The first page rises in like the column and fades in over ``fade`` frames;
+    at each turn the page fades out to the empty card and the next fades in on it, half of ``fade`` each
+    way; the last page fades out over ``fade``. The empty card sits on the channel below from the end of
+    the rise until the last page fades, so the card itself never dims mid-way.
+
+    Returns the pages (start and end in frames from 0, alpha keys, offset keys as in ``credits_scroll``)
+    and the empty card's start and end, or None for a single page."""
+    if count < 1 or page_frames < 1:
+        raise ValueError("need at least one page of at least one frame")
+    if speed <= 0 or fps <= 0:
+        raise ValueError("speed and fps must be positive")
+    fade = max(0, min(fade, page_frames // 2))
+    half = fade // 2
+    r = max(0.0, rise) * scale
+    ease = _ease_frames(r, speed * scale, fps)
+    end = count * page_frames
+    pages = []
+    for k in range(count):
+        start, stop = k * page_frames, (k + 1) * page_frames
+        alpha = []
+        if k == 0 and fade:
+            alpha += [(start, 0.0), (start + fade, 1.0)]
+        elif k and half:
+            alpha += [(start, 0.0), (start + half, 1.0)]
+        if k == count - 1 and fade:
+            alpha += [(end - fade, 1.0), (end, 0.0)]
+        elif k < count - 1 and half:
+            alpha += [(stop - half, 1.0), (stop, 0.0)]
+        offset = [(0, -r, "EASE_OUT"), (ease, 0.0, None)] if k == 0 and ease else []
+        pages.append({"start": start, "end": stop, "alpha": alpha, "offset": offset})
+    card = None if count == 1 else {"start": min(ease, page_frames - half), "end": end - fade}
+    return pages, card
+
+
+def qr_pixels(matrix) -> list[float]:
+    """RGBA floats for an image with one pixel per module: dark modules black, rows from the bottom
+    (Blender's order). ``matrix``: rows from the top, truthy = dark."""
+    return [
+        c for row in reversed(list(matrix)) for v in row for c in ((0.0, 0.0, 0.0, 1.0) if v else (1.0, 1.0, 1.0, 1.0))
+    ]
+
+
+def free_channel(occupied, start: int, end: int, lowest: int = 2, span: int = 1) -> int:
+    """The lowest channel from ``lowest`` up with nothing in [start, end) on it and the ``span`` - 1
+    channels above. ``occupied``: (channel, start, end)."""
+    channel = lowest
+    while any(channel <= c < channel + span and s < end and start < e for c, s, e in occupied):
+        channel += 1
+    return channel
+
+
+def span(placed) -> tuple[int, int, int]:
+    """The lowest channel, first frame and end of strips given as (channel, start, end)."""
+    placed = list(placed)
+    if not placed:
+        raise ValueError("no strips")
+    return min(c for c, _, _ in placed), min(s for _, s, _ in placed), max(e for _, _, e in placed)

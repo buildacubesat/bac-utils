@@ -427,6 +427,9 @@ import bl_ext.user_default.bac_vse_tools as ext
 assert hasattr(bpy.types, "SEQUENCER_OT_bac_bulk_import"), "operator missing after install"
 assert bpy.context.scene.bac_vse_tools.proxy_size == "25"
 assert bpy.context.preferences.addons.get("bl_ext.user_default.bac_vse_tools") is not None
+assert hasattr(bpy.types, "SEQUENCER_OT_bac_update_qr")
+import segno  # the bundled wheel
+assert segno.make("https://bac.page/eps", error="m", micro=False).version == 2
 print("INSTALLED", ext.__name__)
 """,
         encoding="utf-8",
@@ -435,3 +438,280 @@ print("INSTALLED", ext.__name__)
     proc = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=300)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "INSTALLED bl_ext.user_default.bac_vse_tools" in proc.stdout
+
+
+# -- BAC assets ------------------------------------------------------------------------------
+
+
+def _asset_library(bpy, folder: Path) -> None:
+    """Two revisions of a small asset file: a scene whose object has the lower thirds' QR and pointer inputs."""
+    group = bpy.data.node_groups.new("Test Lower Third", "GeometryNodeTree")
+    io = group.interface
+    io.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    for name, kind in (
+        ("QR URL", "String"),
+        ("QR Image", "Image"),
+        ("QR Encoded URL", "String"),
+        ("Pointer", "Bool"),
+        ("Pointer Position", "Vector"),
+    ):
+        sock = io.new_socket(name, in_out="INPUT", socket_type=f"NodeSocket{kind}")
+        if kind == "Vector" and hasattr(sock, "dimensions"):
+            sock.dimensions = 2
+    io.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    group.links.new(group.nodes.new("NodeGroupInput").outputs[0], group.nodes.new("NodeGroupOutput").inputs[0])
+    folder.mkdir(parents=True, exist_ok=True)
+    for revision, names in (("v0r1", ["BAC Old"]), ("v0r2", ["BAC Test QR", "BAC Test Preview"])):
+        scenes = set()
+        for name in names:
+            sc = bpy.data.scenes.new(name)
+            sc.render.resolution_x, sc.render.resolution_y = 3840, 2160
+            sc.frame_start, sc.frame_end = 1, 50
+            ob = bpy.data.objects.new(name, bpy.data.meshes.new(name))
+            sc.collection.objects.link(ob)
+            ob.modifiers.new("BAC Lower Third", "NODES").node_group = group
+            scenes.add(sc)
+        bpy.data.libraries.write(str(folder / "lower-thirds" / f"bac-test-{revision}.blend"), scenes)
+        for sc in scenes:
+            bpy.data.scenes.remove(sc)
+    bpy.data.node_groups.remove(group)
+
+
+def test_assets_registration(bpy, extension):
+    for op in (
+        "add_asset",
+        "update_qr",
+        "pointer_to_cursor",
+        "bake_strip",
+        "add_markdown",
+        "fit_to_window",
+        "add_recap",
+    ):
+        assert hasattr(bpy.types, f"SEQUENCER_OT_bac_{op}"), op
+    assert bpy.types.BAC_PT_vse_assets.bl_category == "VSE Tools"
+    settings = bpy.context.scene.bac_vse_tools
+    assert settings.md_layout == "full" and settings.md_theme == "dark" and settings.fade_frames == 6
+    assert settings.bl_rna.properties["page_seconds"].name.endswith("(s)")
+
+
+def test_add_asset_qr_and_pointer(bpy, extension, scene, tmp_path: Path):
+    from bac_vse_tools import bac_assets
+
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib" / "lower-thirds").mkdir()
+    (tmp_path / "lib" / "render").mkdir()  # skipped
+    _asset_library(bpy, tmp_path / "lib")
+    assert [p.name for p in bac_assets.library_blends(tmp_path / "lib")] == ["bac-test-v0r2.blend"]
+
+    os.environ["BAC_ASSET_LIBRARY"] = str(tmp_path / "lib")  # the extension's preference when installed
+    assert bac_assets.library_folder(bpy.context) == tmp_path / "lib"
+    items = bac_assets.asset_items(None, bpy.context)
+    assert [i[1] for i in items] == ["BAC Test QR"]  # no older revision, no preview
+
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.frame_current = 30
+    asset = f"{tmp_path / 'lib' / 'lower-thirds' / 'bac-test-v0r2.blend'}::BAC Test QR"
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_asset(asset=asset) == {"FINISHED"}
+    strip = next(s for s in strips_of(scene) if s.type == "SCENE")
+    assert strip.frame_start == 30 and strip.channel == 2 and strip.blend_type == "ALPHA_OVER"
+    lt = strip.scene
+
+    ob, mod, ids = next(bac_assets.modifiers_with(lt.objects, bac_assets.QR_INPUTS))
+    bac_assets.set_input(mod, ids["QR URL"], "https://bac.page/eps")
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_update_qr() == {"FINISHED"}
+    img = bac_assets.get_input(mod, ids["QR Image"])
+    assert img is not None and tuple(img.size) == (25, 25) and img.packed_file is not None
+    assert bac_assets.get_input(mod, ids["QR Encoded URL"]) == "https://bac.page/eps"
+    import segno
+
+    rows = segno.make("https://bac.page/eps", error="m", micro=False).matrix
+    px = list(img.pixels)
+    top_left = px[(24 * 25) * 4]  # the last row in Blender is the code's first
+    assert (top_left < 0.5) == bool(rows[0][0])
+
+    window = bpy.context.window_manager.windows[0]
+    area = window.screen.areas[0]
+    area.type = "SEQUENCE_EDITOR"
+    area.spaces.active.view_type = "PREVIEW"
+    area.spaces.active.cursor_location = (480.0, -270.0)
+    scene.sequence_editor.active_strip = strip
+    region = next(r for r in area.regions if r.type == "WINDOW")
+    with bpy.context.temp_override(window=window, area=area, region=region, scene=scene):
+        assert bpy.ops.sequencer.bac_pointer_to_cursor() == {"FINISHED"}
+    assert bac_assets.get_input(mod, ids["Pointer"]) is True
+    pos = tuple(bac_assets.get_input(mod, ids["Pointer Position"]))[:2]
+    assert pos == pytest.approx((2880, 540), abs=1)
+    area.spaces.active.view_type = "SEQUENCER"
+
+
+def _card(bpy, folder: Path, layout: str, pages: int, size=(3840, 2160)) -> Path:
+    import json
+
+    folder.mkdir(parents=True, exist_ok=True)
+    names = []
+    for i in range(pages):
+        img = bpy.data.images.new(f"page {i}", 64, 36 if layout != "credits" else 144, alpha=True)
+        img.filepath_raw = str(folder / f"page-{i + 1:02d}.png")
+        img.file_format = "PNG"
+        img.save()
+        names.append(f"page-{i + 1:02d}.png")
+    if layout == "credits-left":
+        blank = bpy.data.images.new("card", 64, 36, alpha=True)
+        blank.filepath_raw = str(folder / "card.png")
+        blank.file_format = "PNG"
+        blank.save()
+    window = [192, 580, 1776, 1000] if layout in ("left", "right") else None
+    page_size = [size[0], size[1] * 4] if layout == "credits" else list(size)
+    (folder / "card.json").write_text(
+        json.dumps(
+            {
+                "layout": layout,
+                "theme": "dark",
+                "size": list(size),
+                "pages": names,
+                "page_size": page_size,
+                "window": window,
+                "motion": {"credits": "credits-scroll", "credits-left": "credits-pages"}.get(layout, "pages"),
+                "card": "card.png" if layout == "credits-left" else None,
+            }
+        )
+    )
+    return folder / "card.json"
+
+
+def test_add_markdown_pages_scroll_and_fit(bpy, extension, scene, clips: Path, tmp_path: Path):
+    from bac_vse_tools import bac_assets
+
+    source = tmp_path / "notes.md"
+    source.write_text("# Notes\n", encoding="utf-8")
+    _card(bpy, tmp_path / "notes.cards" / "left-dark", "left", 2)
+    _card(bpy, tmp_path / "notes.cards" / "credits-dark", "credits", 1)
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    s = scene.bac_vse_tools
+    s.md_file, s.md_layout, s.page_seconds, s.fade_frames = str(source), "left", 2.0, 4
+    scene.frame_current = 1
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_markdown(render=False) == {"FINISHED"}
+    pages = sorted((x for x in strips_of(scene) if x.type == "IMAGE"), key=lambda x: x.frame_final_start)
+    assert [(p.frame_final_start, p.frame_final_end) for p in pages] == [(1, 49), (49, 97)]
+    assert pages[0].transform.scale_x == pytest.approx(0.5) and pages[0].get("bac_card")
+
+    movie = add_movies(scene, clips, names=("clip1",))[0]
+    for x in strips_of(scene):
+        x.select = x in (movie, pages[0])
+    scene.sequence_editor.active_strip = pages[0]
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_fit_to_window() == {"FINISHED"}
+    assert movie.transform.offset_x == pytest.approx(-420) and movie.transform.offset_y == pytest.approx(0)
+    src_w = movie.elements[0].orig_width
+    assert movie.transform.scale_x == pytest.approx(max(888 / src_w, 500 / movie.elements[0].orig_height))
+
+    s.md_layout = "credits"
+    scene.frame_current = 200
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_markdown(render=False) == {"FINISHED"}
+    scroll = next(x for x in strips_of(scene) if x.type == "IMAGE" and x.frame_final_start == 200)
+    action = scene.animation_data.action
+    assert action is not None
+    scene.frame_set(200)
+    low, alpha = scroll.transform.offset_y, scroll.blend_alpha
+    scene.frame_set(scroll.frame_final_end - 1)
+    assert low < -540 and scroll.transform.offset_y > 540 and alpha == pytest.approx(0)
+    curve = bac_assets.fcurve(scroll.transform, "offset_y")
+    assert [k.interpolation for k in curve.keyframe_points][:2] == ["LINEAR", "QUAD"]
+    assert curve.keyframe_points[1].easing == "EASE_OUT"
+
+
+def test_add_markdown_credits_pages(bpy, extension, scene, tmp_path: Path):
+    from bac_vse_tools import bac_assets
+
+    source = tmp_path / "thanks.md"
+    source.write_text("# Thank You\n", encoding="utf-8")
+    _card(bpy, tmp_path / "thanks.cards" / "credits-left-dark", "credits-left", 3)
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.fps, scene.render.fps_base = 25, 1.0
+    s = scene.bac_vse_tools
+    s.md_file, s.md_layout, s.page_seconds, s.credits_fade = str(source), "credits-left", 4.0, 10
+    scene.frame_current = 1
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_markdown(render=False) == {"FINISHED"}
+    pages = sorted((x for x in strips_of(scene) if x.type == "IMAGE"), key=lambda x: x.frame_final_start)
+    card = next(p for p in pages if p.name.endswith("card"))
+    pages = [p for p in pages if p != card]
+    assert [(p.channel, p.frame_final_start, p.frame_final_end) for p in pages] == [
+        (3, 1, 101),
+        (3, 101, 201),
+        (3, 201, 301),
+    ]
+    assert (card.channel, card.frame_final_start, card.frame_final_end) == (2, 41, 291)
+    scene.frame_set(1)
+    assert pages[0].blend_alpha == pytest.approx(0) and pages[0].transform.offset_y == pytest.approx(-60)
+    scene.frame_set(60)
+    assert pages[0].blend_alpha == pytest.approx(1) and pages[0].transform.offset_y == pytest.approx(0)
+    scene.frame_set(103)
+    assert 0 < pages[1].blend_alpha < 1
+    assert bac_assets.fcurve(pages[1].transform, "offset_y") is None
+
+
+def _recap_library(bpy, folder: Path) -> None:
+    """A library file with a stand-in BAC Recap group (Image in, Image out)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    group = bpy.data.node_groups.new("BAC Recap", "CompositorNodeTree")
+    group.interface.new_socket("Image", in_out="INPUT", socket_type="NodeSocketColor")
+    group.interface.new_socket("Title", in_out="INPUT", socket_type="NodeSocketString")
+    group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    gi, go = group.nodes.new("NodeGroupInput"), group.nodes.new("NodeGroupOutput")
+    group.links.new(gi.outputs[0], go.inputs[0])
+    bpy.data.libraries.write(str(folder / "bac-recap-v0r1.blend"), {group})
+    bpy.data.node_groups.remove(group)
+
+
+def test_add_recap_wraps_the_strips_in_a_meta(bpy, extension, scene, clips: Path, tmp_path: Path, monkeypatch):
+    from bac_vse_tools import bac_assets
+
+    if not bac_assets.recap_supported():
+        with sequencer_override(bpy, scene):
+            assert not bpy.ops.sequencer.bac_add_recap.poll()
+        pytest.skip("the recap needs Blender 5.2")
+    _recap_library(bpy, tmp_path / "lib" / "recap")
+    monkeypatch.setenv("BAC_ASSET_LIBRARY", str(tmp_path / "lib"))
+    movie = add_movies(scene, clips, names=("clip1",))[0]
+    movie.channel = 3
+    start, end = movie.frame_final_start, movie.frame_final_end
+    for x in strips_of(scene):
+        x.select = x == movie
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_recap() == {"FINISHED"}
+    meta = scene.sequence_editor.active_strip
+    assert meta.type == "META" and [x.name for x in meta.strips] == [movie.name]
+    assert (meta.channel, meta.frame_final_start, meta.frame_final_end) == (3, start, end)
+    assert meta.blend_type == "ALPHA_OVER" and bac_assets.has_recap(meta)
+    assert meta.modifiers[0].node_group.name == "BAC Recap"
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_recap() == {"CANCELLED"}  # once is enough
+
+
+def test_bake_scene_strip(bpy, extension, scene, tmp_path: Path):
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "edit.blend"))
+    scene = bpy.context.scene
+    src = bpy.data.scenes.new("BAC Bake Source")
+    src.render.engine = "BLENDER_WORKBENCH"
+    src.render.resolution_x, src.render.resolution_y, src.render.resolution_percentage = 64, 36, 100
+    src.frame_start, src.frame_end = 1, 3
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    src.collection.objects.link(cam)
+    src.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 128, 72
+    seqed = scene.sequence_editor or scene.sequence_editor_create()
+    strip = top_level(seqed).new_scene("BAC Bake Source", src, 2, 10)
+    for x in strips_of(scene):
+        x.select = x == strip
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_bake_strip() == {"FINISHED"}
+    files = sorted((tmp_path / "bac-baked" / "BAC_Bake_Source").glob("frame_*.png"))
+    assert len(files) == 3
+    baked = next(x for x in strips_of(scene) if x.type == "IMAGE")
+    assert baked.frame_final_start == 10 and baked.frame_final_duration == 3 and strip.mute
+    assert baked.transform.scale_x == pytest.approx(2.0)
