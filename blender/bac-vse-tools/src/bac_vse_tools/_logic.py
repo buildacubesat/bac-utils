@@ -38,6 +38,9 @@ __all__ = [
     "qr_pixels",
     "free_channel",
     "span",
+    "episode_id",
+    "thumbnail_stem",
+    "export_attempts",
 ]
 
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mxf", ".mkv", ".avi", ".mpg", ".mpeg", ".m4v", ".webm", ".wmv"})
@@ -380,3 +383,29 @@ def span(placed) -> tuple[int, int, int]:
     if not placed:
         raise ValueError("no strips")
     return min(c for c, _, _ in placed), min(s for _, s, _ in placed), max(e for _, _, e in placed)
+
+
+def episode_id(path: str) -> str | None:
+    """The episode in a path, in capitals: the last sNNeNN (or prNN) in the file name or its folders."""
+    found = re.findall(r"(?<![a-z0-9])(s\d{2}e\d{2}|pr\d{2})(?![0-9])", str(path).lower())
+    return found[-1].upper() if found else None
+
+
+def thumbnail_stem(episode: str | None, strip_name: str, group: str = "BAC Thumbnail") -> str:
+    """The exported files' name without extension: "s03e11 thumb", and "s03e11 thumb B" for a strip
+    named "BAC Thumbnail B" (A/B variants). Without an episode: "thumb"."""
+    variant = strip_name.replace(group, "").strip(" .-_")
+    variant = re.sub(r"^\d{3}$", "", variant)  # Blender's .001 of a copied strip is not a variant name
+    return " ".join(part for part in ((episode or "").lower(), "thumb", variant) if part)
+
+
+def export_attempts(width: int) -> list[tuple[int, int]]:
+    """(width, JPEG quality) to try in turn for a file under a size limit: full size at falling
+    quality first, then smaller pictures. Widths never go below 1280 or above the edit's."""
+    plan = [(1.0, 90), (1.0, 82), (1.0, 74), (2 / 3, 88), (2 / 3, 78), (0.5, 85), (0.5, 72), (1 / 3, 80), (1 / 3, 60)]
+    out = []
+    for share, quality in plan:
+        w = min(width, max(1280, round(width * share / 2) * 2))
+        if (w, quality) not in out and not any(w == ow and quality > oq for ow, oq in out):
+            out.append((w, quality))
+    return out

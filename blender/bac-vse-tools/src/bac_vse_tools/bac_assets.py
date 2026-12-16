@@ -3,7 +3,8 @@
 
 Adds scenes from the BAC asset library (lower thirds, callouts, the intro), makes the QR codes of
 QR lower thirds, points a callout at the 2D cursor, renders a scene strip once into an image strip,
-brings Markdown cards made by bac-md-card into the edit, and frames the previous episode as a recap.
+brings Markdown cards made by bac-md-card into the edit, frames the previous episode as a recap,
+and makes the video's thumbnail from a frame of the edit.
 """
 
 from __future__ import annotations
@@ -26,6 +27,9 @@ QR_INPUTS = ("QR URL", "QR Image", "QR Encoded URL")
 POINTER_INPUTS = ("Pointer", "Pointer Position")
 DEFAULT_LIBRARY = Path.home() / "bac" / "bac-ops" / "video"
 RECAP_GROUP = "BAC Recap"  # the compositor node group in the library's bac-recap-v*.blend
+THUMBNAIL_GROUP = "BAC Thumbnail"  # the one in bac-thumbnail-v*.blend
+THUMBNAIL_FRAMES = 25
+THUMBNAIL_LIMIT = 2_000_000  # bytes: YouTube takes thumbnails up to 2 MB
 SOUND_TYPES = {"SOUND"}
 SKIP_DIRS = {"assets", "render", "reference", "generator", "bac-baked", "test"}  # test: edits, not assets
 
@@ -555,32 +559,41 @@ def recap_supported() -> bool:
     )
 
 
-def recap_group(context):
-    """The BAC Recap node group: the one in this file, else appended from the asset library."""
-    group = bpy.data.node_groups.get(RECAP_GROUP)
+def library_group(context, name: str, prefix: str):
+    """A compositor node group by name: the one in this file, else appended from the newest
+    ``<prefix>*.blend`` in the asset library."""
+    group = bpy.data.node_groups.get(name)
     if group is not None:
         return group
     current = Path(bpy.data.filepath).resolve() if bpy.data.filepath else None
     for path in library_blends(library_folder(context)):
-        if not path.stem.startswith("bac-recap") or (current and path.resolve() == current):
+        if not path.stem.startswith(prefix) or (current and path.resolve() == current):
             continue
         try:
             with bpy.data.libraries.load(str(path), link=False) as (data_from, data_to):
-                if RECAP_GROUP in data_from.node_groups:
-                    data_to.node_groups = [RECAP_GROUP]
+                if name in data_from.node_groups:
+                    data_to.node_groups = [name]
         except (OSError, ValueError):
             continue
-        group = bpy.data.node_groups.get(RECAP_GROUP)
+        group = bpy.data.node_groups.get(name)
         if group is not None:
             return group
     return None
 
 
-def has_recap(strip) -> bool:
+def recap_group(context):
+    return library_group(context, RECAP_GROUP, "bac-recap")
+
+
+def has_group(strip, name: str) -> bool:
     return any(
-        m.type == "COMPOSITOR" and m.node_group and m.node_group.name.startswith(RECAP_GROUP)
+        m.type == "COMPOSITOR" and m.node_group and m.node_group.name.startswith(name)
         for m in getattr(strip, "modifiers", ())
     )
+
+
+def has_recap(strip) -> bool:
+    return has_group(strip, RECAP_GROUP)
 
 
 class BAC_OT_vse_add_recap(Operator):
@@ -635,6 +648,172 @@ class BAC_OT_vse_add_recap(Operator):
         return {"FINISHED"}
 
 
+def group_input_ids(group) -> dict:
+    """Input names of a node group and their identifiers."""
+    return {i.name: i.identifier for i in group.interface.items_tree if getattr(i, "in_out", None) == "INPUT"}
+
+
+def thumbnail_strip(context):
+    """The thumbnail strip meant: the active one, else the one under the playhead, else the first."""
+    seqed = context.scene.sequence_editor
+    found = [x for x in _common.strips(seqed) if has_group(x, THUMBNAIL_GROUP)]
+    if seqed.active_strip in found:
+        return seqed.active_strip
+    frame = context.scene.frame_current
+    here = [x for x in found if x.frame_final_start <= frame < x.frame_final_end]
+    return (here or sorted(found, key=lambda x: x.frame_final_start) or [None])[0]
+
+
+class BAC_OT_vse_add_thumbnail(Operator):
+    """Make the video's thumbnail from the frame under the playhead"""
+
+    bl_description = (
+        "Add an adjustment strip with the BAC Thumbnail look above the frame under the playhead: the frame, "
+        "graded, on the left two thirds and a panel with eyebrow, title and text on the right third. "
+        "Its settings are in the strip's Modifiers panel; Export Thumbnail writes the picture"
+    )
+    bl_idname = "sequencer.bac_add_thumbnail"
+    bl_label = "Add Thumbnail"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if not recap_supported():
+            cls.poll_message_set(
+                "The thumbnail needs Blender 5.2 or newer (Compositor strip modifier, String to Image)"
+            )
+            return False
+        return context.scene is not None and context.scene.sequence_editor is not None
+
+    def execute(self, context):
+        scene = context.scene
+        seqed = scene.sequence_editor
+        group = library_group(context, THUMBNAIL_GROUP, "bac-thumbnail")
+        if group is None:
+            self.report({"ERROR"}, f"No {THUMBNAIL_GROUP} in the asset library ({library_folder(context)}/thumbnail/)")
+            return {"CANCELLED"}
+        start = scene.frame_current
+        end = start + THUMBNAIL_FRAMES
+        top = max((c for c, s, e in occupied(seqed) if s < end and start < e), default=0)
+        channel = logic.free_channel(occupied(seqed), start, end, lowest=top + 1)  # above all that is there
+        names = {x.name for x in _common.strips(seqed)}
+        name = next(n for n in [THUMBNAIL_GROUP, *(f"{THUMBNAIL_GROUP} {c}" for c in "BCDEFGH")] if n not in names)
+        strip = _common.strips(seqed).new_effect(
+            name=name, type="ADJUSTMENT", channel=channel, frame_start=start, length=THUMBNAIL_FRAMES
+        )
+        modifier = strip.modifiers.new(THUMBNAIL_GROUP, "COMPOSITOR")
+        modifier.node_group = group
+        episode = logic.episode_id(bpy.data.filepath)
+        if episode:
+            set_input(modifier, group_input_ids(group)["Eyebrow"], f"DEVLOG · {episode}")
+        for x in _common.strips(seqed):
+            x.select = x == strip
+        seqed.active_strip = strip
+        self.report({"INFO"}, f"'{name}' added – title, text and look in its Modifiers panel, then Export Thumbnail")
+        return {"FINISHED"}
+
+
+class BAC_OT_vse_export_thumbnail(Operator):
+    """Write the thumbnail as PNG, JPG and WebP, and a JPG under 2 MB"""
+
+    bl_description = (
+        "Render the frame under the thumbnail strip at full size into thumbnail/ next to the edit: PNG, JPG "
+        "and WebP, and a JPG under 2 MB for YouTube. The strip is muted afterwards, so it stays out of the video"
+    )
+    bl_idname = "sequencer.bac_export_thumbnail"
+    bl_label = "Export Thumbnail"
+    bl_options = {"REGISTER"}
+
+    @classmethod
+    def poll(cls, context):
+        if not bpy.data.filepath:
+            cls.poll_message_set("Save the edit first: the pictures go next to it")
+            return False
+        return context.scene is not None and context.scene.sequence_editor is not None
+
+    def execute(self, context):
+        scene = context.scene
+        strip = thumbnail_strip(context)
+        if strip is None:
+            self.report({"WARNING"}, "No thumbnail strip in this edit – Add Thumbnail makes one")
+            return {"CANCELLED"}
+        folder = Path(bpy.path.abspath("//thumbnail"))
+        folder.mkdir(parents=True, exist_ok=True)
+        stem = logic.thumbnail_stem(logic.episode_id(bpy.data.filepath), strip.name, THUMBNAIL_GROUP)
+        png = folder / f"{stem}.png"
+        render, settings = scene.render, scene.render.image_settings
+        keep = {
+            "frame": scene.frame_current,
+            "mute": strip.mute,
+            "percentage": render.resolution_percentage,
+            "filepath": render.filepath,
+            "use_file_extension": render.use_file_extension,
+            **{
+                k: getattr(settings, k)
+                for k in ("media_type", "file_format", "color_mode", "color_depth", "compression")
+                if hasattr(settings, k)
+            },
+        }
+        try:
+            strip.mute = False
+            scene.frame_set(strip.frame_final_start)
+            render.resolution_percentage = 100
+            render.use_file_extension = False
+            if hasattr(settings, "media_type"):
+                settings.media_type = "IMAGE"
+            settings.file_format, settings.color_mode, settings.color_depth, settings.compression = (
+                "PNG",
+                "RGB",
+                "8",
+                60,
+            )
+            render.filepath = str(png)
+            bpy.ops.render.render(write_still=True, scene=scene.name)
+        finally:
+            for key in ("media_type", "file_format", "color_mode", "color_depth", "compression"):
+                if key in keep:
+                    try:
+                        setattr(settings, key, keep[key])
+                    except TypeError:  # a depth or mode the restored format does not have
+                        pass
+            render.resolution_percentage, render.filepath = keep["percentage"], keep["filepath"]
+            render.use_file_extension = keep["use_file_extension"]
+            scene.frame_set(keep["frame"])
+        strip.mute = True
+        if not png.is_file():
+            self.report({"ERROR"}, f"The render did not write {png.name}")
+            return {"CANCELLED"}
+        small = self.convert(png, folder, stem)
+        note = f", {small.name} ({small.stat().st_size / 1e6:.1f} MB)" if small else "; no JPG got under 2 MB"
+        self.report({"INFO"}, f"Thumbnail in {folder}: {stem}.png, .jpg, .webp{note}. The strip is muted now (H)")
+        return {"FINISHED"}
+
+    @staticmethod
+    def convert(png: Path, folder: Path, stem: str) -> Path | None:
+        """JPG and WebP of the PNG, and the first JPG of ``export_attempts`` under the limit."""
+        image = bpy.data.images.load(str(png), check_existing=False)
+        small = None
+        try:
+            width = image.size[0]
+            for file_format, suffix, quality in (("JPEG", ".jpg", 95), ("WEBP", ".webp", 92)):
+                image.file_format = file_format
+                image.save(filepath=str(folder / f"{stem}{suffix}"), quality=quality)
+            target = folder / f"{stem} 2mb.jpg"
+            image.file_format = "JPEG"
+            for w, quality in logic.export_attempts(width):
+                if w != image.size[0]:
+                    image.scale(w, round(image.size[1] * w / image.size[0]))
+                image.save(filepath=str(target), quality=quality)
+                if target.stat().st_size <= THUMBNAIL_LIMIT:
+                    small = target
+                    break
+            else:
+                target.unlink(missing_ok=True)
+        finally:
+            bpy.data.images.remove(image)
+        return small
+
+
 # -- panel -----------------------------------------------------------------------------------
 
 
@@ -654,6 +833,9 @@ class BAC_PT_vse_assets(Panel):
         col.operator(BAC_OT_vse_pointer_to_cursor.bl_idname, icon="PIVOT_CURSOR")
         col.operator(BAC_OT_vse_bake_strip.bl_idname, icon="RENDER_ANIMATION")
         col.operator(BAC_OT_vse_add_recap.bl_idname, icon="IMAGE_REFERENCE")
+        row = col.row(align=True)
+        row.operator(BAC_OT_vse_add_thumbnail.bl_idname, icon="IMAGE_DATA")
+        row.operator(BAC_OT_vse_export_thumbnail.bl_idname, icon="EXPORT", text="Export")
         box = self.layout.box()
         box.label(text="Markdown Cards")
         box.operator(BAC_OT_vse_add_markdown.bl_idname, icon="TEXT")
@@ -682,5 +864,7 @@ CLASSES = (
     BAC_OT_vse_add_markdown,
     BAC_OT_vse_fit_to_window,
     BAC_OT_vse_add_recap,
+    BAC_OT_vse_add_thumbnail,
+    BAC_OT_vse_export_thumbnail,
     BAC_PT_vse_assets,
 )

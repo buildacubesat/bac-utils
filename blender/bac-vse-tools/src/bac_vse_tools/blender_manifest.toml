@@ -2,7 +2,7 @@
 schema_version = "1.0.0"
 
 id = "bac_vse_tools"
-version = "1.1.0"
+version = "1.2.0"
 name = "BAC VSE Tools"
 tagline = "Import, proxies, meta separation and BAC graphics for the VSE"
 maintainer = "Build a CubeSat contributors"

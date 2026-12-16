@@ -693,6 +693,55 @@ def test_add_recap_wraps_the_strips_in_a_meta(bpy, extension, scene, clips: Path
         assert bpy.ops.sequencer.bac_add_recap() == {"CANCELLED"}  # once is enough
 
 
+def test_add_and_export_thumbnail(bpy, extension, scene, tmp_path: Path, monkeypatch):
+    from bac_vse_tools import bac_assets
+
+    if not bac_assets.recap_supported():
+        with sequencer_override(bpy, scene):
+            assert not bpy.ops.sequencer.bac_add_thumbnail.poll()
+        pytest.skip("the thumbnail needs Blender 5.2")
+    folder = tmp_path / "lib" / "thumbnail"
+    folder.mkdir(parents=True)
+    group = bpy.data.node_groups.new("BAC Thumbnail", "CompositorNodeTree")
+    group.interface.new_socket("Image", in_out="INPUT", socket_type="NodeSocketColor")
+    group.interface.new_socket("Eyebrow", in_out="INPUT", socket_type="NodeSocketString")
+    group.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    gi, go = group.nodes.new("NodeGroupInput"), group.nodes.new("NodeGroupOutput")
+    group.links.new(gi.outputs[0], go.inputs[0])
+    bpy.data.libraries.write(str(folder / "bac-thumbnail-v0r1.blend"), {group})
+    bpy.data.node_groups.remove(group)
+    monkeypatch.setenv("BAC_ASSET_LIBRARY", str(tmp_path / "lib"))
+    edit = tmp_path / "s03e11" / "edit.blend"
+    edit.parent.mkdir()
+    bpy.ops.wm.save_as_mainfile(filepath=str(edit))
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 320, 180, 50
+    color = scene.sequence_editor.strips.new_effect(name="c", type="COLOR", channel=4, frame_start=1, length=100)
+    color.color = (0.8, 0.3, 0.1)
+    scene.frame_current = 10
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_thumbnail() == {"FINISHED"}
+        assert bpy.ops.sequencer.bac_add_thumbnail() == {"FINISHED"}  # a variant
+    first, second = (x for x in strips_of(scene) if x.type == "ADJUSTMENT")
+    assert (first.name, second.name) == ("BAC Thumbnail", "BAC Thumbnail B")
+    assert (first.channel, first.frame_final_start, first.frame_final_end) == (5, 10, 35) and second.channel == 6
+    ident = bac_assets.group_input_ids(first.modifiers[0].node_group)["Eyebrow"]
+    assert bac_assets.get_input(first.modifiers[0], ident) == "DEVLOG · S03E11"
+    scene.sequence_editor.active_strip = first
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_export_thumbnail() == {"FINISHED"}
+    out = edit.parent / "thumbnail"
+    assert sorted(p.name for p in out.iterdir()) == [
+        "s03e11 thumb 2mb.jpg",
+        "s03e11 thumb.jpg",
+        "s03e11 thumb.png",
+        "s03e11 thumb.webp",
+    ]
+    picture = bpy.data.images.load(str(out / "s03e11 thumb.png"))
+    assert tuple(picture.size) == (320, 180)  # full size, whatever the preview percentage
+    assert first.mute and not second.mute and scene.frame_current == 10
+    assert scene.render.resolution_percentage == 50
+
+
 def test_bake_scene_strip(bpy, extension, scene, tmp_path: Path):
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "edit.blend"))
     scene = bpy.context.scene

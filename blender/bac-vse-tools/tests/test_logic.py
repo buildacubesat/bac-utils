@@ -206,3 +206,21 @@ def test_span(logic):
     assert logic.span([(3, 10, 50), (2, 12, 60)]) == (2, 10, 60)
     with pytest.raises(ValueError):
         logic.span([])
+
+
+def test_episode_id_and_thumbnail_names(logic):
+    assert logic.episode_id("/home/x/Videos/s03e11/edit v2.blend") == "S03E11"
+    assert logic.episode_id("/x/s03e11/S03E12 edit.blend") == "S03E12"  # the last one counts
+    assert logic.episode_id("/x/pr01 cut.blend") == "PR01"
+    assert logic.episode_id("/x/cs03e11x.blend") is None and logic.episode_id("") is None
+    assert logic.thumbnail_stem("S03E11", "BAC Thumbnail") == "s03e11 thumb"
+    assert logic.thumbnail_stem("S03E11", "BAC Thumbnail B") == "s03e11 thumb B"
+    assert logic.thumbnail_stem(None, "BAC Thumbnail.001") == "thumb"
+
+
+def test_export_attempts_fall_in_quality_then_size(logic):
+    plan = logic.export_attempts(3840)
+    assert plan[0] == (3840, 90) and plan[-1] == (1280, 60)
+    assert all(w1 >= w2 for (w1, _), (w2, _) in zip(plan, plan[1:], strict=False))
+    assert all(w >= 1280 for w, _ in plan) and len(set(plan)) == len(plan)
+    assert {w for w, _ in logic.export_attempts(1280)} == {1280}
