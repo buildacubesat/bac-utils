@@ -15,7 +15,7 @@
   <g stroke="#DE5C8C" stroke-width="1.5" opacity=".75">
     <path d="M88 70H36M112 42V6M326 453h52M350 425v80"/>
   </g>
-  <g fill="#F4F1EA" opacity=".62" font-family="monospace" font-size="12">
+  <g fill="#F9F8F6" opacity=".62" font-family="monospace" font-size="12">
     <text x="28" y="65">Xm</text><text x="354" y="448">Xp</text>
     <text x="118" y="18">2U REFERENCE</text>
   </g>

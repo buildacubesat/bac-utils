@@ -116,7 +116,7 @@ def test_tokens_mirror_the_identity_guide_palette():
         "--neutral-800": "#3F3F3F",
         "--neutral-950": "#1F1F1F",
         "--space-ink": "#171320",
-        "--space-paper": "#F4F1EA",
+        "--space-paper": "#F9F8F6",
         "--radius-sm": "6px",
         "--radius-md": "10px",
         "--radius-pill": "100px",

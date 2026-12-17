@@ -87,7 +87,7 @@
   /* Mission surfaces – Identity Guide §7 */
   --space-ink: #171320;
   --space-surface: #241B3F;
-  --space-paper: #F4F1EA;
+  --space-paper: #F9F8F6;
   --space-muted: #8F879E;
   --mission-viewport-bg: var(--space-ink);
   --mission-viewport-border: rgba(14, 149, 148, 0.38);

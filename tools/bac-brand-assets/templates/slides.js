@@ -28,13 +28,13 @@ const MONO = "IBM Plex Mono";
 const STRONG = "1F1F1F", TEXT = "3F3F3F", MUTED = "6D6D6D", FAINT = "8A8A8A";
 const BORDER_STRONG = "D0D0D0";
 const YELLOW = "F7D400", BLUE = "004C8B", RED = "E94538";
-const INK = "171320", PAPER = "F4F1EA", SPACE_MUTED = "8F879E", SPACE_FAINT = "3B3350";
+const INK = "171320", PAPER = "F9F8F6", SPACE_MUTED = "8F879E", SPACE_FAINT = "3B3350";
 const ROSE_ON_DARK = "DE5C8C", TEAL_ON_DARK = "1A9A99", VIOLET_ON_DARK = "8F73FF";
 // The nebula triad: fills for marks and rules, inks for text on paper (Identity Guide §4.2).
 const TEAL = "0E9594", VIOLET = "7A5AF8", ROSE = "C64677";
 const TEAL_INK = "007878", VIOLET_INK = "6E4BE8", ROSE_INK = "B8396B";
 // Mission paper well (§7, surface 2) flattened for pptx: white 42 % over paper, edge rgba(36,27,63,.14).
-const WELL = "F9F7F4", WELL_EDGE = "D7D3D2", PAPER_FAINT = "DDD7CB";
+const WELL = "FCFBFA", WELL_EDGE = "DBD9DC", PAPER_FAINT = "E0DEDB";
 // The viewport's panel color, for dark cards on the nebula.
 const VIEWPORT_INK = "101421";
 
