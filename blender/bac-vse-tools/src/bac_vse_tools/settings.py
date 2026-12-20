@@ -11,6 +11,8 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 from bpy.types import PropertyGroup
 
+from ._common import edit_scene
+
 __all__ = ["BacVseToolsSettings", "SETTINGS_ATTR", "settings_of", "register", "unregister"]
 
 SETTINGS_ATTR = "bac_vse_tools"
@@ -51,7 +53,7 @@ PROXY_SIZES = (
 def _stinger_changed(self, context) -> None:
     from . import bac_assets  # the stinger strips follow the settings at once
 
-    bac_assets.apply_stinger(context, context.scene)
+    bac_assets.apply_stinger(context, edit_scene(context))
 
 
 class BacVseToolsSettings(PropertyGroup):
@@ -240,7 +242,7 @@ class BacVseToolsSettings(PropertyGroup):
 
 
 def settings_of(context) -> BacVseToolsSettings:
-    return getattr(context.scene, SETTINGS_ATTR)
+    return getattr(edit_scene(context), SETTINGS_ATTR)
 
 
 def register() -> None:

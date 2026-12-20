@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -34,6 +35,9 @@ SOUND_TYPES = {"SOUND"}
 STINGER_KEY = "bac_stinger"  # custom property on the stinger's sound strips: "music" or "transition"
 STINGER_NAMES = {"music": "BAC Stinger Music", "transition": "BAC Stinger Transition"}
 SKIP_DIRS = {"assets", "render", "reference", "generator", "bac-baked", "test"}  # test: edits, not assets
+FRAMES, UNRENDERED = "frames", "unrendered"  # kinds of asset besides a scene; see asset_items
+# Engines a scene strip can afford: it is rendered again for every frame of the preview and the export
+LIVE_ENGINES = {"BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"}
 
 
 # -- preferences ----------------------------------------------------------------------------
@@ -100,6 +104,18 @@ def modifiers_with(objects, names):
 
 def edit_size(scene) -> tuple[int, int]:
     return scene.render.resolution_x, scene.render.resolution_y
+
+
+def image_width(path: Path) -> int:
+    """The width of an image file in pixels; 0 when Blender cannot read it."""
+    try:
+        image = bpy.data.images.load(str(path), check_existing=False)
+    except RuntimeError:
+        return 0
+    try:
+        return int(image.size[0])
+    finally:
+        bpy.data.images.remove(image)
 
 
 def occupied(seqed):
@@ -182,6 +198,34 @@ def preview_cursor(context):
 _items_cache: list = []
 
 
+def slow_scene_strips(scene) -> list:
+    """Unmuted scene strips whose scene renders with another engine than EEVEE (Cycles: minutes a frame)."""
+    seqed = scene.sequence_editor
+    return [
+        s
+        for s in (_common.all_strips(seqed) if seqed else ())
+        if s.type == "SCENE" and s.scene and not s.mute and s.scene.render.engine not in LIVE_ENGINES
+    ]
+
+
+def rendered_preview(scene) -> str:
+    """Scene strips preview in Solid shading in a new file: flat grey shapes, no materials or text. The
+    assets need Rendered, which renders each strip's scene as the export does. Returns a note for the
+    report: empty when it was Rendered already. Left alone while the edit holds a Cycles scene strip,
+    which Rendered would render for minutes at every step of the playhead."""
+    r = scene.render
+    if getattr(r, "sequencer_gl_preview", "RENDERED") == "RENDERED":
+        return ""
+    slow = slow_scene_strips(scene)
+    if slow:
+        return (
+            f" – the preview stays in Solid (grey shapes): mute or remove '{slow[0].name}' first, "
+            "it renders with Cycles; then set Scene Strip Display to Rendered"
+        )
+    r.sequencer_gl_preview = "RENDERED"
+    return " – scene strips now preview Rendered"
+
+
 def library_blends(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
@@ -200,7 +244,10 @@ def library_folder(context) -> Path:
 
 
 def asset_items(self, context):
-    """Enum items ``path::scene`` for every asset scene of the newest revision of each file."""
+    """Enum items for the newest revision of each file in the library. A live asset gives ``path::scene``
+    for each of its scenes. A rendered one (a ``render/`` folder beside it: the intro) gives
+    ``frames::folder::name`` for each set of rendered frames, and ``unrendered::path::scene`` while
+    this revision has none."""
     items = []
     current = Path(bpy.data.filepath).resolve() if bpy.data.filepath else None
     for path in library_blends(library_folder(context)):
@@ -211,8 +258,25 @@ def asset_items(self, context):
                 names = [n for n in data_from.scenes if logic.is_asset_scene(n)]
         except (OSError, ValueError):
             continue
-        for name in names:
-            items.append((f"{path}::{name}", name, f"{path.name}: {name}"))
+        if not logic.is_rendered_asset(path):
+            for name in names:
+                items.append((f"{path}::{name}", name, f"{path.name}: {name}"))
+            continue
+        base = names[0] if names else path.stem
+        folders = logic.render_folders(path)
+        if not any(own for *_, own in folders):
+            items.append(
+                (
+                    f"{UNRENDERED}::{path}::{base}",
+                    f"{base} – not rendered yet",
+                    f"{path.name}: render the scene {base} in that file, then add it here",
+                )
+            )
+        for folder, variant, (v, r), own in folders:
+            count = len(logic.frame_files(folder))
+            label = logic.rendered_strip_name(base, variant)
+            note = f"{count} frames" if own else f"{count} frames, older v{v}r{r}"
+            items.append((f"{FRAMES}::{folder}::{label}", f"{label} – {note}", f"Rendered frames in {folder}"))
     _items_cache[:] = items or [("", "No assets found", "Set the asset library in the extension's preferences")]
     return _items_cache
 
@@ -221,13 +285,19 @@ def asset_items(self, context):
 
 
 class BAC_OT_vse_add_asset(Operator):
-    """Append a scene from the BAC asset library and add it as a strip at the current frame"""
+    """An asset from the BAC library into the edit"""
 
+    bl_description = (
+        "Add an asset from the BAC asset library at the current frame: a lower third or callout as a "
+        "scene strip, the intro as its rendered frames"
+    )
     bl_idname = "sequencer.bac_add_asset"
     bl_label = "Add BAC Asset"
     bl_options = {"REGISTER", "UNDO"}
 
-    asset: EnumProperty(name="Asset", description="A scene from the asset library", items=asset_items)
+    asset: EnumProperty(
+        name="Asset", description="A scene or rendered frames from the asset library", items=asset_items
+    )
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self, width=420)
@@ -236,7 +306,43 @@ class BAC_OT_vse_add_asset(Operator):
         if not self.asset:
             self.report({"WARNING"}, "No asset chosen; set the asset library in the extension's preferences")
             return {"CANCELLED"}
-        path, _, name = self.asset.partition("::")
+        kind, _, rest = self.asset.partition("::")
+        if kind == UNRENDERED:
+            path, _, name = rest.partition("::")
+            self.report(
+                {"ERROR"},
+                f"{name} is not rendered yet: open {Path(path).name}, render the scene {name} "
+                "(Render > Render Animation), then add it here again – it comes in as its frames",
+            )
+            return {"CANCELLED"}
+        if kind == FRAMES:
+            folder, _, name = rest.partition("::")
+            return self.add_frames(context, Path(folder), name)
+        return self.add_scene(context, *self.asset.partition("::")[::2])
+
+    def add_frames(self, context, folder: Path, name: str):
+        """Rendered frames as an image strip, scaled to the edit's width."""
+        files = logic.frame_files(folder) if folder.is_dir() else []
+        if not files:
+            self.report({"ERROR"}, f"No frames in {folder}")
+            return {"CANCELLED"}
+        edit = _common.edit_scene(context)
+        seqed = _common.ensure_sequence_editor(edit)
+        start = edit.frame_current
+        channel = logic.free_channel(occupied(seqed), start, start + len(files))
+        strip = _common.strips(seqed).new_image(name, str(files[0]), channel, start, fit_method="ORIGINAL")
+        for f in files[1:]:
+            strip.elements.append(f.name)
+        strip.blend_type = "ALPHA_OVER"
+        width = image_width(files[0])
+        if width:
+            strip.transform.scale_x = strip.transform.scale_y = edit.render.resolution_x / width
+        small = f", {width} px wide: a preview render" if width and width < logic.ASSET_SIZE[0] else ""
+        note = "" if edit.view_settings.view_transform == "Standard" else " – set the view transform to Standard"
+        self.report({"INFO"}, f"Added {name} ({len(files)} frames{small}) on channel {channel}{note}")
+        return {"FINISHED"}
+
+    def add_scene(self, context, path: str, name: str):
         before = set(bpy.data.scenes)
         bpy.ops.wm.append(
             filepath=f"{path}/Scene/{name}",
@@ -247,12 +353,23 @@ class BAC_OT_vse_add_asset(Operator):
             autoselect=False,
             active_collection=False,
         )
-        new = [s for s in bpy.data.scenes if s not in before and s.name.startswith(name)]
-        if not new:
+        new = [s for s in bpy.data.scenes if s not in before]
+        added = logic.appended_scene(name, [s.name for s in new])
+        if added is None:
             self.report({"ERROR"}, f"Could not append {name} from {path}")
             return {"CANCELLED"}
-        asset = new[0]
-        edit = context.scene
+        asset = bpy.data.scenes[added]
+        if asset.render.engine not in LIVE_ENGINES:
+            engine = asset.render.engine.replace("_", " ").title()
+            for scene in new:  # the scene and the ones its compositor brought along
+                bpy.data.scenes.remove(scene)
+            self.report(
+                {"ERROR"},
+                f"{name} renders with {engine}: too slow for a scene strip. Render it in {Path(path).name} "
+                "and add the frames (Add > Image/Sequence)",
+            )
+            return {"CANCELLED"}
+        edit = _common.edit_scene(context)
         seqed = _common.ensure_sequence_editor(edit)
         start = edit.frame_current
         length = asset.frame_end - asset.frame_start + 1
@@ -260,6 +377,7 @@ class BAC_OT_vse_add_asset(Operator):
         strip = _common.strips(seqed).new_scene(asset.name, asset, channel, start)
         strip.blend_type = "ALPHA_OVER"
         note = "" if edit.view_settings.view_transform == "Standard" else " – set the view transform to Standard"
+        note += rendered_preview(edit)
         self.report({"INFO"}, f"Added {asset.name} on channel {channel}{note}")
         return {"FINISHED"}
 
@@ -301,7 +419,7 @@ class BAC_OT_vse_pointer_to_cursor(Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         strip = seqed.active_strip if seqed else None
         if strip is None or strip.type != "SCENE" or strip.scene is None:
             self.report({"WARNING"}, "Select the callout's scene strip first")
@@ -315,7 +433,7 @@ class BAC_OT_vse_pointer_to_cursor(Operator):
             self.report({"WARNING"}, f"{strip.scene.name} has no pointer")
             return {"CANCELLED"}
         size = (strip.scene.render.resolution_x, strip.scene.render.resolution_y)
-        x, y = logic.cursor_to_asset(cursor, edit_size(context.scene), size)
+        x, y = logic.cursor_to_asset(cursor, edit_size(_common.edit_scene(context)), size)
         for ob, mod, ids in hits:
             set_input(mod, ids["Pointer"], True)
             set_input(mod, ids["Pointer Position"], (x, y))
@@ -340,7 +458,7 @@ class BAC_OT_vse_bake_strip(Operator):
         if not bpy.data.filepath:
             self.report({"WARNING"}, "Save the file first: the images go beside it, in bac-baked/")
             return {"CANCELLED"}
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         chosen = [s for s in _common.strips(seqed) if s.select and s.type == "SCENE" and s.scene] if seqed else []
         if not chosen:
             self.report({"WARNING"}, "Select one or more scene strips")
@@ -372,23 +490,36 @@ class BAC_OT_vse_bake_strip(Operator):
                 baked.elements.append(f.name)
             baked.frame_offset_start, baked.frame_offset_end = strip.frame_offset_start, strip.frame_offset_end
             baked.blend_type = "ALPHA_OVER"
-            scale = context.scene.render.resolution_x / scene.render.resolution_x
+            scale = _common.edit_scene(context).render.resolution_x / scene.render.resolution_x
             baked.transform.scale_x = baked.transform.scale_y = scale
             strip.mute = True
         self.report({"INFO"}, f"Baked {len(chosen)} strip(s) into bac-baked/")
         return {"FINISHED"}
 
 
+def md_card_command(command: str) -> list[str]:
+    """The command as arguments. Blender started from the desktop does not get the shell's PATH, so a
+    bare name that is not found there is looked up where ``uv tool install`` puts it, ~/.local/bin."""
+    args = shlex.split(command) or ["bac-md-card"]
+    if os.sep not in args[0] and shutil.which(args[0]) is None:
+        local = Path.home() / ".local" / "bin" / args[0]
+        if local.is_file():
+            args[0] = str(local)
+    return args
+
+
 def run_md_card(command: str, source: Path, layout: str, theme: str) -> tuple[bool, str]:
     """bac-md-card on the host. In the Flatpak build of Blender it runs through flatpak-spawn."""
-    args = [*shlex.split(command), str(source), "--layout", layout, "--theme", theme]
     if os.path.exists("/.flatpak-info"):
+        args = [*(shlex.split(command) or ["bac-md-card"]), str(source), "--layout", layout, "--theme", theme]
         args = ["flatpak-spawn", "--host", "sh", "-lc", shlex.join(args)]
+    else:
+        args = [*md_card_command(command), str(source), "--layout", layout, "--theme", theme]
     try:
         done = subprocess.run(args, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
-    return done.returncode == 0, (done.stderr or done.stdout).strip()
+    return done.returncode == 0, " ".join((done.stderr or done.stdout).split())
 
 
 def motion_keys(strip, offsets, alphas, start: int) -> None:
@@ -429,7 +560,7 @@ class BAC_OT_vse_add_markdown(Operator):
             ok, message = run_md_card(prefs.md_command if prefs else "bac-md-card", source, s.md_layout, s.md_theme)
             if not ok and not (folder / "card.json").is_file():
                 cmd = shlex.join(["bac-md-card", str(source), "--layout", s.md_layout, "--theme", s.md_theme])
-                self.report({"ERROR"}, f"bac-md-card did not run ({message[:120]}). In a terminal: {cmd}")
+                self.report({"ERROR"}, f"bac-md-card did not run ({message[:200]}). In a terminal: {cmd}")
                 return {"CANCELLED"}
             if not ok:
                 self.report({"WARNING"}, "bac-md-card did not run; adding the pages rendered earlier")
@@ -438,7 +569,7 @@ class BAC_OT_vse_add_markdown(Operator):
             self.report({"ERROR"}, f"No pages in {folder}")
             return {"CANCELLED"}
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        edit = context.scene
+        edit = _common.edit_scene(context)
         seqed = _common.ensure_sequence_editor(edit)
         fps = _common.scene_fps(edit)
         ew, eh = edit_size(edit)
@@ -520,7 +651,7 @@ class BAC_OT_vse_fit_to_window(Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         card = seqed.active_strip if seqed else None
         path = card.get("bac_card") if card else None
         card_file = Path(bpy.path.abspath(path)) if path else None
@@ -528,7 +659,9 @@ class BAC_OT_vse_fit_to_window(Operator):
         if not manifest or not manifest.get("window"):
             self.report({"WARNING"}, "Make a Markdown strip with a window (layout left or right) the active strip")
             return {"CANCELLED"}
-        cx, cy, w, h = logic.window_in_edit(manifest["window"], edit_size(context.scene), manifest["size"])
+        cx, cy, w, h = logic.window_in_edit(
+            manifest["window"], edit_size(_common.edit_scene(context)), manifest["size"]
+        )
         done = 0
         for strip in _common.strips(seqed):
             if not strip.select or strip == card or strip.type not in {"MOVIE", "IMAGE", "SCENE"}:
@@ -615,10 +748,10 @@ class BAC_OT_vse_add_recap(Operator):
         if not recap_supported():
             cls.poll_message_set("The recap needs Blender 5.2 or newer (Compositor strip modifier, String to Image)")
             return False
-        return context.scene is not None and context.scene.sequence_editor is not None
+        return _common.has_sequencer(context)
 
     def execute(self, context):
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         chosen = [x for x in _common.strips(seqed) if x.select]
         if not any(x.type not in SOUND_TYPES for x in chosen):
             self.report({"WARNING"}, "Select the previous episode's strip (and its sound, if it should play)")
@@ -657,11 +790,11 @@ def group_input_ids(group) -> dict:
 
 def thumbnail_strip(context):
     """The thumbnail strip meant: the active one, else the one under the playhead, else the first."""
-    seqed = context.scene.sequence_editor
+    seqed = _common.edit_scene(context).sequence_editor
     found = [x for x in _common.strips(seqed) if has_group(x, THUMBNAIL_GROUP)]
     if seqed.active_strip in found:
         return seqed.active_strip
-    frame = context.scene.frame_current
+    frame = _common.edit_scene(context).frame_current
     here = [x for x in found if x.frame_final_start <= frame < x.frame_final_end]
     return (here or sorted(found, key=lambda x: x.frame_final_start) or [None])[0]
 
@@ -685,10 +818,10 @@ class BAC_OT_vse_add_thumbnail(Operator):
                 "The thumbnail needs Blender 5.2 or newer (Compositor strip modifier, String to Image)"
             )
             return False
-        return context.scene is not None and context.scene.sequence_editor is not None
+        return _common.has_sequencer(context)
 
     def execute(self, context):
-        scene = context.scene
+        scene = _common.edit_scene(context)
         seqed = scene.sequence_editor
         group = library_group(context, THUMBNAIL_GROUP, "bac-thumbnail")
         if group is None:
@@ -731,10 +864,10 @@ class BAC_OT_vse_export_thumbnail(Operator):
         if not bpy.data.filepath:
             cls.poll_message_set("Save the edit first: the pictures go next to it")
             return False
-        return context.scene is not None and context.scene.sequence_editor is not None
+        return _common.has_sequencer(context)
 
     def execute(self, context):
-        scene = context.scene
+        scene = _common.edit_scene(context)
         strip = thumbnail_strip(context)
         if strip is None:
             self.report({"WARNING"}, "No thumbnail strip in this edit – Add Thumbnail makes one")
@@ -860,13 +993,13 @@ def apply_stinger(context, scene) -> list[str]:
 def intro_strip(context):
     """The intro the stinger goes under: the active strip, else a selected one, else the one under the
     playhead – a strip whose name starts with BAC Intro (the scene strip or its rendered frames)."""
-    seqed = context.scene.sequence_editor
+    seqed = _common.edit_scene(context).sequence_editor
     if seqed is None:
         return None
     found = [x for x in _common.strips(seqed) if x.name.lower().startswith("bac intro") and x.type not in SOUND_TYPES]
     if seqed.active_strip in found:
         return seqed.active_strip
-    frame = context.scene.frame_current
+    frame = _common.edit_scene(context).frame_current
     selected = [x for x in found if x.select]
     here = [x for x in found if x.frame_final_start <= frame < x.frame_final_end]
     return (selected or here or [None])[0]
@@ -886,10 +1019,10 @@ class BAC_OT_vse_add_stinger(Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene is not None
+        return _common.edit_scene(context) is not None
 
     def execute(self, context):
-        scene = context.scene
+        scene = _common.edit_scene(context)
         s = settings_of(context)
         seqed = _common.ensure_sequence_editor(scene)
         intro = intro_strip(context)

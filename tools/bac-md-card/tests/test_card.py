@@ -154,3 +154,30 @@ def test_half_frame_credits_write_the_empty_card(tmp_path):
     page, blank = images
     assert page.getchannel("A").getbbox() == blank.getchannel("A").getbbox()  # the same card
     assert page.tobytes() != blank.tobytes()
+
+
+def test_design_found_from_anywhere(tmp_path, monkeypatch):
+    from bac_md_card import cli
+
+    from bac_common.errors import ConfigError
+
+    def checkout(folder):
+        (folder / "guides").mkdir(parents=True)
+        (folder / "fonts").mkdir()
+        return folder
+
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
+    source = downloads / "notes.md"
+    monkeypatch.chdir(downloads)
+    monkeypatch.delenv("BAC_DESIGN", raising=False)
+    monkeypatch.setattr(cli, "DEFAULT_DESIGN", tmp_path / "bac" / "bac-design")
+    with pytest.raises(ConfigError):
+        cli._design(None, source)
+    home = checkout(tmp_path / "bac" / "bac-design")
+    assert cli._design(None, source) == home
+    elsewhere = checkout(tmp_path / "elsewhere")
+    monkeypatch.setenv("BAC_DESIGN", str(elsewhere))
+    assert cli._design(None, source) == elsewhere
+    beside = checkout(downloads / "bac-design")
+    assert cli._design(None, source) == beside.resolve()

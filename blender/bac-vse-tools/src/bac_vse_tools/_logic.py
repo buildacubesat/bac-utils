@@ -240,6 +240,64 @@ def is_asset_scene(name: str) -> bool:
     return name.startswith("BAC ") and not name.endswith(_HELPER_SCENES)
 
 
+def appended_scene(name: str, new_names) -> str | None:
+    """Of the scenes an append brought in, the one asked for: ``name`` or ``name.001``. Appending the intro
+    also brings ``BAC Intro Earth`` and ``BAC Intro Sky``, which sort first once all three get a suffix."""
+    pattern = re.compile(re.escape(name) + r"(\.\d{3,})?")
+    return next((n for n in new_names if pattern.fullmatch(n)), None)
+
+
+# Assets that are rendered, not live: a file with a ``render/`` folder beside it (the intro, which renders
+# with Cycles through its own compositor) goes into the edit as its rendered frames. As a scene strip it
+# would preview as grey shapes in Solid shading and render for minutes a frame in Rendered.
+
+_FRAME = re.compile(r"^(?P<prefix>.*?)(?P<number>\d{3,})\.(?P<ext>png|exr|jpe?g|tiff?|webp)$", re.IGNORECASE)
+
+
+def is_rendered_asset(blend: Path) -> bool:
+    return (Path(blend).parent / "render").is_dir()
+
+
+def frame_files(folder: Path) -> list[Path]:
+    """The image sequence of a folder: the files ``<prefix><number>.<ext>`` of its largest prefix, in order."""
+    groups: dict = {}
+    for path in Path(folder).iterdir():
+        match = _FRAME.match(path.name)
+        if match and path.is_file():
+            groups.setdefault((match.group("prefix"), match.group("ext").lower()), []).append(
+                (int(match.group("number")), path)
+            )
+    if not groups:
+        return []
+    return [path for _, path in sorted(max(groups.values(), key=len))]
+
+
+def render_folders(blend: Path) -> list[tuple[Path, str, tuple[int, int], bool]]:
+    """Rendered frames of an asset file: ``render/<name>-v<V>r<R>[-<variant>]/`` beside ``<prefix><name>-v…blend``
+    (``render/intro-v3r13-sponsored/`` for ``bac-intro-v3r13.blend``). Each as (folder, variant, (V, R),
+    whether it is of this file's revision); this revision first, then newer before older, plain before variants."""
+    blend = Path(blend)
+    match = _VERSIONED.match(blend.stem)
+    stem = match.group("stem") if match else blend.stem
+    own = (int(match.group("v")), int(match.group("r"))) if match else None
+    short = stem.removeprefix("bac-")
+    pattern = re.compile(rf"^{re.escape(short)}-v(\d+)r(\d+)(?:-(.+))?$")
+    found = []
+    root = blend.parent / "render"
+    for folder in root.iterdir() if root.is_dir() else ():
+        hit = pattern.match(folder.name)
+        if hit and folder.is_dir() and frame_files(folder):
+            rank = (int(hit.group(1)), int(hit.group(2)))
+            found.append((folder, hit.group(3) or "", rank, rank == own))
+    return sorted(found, key=lambda f: (not f[3], [-n for n in f[2]], f[1] != "", f[1]))
+
+
+def rendered_strip_name(scene_name: str, variant: str) -> str:
+    """``BAC Intro`` for the plain render, ``BAC Intro Sponsored`` for ``…-sponsored``."""
+    words = " ".join(w.capitalize() for w in re.split(r"[-_ ]+", variant) if w)
+    return f"{scene_name} {words}".strip()
+
+
 def cursor_to_asset(cursor, edit_size, asset_size=ASSET_SIZE) -> tuple[float, float]:
     """The sequencer's 2D cursor (pixels from the middle of the edit) in asset pixels from the bottom left.
     Values within ±1 are taken as preview units (fractions of the edit's size)."""

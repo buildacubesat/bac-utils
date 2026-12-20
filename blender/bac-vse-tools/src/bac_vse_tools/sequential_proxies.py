@@ -203,27 +203,27 @@ class BAC_OT_vse_sequential_proxies(Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene is not None and context.scene.sequence_editor is not None
+        return _common.has_sequencer(context)
 
     _selection = None
 
     def execute(self, context):
         settings = settings_of(context)
-        strips, inside_metas = candidate_strips(context.scene, settings.proxy_scope)
+        strips, inside_metas = candidate_strips(_common.edit_scene(context), settings.proxy_scope)
         if inside_metas:
             self.report({"INFO"}, f"{inside_metas} movie strip(s) inside meta strips left out")
         if not strips:
             self.report({"WARNING"}, "No movie strips to build proxies for.")
             return {"CANCELLED"}
         self._run = ProxyRun(
-            context.scene,
+            _common.edit_scene(context),
             strips,
             size=int(settings.proxy_size),
             stable_time=settings.stable_time,
             timeout=settings.timeout_seconds,
             skip_existing=settings.skip_existing,
         )
-        self._selection = _common.selection_snapshot(context.scene.sequence_editor)
+        self._selection = _common.selection_snapshot(_common.edit_scene(context).sequence_editor)
         wm = context.window_manager
         wm.progress_begin(0, self._run.total)
         self._status(context, f"Proxies: 0/{self._run.total}")
@@ -268,8 +268,8 @@ class BAC_OT_vse_sequential_proxies(Operator):
         _common.stop_timer(self, context)
         wm = context.window_manager
         wm.progress_end()
-        if self._selection is not None and context.scene.sequence_editor is not None:
-            _common.restore_selection(context.scene.sequence_editor, self._selection)
+        if self._selection is not None and _common.edit_scene(context).sequence_editor is not None:
+            _common.restore_selection(_common.edit_scene(context).sequence_editor, self._selection)
             self._selection = None
         text = self._run.summary(canceled) if self._run else ("Canceled" if canceled else "Finished")
         _common.set_status(wm, STATUS_PROP, f"Proxies – {text}")

@@ -122,6 +122,46 @@ def test_latest_versions_per_folder_and_name(logic):
     assert [p.name for p in logic.latest_versions(paths)] == ["intro-v3r13.blend", "lt-v0r10.blend", "plain.blend"]
 
 
+def test_appended_scene(logic):
+    second = ["BAC Intro Earth.001", "BAC Intro Sky.001", "BAC Intro.001"]  # the order of bpy.data.scenes
+    assert logic.appended_scene("BAC Intro", second) == "BAC Intro.001"
+    assert logic.appended_scene("BAC Intro", ["BAC Intro", "BAC Intro Earth"]) == "BAC Intro"
+    assert logic.appended_scene("BAC LT Dark", ["BAC LT Dark QR.002"]) is None
+
+
+def test_rendered_assets(logic, tmp_path: Path):
+    intro = tmp_path / "intro"
+    blend = intro / "bac-intro-v3r13.blend"
+    assert not logic.is_rendered_asset(blend)
+    for name, count in (
+        ("intro-v3r13", 3),
+        ("intro-v3r13-sponsored", 5),
+        ("intro-v3r11", 2),
+        ("plates", 4),
+        ("sky-v3r13", 2),
+    ):
+        (intro / "render" / name).mkdir(parents=True)
+        for n in range(1, count + 1):
+            (intro / "render" / name / f"intro_{n:04d}.png").write_bytes(b"")
+    (intro / "render" / "intro-v3r13" / "notes.txt").write_bytes(b"")
+    (intro / "render" / "intro-v3r13" / "other_0001.png").write_bytes(b"")  # a stray file: the larger sequence wins
+    (intro / "render" / "intro-v3r12").mkdir()  # empty: not rendered
+    (intro / "render" / "3.8-test0001.png").write_bytes(b"")
+    assert logic.is_rendered_asset(blend)
+    assert [p.name for p in logic.frame_files(intro / "render" / "intro-v3r13")] == [
+        f"intro_{n:04d}.png" for n in (1, 2, 3)
+    ]
+    found = logic.render_folders(blend)
+    assert [(f.name, variant, own) for f, variant, _, own in found] == [
+        ("intro-v3r13", "", True),
+        ("intro-v3r13-sponsored", "sponsored", True),
+        ("intro-v3r11", "", False),
+    ]
+    assert logic.rendered_strip_name("BAC Intro", "") == "BAC Intro"
+    assert logic.rendered_strip_name("BAC Intro", "sponsored") == "BAC Intro Sponsored"
+    assert logic.render_folders(tmp_path / "lower-thirds" / "bac-lower-thirds-v0r6.blend") == []
+
+
 def test_is_asset_scene(logic):
     assert logic.is_asset_scene("BAC LT Dark QR") and logic.is_asset_scene("BAC Intro")
     for name in ("BAC LT Preview", "BAC Intro Earth", "BAC Intro Sky", "Scene"):

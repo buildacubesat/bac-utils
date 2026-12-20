@@ -8,6 +8,7 @@ found, 2 bad arguments.
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -29,10 +30,26 @@ def main() -> None:
     bac_cli.run(_main)
 
 
+DEFAULT_DESIGN = Path.home() / "bac" / "bac-design"
+
+
 def _design(arg: str | None, source: Path) -> Path:
-    design = Path(arg).resolve() if arg else find_design(source.parent) or find_design(Path.cwd().resolve())
-    if design is None or not is_design(design):
-        raise ConfigError("No bac-design checkout found (the fonts come from it).", "Pass --design PATH.")
+    """--design, else above or beside the Markdown file or the current folder, else BAC_DESIGN, else
+    ~/bac/bac-design – so a file from anywhere (Downloads) and a start from Blender find it."""
+    if arg:
+        design = Path(arg).expanduser().resolve()
+    else:
+        env = os.environ.get("BAC_DESIGN")
+        design = (
+            find_design(source.parent)
+            or find_design(Path.cwd().resolve())
+            or (Path(env).expanduser() if env else None)
+            or DEFAULT_DESIGN
+        )
+    if not is_design(design):
+        raise ConfigError(
+            "No bac-design checkout found (the fonts come from it).", "Pass --design PATH or set BAC_DESIGN."
+        )
     return design
 
 

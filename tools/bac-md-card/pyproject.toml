@@ -1,6 +1,6 @@
 [project]
 name = "bac-md-card"
-version = "0.2.0"
+version = "0.2.1"
 description = "Renders Markdown as transparent UHD overlays for the devlog: full-screen pages, a page beside a window for video, and a credits scroll – the BAC fonts and tokens, drawn by WeasyPrint, rasterized by PDFium."
 readme = "README.md"
 license = { text = "MIT" }

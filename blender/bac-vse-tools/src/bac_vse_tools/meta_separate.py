@@ -61,11 +61,11 @@ class BAC_OT_vse_separate_meta(Operator):
 
     @classmethod
     def poll(cls, context):
-        seqed = context.scene.sequence_editor if context.scene else None
+        seqed = _common.edit_scene(context).sequence_editor if _common.edit_scene(context) else None
         return seqed is not None and any(s.type == "META" and s.select for s in _common.strips(seqed))
 
     def invoke(self, context, event):
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         self._plans = {meta.name: plan_for(meta) for meta in selected_metas(seqed)}
         removals = sum(count_actions(plan)["remove"] for plan in self._plans.values())
         if removals:
@@ -77,7 +77,7 @@ class BAC_OT_vse_separate_meta(Operator):
         return self.execute(context)
 
     def execute(self, context):
-        seqed = context.scene.sequence_editor
+        seqed = _common.edit_scene(context).sequence_editor
         metas = selected_metas(seqed)
         if not metas:
             self.report({"WARNING"}, "No meta strips selected.")

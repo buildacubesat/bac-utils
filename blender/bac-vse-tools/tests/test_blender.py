@@ -510,11 +510,13 @@ def test_add_asset_qr_and_pointer(bpy, extension, scene, tmp_path: Path):
 
     scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
     scene.frame_current = 30
+    scene.render.sequencer_gl_preview = "SOLID"  # a new file's default: grey shapes in the preview
     asset = f"{tmp_path / 'lib' / 'lower-thirds' / 'bac-test-v0r2.blend'}::BAC Test QR"
     with sequencer_override(bpy, scene):
         assert bpy.ops.sequencer.bac_add_asset(asset=asset) == {"FINISHED"}
     strip = next(s for s in strips_of(scene) if s.type == "SCENE")
     assert strip.frame_start == 30 and strip.channel == 2 and strip.blend_type == "ALPHA_OVER"
+    assert scene.render.sequencer_gl_preview == "RENDERED"
     lt = strip.scene
 
     ob, mod, ids = next(bac_assets.modifiers_with(lt.objects, bac_assets.QR_INPUTS))
@@ -544,6 +546,147 @@ def test_add_asset_qr_and_pointer(bpy, extension, scene, tmp_path: Path):
     pos = tuple(bac_assets.get_input(mod, ids["Pointer Position"]))[:2]
     assert pos == pytest.approx((2880, 540), abs=1)
     area.spaces.active.view_type = "SEQUENCER"
+
+
+def _scene_file(bpy, path: Path, scenes: dict[str, str | None]) -> None:
+    """A .blend with the named scenes, each rendering with the given engine."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    made = set()
+    for name, engine in scenes.items():
+        sc = bpy.data.scenes.new(name)
+        if engine:  # None: the default, EEVEE under either of its names (4.2 to 4.5: BLENDER_EEVEE_NEXT)
+            sc.render.engine = engine
+        sc.frame_start, sc.frame_end = 1, 20
+        made.add(sc)
+    bpy.data.libraries.write(str(path), made)
+    for sc in made:
+        bpy.data.scenes.remove(sc)
+
+
+def _frames(bpy, folder: Path, count: int, width: int = 64) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    for n in range(1, count + 1):
+        img = bpy.data.images.new(f"frame {n}", width, width * 9 // 16, alpha=True)
+        img.filepath_raw = str(folder / f"intro_{n:04d}.png")
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+
+
+def test_add_asset_takes_a_rendered_asset_as_its_frames(bpy, extension, scene, tmp_path: Path, monkeypatch):
+    """The intro renders with Cycles through its own compositor: it comes in as its rendered frames."""
+    from bac_vse_tools import bac_assets
+
+    lib = tmp_path / "lib"
+    blend = lib / "intro" / "bac-intro-v3r2.blend"
+    _scene_file(bpy, blend, {"BAC Intro": "CYCLES", "BAC Intro Earth": "CYCLES", "BAC Intro Sky": "CYCLES"})
+    (lib / "intro" / "render" / "plates").mkdir(parents=True)
+    _frames(bpy, lib / "intro" / "render" / "intro-v3r1", 2)  # an older revision's render
+    monkeypatch.setenv("BAC_ASSET_LIBRARY", str(lib))
+    items = bac_assets.asset_items(None, bpy.context)
+    assert [i[1] for i in items] == ["BAC Intro – not rendered yet", "BAC Intro – 2 frames, older v3r1"]
+    scenes = len(bpy.data.scenes)
+    with sequencer_override(bpy, scene), pytest.raises(RuntimeError, match="not rendered yet"):
+        bpy.ops.sequencer.bac_add_asset(asset=items[0][0])
+    assert strips_of(scene) == [] and len(bpy.data.scenes) == scenes
+
+    _frames(bpy, lib / "intro" / "render" / "intro-v3r2", 4)
+    _frames(bpy, lib / "intro" / "render" / "intro-v3r2-sponsored", 6)
+    items = bac_assets.asset_items(None, bpy.context)
+    assert [i[1] for i in items] == [
+        "BAC Intro – 4 frames",
+        "BAC Intro Sponsored – 6 frames",
+        "BAC Intro – 2 frames, older v3r1",
+    ]
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+    scene.render.sequencer_gl_preview = "SOLID"
+    scene.frame_current = 10
+    for item in items[:2]:
+        with sequencer_override(bpy, scene):
+            assert bpy.ops.sequencer.bac_add_asset(asset=item[0]) == {"FINISHED"}
+    first, second = sorted(strips_of(scene), key=lambda s: s.channel)
+    assert (first.type, first.name, first.frame_final_start, first.frame_final_duration) == (
+        "IMAGE",
+        "BAC Intro",
+        10,
+        4,
+    )
+    assert (second.name, second.frame_final_duration, second.channel) == ("BAC Intro Sponsored", 6, first.channel + 1)
+    assert [e.filename for e in first.elements] == [f"intro_{n:04d}.png" for n in (1, 2, 3, 4)]
+    assert first.blend_type == "ALPHA_OVER" and first.transform.scale_x == pytest.approx(1920 / 64)
+    assert len(bpy.data.scenes) == scenes  # no Cycles scene came along
+    assert scene.render.sequencer_gl_preview == "SOLID"  # image strips need no Rendered preview
+
+
+def test_add_asset_refuses_a_slow_scene_and_keeps_solid_beside_one(bpy, extension, scene, tmp_path: Path, monkeypatch):
+    from bac_vse_tools import bac_assets
+
+    lib = tmp_path / "lib"
+    _scene_file(bpy, lib / "extra" / "bac-slow-v0r1.blend", {"BAC Slow": "CYCLES", "BAC Slow Earth": "CYCLES"})
+    _scene_file(bpy, lib / "lower-thirds" / "bac-quick-v0r1.blend", {"BAC Quick": None})
+    monkeypatch.setenv("BAC_ASSET_LIBRARY", str(lib))
+    scenes = set(bpy.data.scenes)
+    for _ in range(2):  # the second append names its scenes .001: still none may stay
+        with sequencer_override(bpy, scene), pytest.raises(RuntimeError, match="Cycles"):
+            bpy.ops.sequencer.bac_add_asset(asset=f"{lib / 'extra' / 'bac-slow-v0r1.blend'}::BAC Slow")
+        assert strips_of(scene) == [] and set(bpy.data.scenes) == scenes
+
+    # an edit that already holds a Cycles scene strip: Rendered would render it at every step
+    earth = bpy.data.scenes.new("Earth")
+    earth.render.engine = "CYCLES"
+    slow = top_level(scene.sequence_editor).new_scene("Earth", earth, 5, 1)
+    scene.render.sequencer_gl_preview = "SOLID"
+    quick = f"{lib / 'lower-thirds' / 'bac-quick-v0r1.blend'}::BAC Quick"
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_asset(asset=quick) == {"FINISHED"}
+    assert scene.render.sequencer_gl_preview == "SOLID"
+    assert [s.name for s in bac_assets.slow_scene_strips(scene)] == ["Earth"]
+    slow.mute = True
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_asset(asset=quick) == {"FINISHED"}
+    assert scene.render.sequencer_gl_preview == "RENDERED"
+    added = [s.scene.name for s in strips_of(scene) if s.type == "SCENE" and s.scene is not earth]
+    assert sorted(added) == ["BAC Quick", "BAC Quick.001"]  # the scene asked for, both times
+    top_level(scene.sequence_editor).remove(slow)
+    bpy.data.scenes.remove(earth)
+
+
+def test_tools_work_on_the_sequencer_scene(bpy, extension, scene):
+    """Blender 5: the sequencer shows the workspace's sequencer scene, not always the window's."""
+    from bac_vse_tools import _common, settings
+
+    window = bpy.context.window_manager.windows[0]
+    if not hasattr(window.workspace, "sequencer_scene"):
+        assert _common.edit_scene(bpy.context) is bpy.context.scene
+        return
+    other = bpy.data.scenes.new("Not the Edit")
+    kept = window.workspace.sequencer_scene
+    try:
+        window.workspace.sequencer_scene = other
+        other.bac_vse_tools.page_seconds = 9.0
+        assert _common.edit_scene(bpy.context) is other and bpy.context.scene is scene
+        assert settings.settings_of(bpy.context).page_seconds == pytest.approx(9.0)
+        assert not _common.has_sequencer(bpy.context)
+        window.workspace.sequencer_scene = None
+        assert _common.edit_scene(bpy.context) is scene and _common.has_sequencer(bpy.context)
+    finally:
+        window.workspace.sequencer_scene = kept
+        bpy.data.scenes.remove(other)
+
+
+def test_md_card_command_looks_in_local_bin(bpy, extension, tmp_path: Path, monkeypatch):
+    from bac_vse_tools import bac_assets
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
+    assert bac_assets.md_card_command("bac-md-card") == ["bac-md-card"]  # not found: the error names it
+    local = tmp_path / ".local" / "bin" / "bac-md-card"
+    local.parent.mkdir(parents=True)
+    local.write_text("#!/bin/sh\n")
+    local.chmod(0o755)
+    assert bac_assets.md_card_command("bac-md-card") == [str(local)]
+    assert bac_assets.md_card_command("/opt/x/bac-md-card --design /d") == ["/opt/x/bac-md-card", "--design", "/d"]
+    assert bac_assets.md_card_command("") == [str(local)]
 
 
 def _card(bpy, folder: Path, layout: str, pages: int, size=(3840, 2160)) -> Path:
@@ -767,7 +910,10 @@ def test_add_intro_stinger(bpy, extension, scene, tmp_path: Path, monkeypatch):
     monkeypatch.setenv("BAC_ASSET_LIBRARY", str(tmp_path / "lib"))
     scene.render.fps, scene.render.fps_base = 25, 1.0
     seqed = scene.sequence_editor
-    intro = seqed.strips.new_effect(name="BAC Intro", type="COLOR", channel=3, frame_start=11, length=165)
+    try:
+        intro = seqed.strips.new_effect(name="BAC Intro", type="COLOR", channel=3, frame_start=11, length=165)
+    except TypeError:  # before 5.0: the end frame instead of the length
+        intro = top_level(seqed).new_effect(name="BAC Intro", type="COLOR", channel=3, frame_start=11, frame_end=176)
     seqed.active_strip = intro
     with sequencer_override(bpy, scene):
         assert bpy.ops.sequencer.bac_add_stinger() == {"FINISHED"}

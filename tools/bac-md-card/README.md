@@ -9,7 +9,7 @@ uv run --no-sync bac-md-card notes.md          # from the bac-utils checkout
 uv tool install ./tools/bac-md-card            # or as a standalone tool, for Blender's Add Markdown
 ```
 
-WeasyPrint needs Pango 1.44 or newer from the system, as for `bac-design-export`. The fonts come from the bac-design checkout, found above or beside the Markdown file or the current folder (`~/bac/bac-design`), or given with `--design`. A page takes about a second; the first run also cuts the static Nunito Sans weights into `~/.cache/bac-design-export/fonts/`.
+WeasyPrint needs Pango 1.44 or newer from the system, as for `bac-design-export`. The fonts come from the bac-design checkout: given with `--design`, else found above or beside the Markdown file or the current folder, else `BAC_DESIGN` from the environment, else `~/bac/bac-design` – so a file from anywhere (Downloads) works, and so does a start from Blender. A page takes about a second; the first run also cuts the static Nunito Sans weights into `~/.cache/bac-design-export/fonts/`.
 
 ## 2. Usage
 
@@ -88,3 +88,4 @@ MIT. The cards carry the BAC Marks' rules where they show them (BAC Trademark Po
 | :-- | :-- | :-- |
 | 0.1.0 | 2026-12-02 | First version: the four layouts, dark and light, `--watch`, `card.json` for BAC VSE Tools. |
 | 0.2.0 | 2026-12-14 | D2 diagrams from fenced `d2` blocks, in the BAC fonts and colors, drawn by the `d2` program; a diagram's steps become pages. The eyebrow repeats above every `# Title`. New dependency: `resvg-py`. |
+| 0.2.1 | 2026-12-20 | The bac-design checkout is also found through `BAC_DESIGN` and at `~/bac/bac-design`, as this README already said: Add Markdown with a file outside `~/bac` stopped with "No bac-design checkout found". 1 new test. |
