@@ -742,6 +742,61 @@ def test_add_and_export_thumbnail(bpy, extension, scene, tmp_path: Path, monkeyp
     assert scene.render.resolution_percentage == 50
 
 
+def _stinger_library(root: Path) -> Path:
+    import wave
+
+    audio = root / "intro" / "audio"
+    for frames, folder in ((100, "100f-Unsponsored"), (165, "165f-Sponsored")):
+        for track in ("5", "8"):
+            base = audio / folder / f"Track-{track}"
+            for sub, part in (("Stems", "Music"), ("Stems", "Transition"), ("Alternate", "Clean-Music")):
+                path = base / sub / f"BAC-T{track}-{frames}f-{part}.wav"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with wave.open(str(path), "wb") as w:
+                    w.setnchannels(2)
+                    w.setsampwidth(2)
+                    w.setframerate(48000)
+                    w.writeframes(b"\0\0\0\0" * (frames * 48000 // 25))
+    return audio
+
+
+def test_add_intro_stinger(bpy, extension, scene, tmp_path: Path, monkeypatch):
+    from bac_vse_tools import bac_assets
+
+    audio = _stinger_library(tmp_path / "lib")
+    monkeypatch.setenv("BAC_ASSET_LIBRARY", str(tmp_path / "lib"))
+    scene.render.fps, scene.render.fps_base = 25, 1.0
+    seqed = scene.sequence_editor
+    intro = seqed.strips.new_effect(name="BAC Intro", type="COLOR", channel=3, frame_start=11, length=165)
+    seqed.active_strip = intro
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_stinger() == {"FINISHED"}
+    music, transition = (x for x in strips_of(scene) if x.type == "SOUND")
+    assert (music.name, transition.name) == ("BAC Stinger Music", "BAC Stinger Transition")
+    assert music.frame_final_start == transition.frame_final_start == 11
+    assert music.frame_final_duration == 165 and transition.channel == music.channel + 1
+    assert Path(bpy.path.abspath(music.sound.filepath)).name == "BAC-T5-165f-Music.wav"
+    s = scene.bac_vse_tools
+    s.stinger_track, s.stinger_clean = "8", True
+    s.stinger_music_db, s.stinger_transition_db = -6.0, 3.0
+    clean = audio / "165f-Sponsored/Track-8/Alternate/BAC-T8-165f-Clean-Music.wav"
+    assert Path(bpy.path.abspath(music.sound.filepath)).resolve() == clean.resolve()
+    assert Path(bpy.path.abspath(transition.sound.filepath)).name == "BAC-T8-165f-Transition.wav"
+    assert abs(music.volume - 0.501) < 1e-3 and abs(transition.volume - 1.413) < 1e-3
+    with sequencer_override(bpy, scene):  # again at the same intro: replaces, does not stack
+        assert bpy.ops.sequencer.bac_add_stinger() == {"FINISHED"}
+    assert len([x for x in strips_of(scene) if x.type == "SOUND"]) == 2
+    seqed.active_strip = None
+    intro.select = False
+    scene.frame_current = 400
+    s.stinger_length = "100"
+    with sequencer_override(bpy, scene):
+        assert bpy.ops.sequencer.bac_add_stinger() == {"FINISHED"}
+    late = [x for x in strips_of(scene) if x.type == "SOUND" and x.frame_final_start == 400]
+    assert len(late) == 2 and all(x.frame_final_duration == 100 for x in late)
+    assert len(bac_assets.stinger_strips(scene)) == 4
+
+
 def test_bake_scene_strip(bpy, extension, scene, tmp_path: Path):
     bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "edit.blend"))
     scene = bpy.context.scene

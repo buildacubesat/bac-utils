@@ -48,6 +48,12 @@ PROXY_SIZES = (
 )
 
 
+def _stinger_changed(self, context) -> None:
+    from . import bac_assets  # the stinger strips follow the settings at once
+
+    bac_assets.apply_stinger(context, context.scene)
+
+
 class BacVseToolsSettings(PropertyGroup):
     # Bulk Import
     import_dir: StringProperty(
@@ -184,6 +190,52 @@ class BacVseToolsSettings(PropertyGroup):
         default=20,
         min=0,
         soft_max=50,
+    )
+
+    # BAC Assets: intro stinger
+    stinger_track: EnumProperty(
+        name="Track",
+        description="Which stinger plays under the intro",
+        items=(
+            ("5", "Track 5", "The short edit: the downbeat lands at 2.12 s, as the tagline completes"),
+            ("8", "Track 8", "The original tempo, 20 pulses skipped between the attacks"),
+        ),
+        default="5",
+        update=_stinger_changed,
+    )
+    stinger_clean: BoolProperty(
+        name="Clean Music",
+        description="The same music without the channel dropouts and bleed (Alternate/Clean-Music)",
+        default=False,
+        update=_stinger_changed,
+    )
+    stinger_music_db: FloatProperty(
+        name="Music (dB)",
+        description="Level of the Music stem; 0 dB with Transition at 0 dB is the approved mix",
+        default=0.0,
+        min=-60.0,
+        soft_min=-24.0,
+        max=12.0,
+        step=50,
+        precision=1,
+        update=_stinger_changed,
+    )
+    stinger_transition_db: FloatProperty(
+        name="Transition (dB)",
+        description="Level of the Transition stem (crackle and contact sounds), set apart from the music",
+        default=0.0,
+        min=-60.0,
+        soft_min=-24.0,
+        max=12.0,
+        step=50,
+        precision=1,
+        update=_stinger_changed,
+    )
+    stinger_length: EnumProperty(
+        name="Version",
+        description="Used when Add Intro Stinger finds no intro strip under the playhead or selected",
+        items=(("100", "Regular", "100 frames, 4.0 s"), ("165", "Sponsored", "165 frames, 6.6 s")),
+        default="100",
     )
 
 

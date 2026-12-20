@@ -4,7 +4,7 @@
 Adds scenes from the BAC asset library (lower thirds, callouts, the intro), makes the QR codes of
 QR lower thirds, points a callout at the 2D cursor, renders a scene strip once into an image strip,
 brings Markdown cards made by bac-md-card into the edit, frames the previous episode as a recap,
-and makes the video's thumbnail from a frame of the edit.
+makes the video's thumbnail from a frame of the edit, and lays the intro's stinger under the intro.
 """
 
 from __future__ import annotations
@@ -31,6 +31,8 @@ THUMBNAIL_GROUP = "BAC Thumbnail"  # the one in bac-thumbnail-v*.blend
 THUMBNAIL_FRAMES = 25
 THUMBNAIL_LIMIT = 2_000_000  # bytes: YouTube takes thumbnails up to 2 MB
 SOUND_TYPES = {"SOUND"}
+STINGER_KEY = "bac_stinger"  # custom property on the stinger's sound strips: "music" or "transition"
+STINGER_NAMES = {"music": "BAC Stinger Music", "transition": "BAC Stinger Transition"}
 SKIP_DIRS = {"assets", "render", "reference", "generator", "bac-baked", "test"}  # test: edits, not assets
 
 
@@ -814,6 +816,112 @@ class BAC_OT_vse_export_thumbnail(Operator):
         return small
 
 
+def stinger_strips(scene) -> list:
+    seqed = scene.sequence_editor
+    return [x for x in _common.strips(seqed) if x.get(STINGER_KEY) in STINGER_NAMES] if seqed else []
+
+
+def stinger_sound(path: Path):
+    """The sound data-block of a file, loaded once; relative to the edit when it is saved."""
+    for sound in bpy.data.sounds:
+        if Path(bpy.path.abspath(sound.filepath)).resolve() == path.resolve():
+            return sound
+    sound = bpy.data.sounds.load(str(path), check_existing=True)
+    if bpy.data.filepath:
+        try:
+            sound.filepath = bpy.path.relpath(str(path))
+        except ValueError:  # another drive
+            pass
+    return sound
+
+
+def apply_stinger(context, scene) -> list[str]:
+    """Give every stinger strip of the edit the chosen track and levels. Returns the missing files."""
+    s = getattr(scene, "bac_vse_tools", None)
+    if s is None:
+        return []
+    audio = library_folder(context) / "intro" / "audio"
+    missing = []
+    for strip in stinger_strips(scene):
+        part = strip[STINGER_KEY]
+        music, transition = logic.stinger_files(
+            audio, int(strip.get("bac_stinger_frames", 100)), s.stinger_track, s.stinger_clean
+        )
+        path = music if part == "music" else transition
+        if path.is_file():
+            if Path(bpy.path.abspath(strip.sound.filepath)).resolve() != path.resolve():
+                strip.sound = stinger_sound(path)
+        else:
+            missing.append(str(path))
+        strip.volume = logic.db_to_gain(s.stinger_music_db if part == "music" else s.stinger_transition_db)
+    return missing
+
+
+def intro_strip(context):
+    """The intro the stinger goes under: the active strip, else a selected one, else the one under the
+    playhead – a strip whose name starts with BAC Intro (the scene strip or its rendered frames)."""
+    seqed = context.scene.sequence_editor
+    if seqed is None:
+        return None
+    found = [x for x in _common.strips(seqed) if x.name.lower().startswith("bac intro") and x.type not in SOUND_TYPES]
+    if seqed.active_strip in found:
+        return seqed.active_strip
+    frame = context.scene.frame_current
+    selected = [x for x in found if x.select]
+    here = [x for x in found if x.frame_final_start <= frame < x.frame_final_end]
+    return (selected or here or [None])[0]
+
+
+class BAC_OT_vse_add_stinger(Operator):
+    """Lay the intro's stinger under the intro, as its two stems"""
+
+    bl_description = (
+        "Add the intro's stinger as two sound strips, Music and Transition, at the start of the BAC Intro "
+        "strip (selected or under the playhead; else at the playhead, in the version set below). Track, "
+        "Clean Music and the two levels below change them at any time"
+    )
+    bl_idname = "sequencer.bac_add_stinger"
+    bl_label = "Add Intro Stinger"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None
+
+    def execute(self, context):
+        scene = context.scene
+        s = settings_of(context)
+        seqed = _common.ensure_sequence_editor(scene)
+        intro = intro_strip(context)
+        if intro is not None:
+            start, frames = intro.frame_final_start, logic.stinger_frames(intro.frame_final_duration)
+        else:
+            start, frames = scene.frame_current, int(s.stinger_length)
+        audio = library_folder(context) / "intro" / "audio"
+        paths = logic.stinger_files(audio, frames, s.stinger_track, s.stinger_clean)
+        lost = [str(p) for p in paths if not p.is_file()]
+        if lost:
+            self.report({"ERROR"}, f"Stinger not found: {lost[0]} – unpack it into {audio}")
+            return {"CANCELLED"}
+        for old in stinger_strips(scene):  # one stinger per intro: replace one that starts here
+            if old.frame_final_start == start:
+                _common.remove_strip(seqed, old)
+        channel = logic.free_channel(occupied(seqed), start, start + frames, lowest=1, span=2)
+        for offset, (part, path) in enumerate(zip(("music", "transition"), paths, strict=True)):
+            strip = _common.strips(seqed).new_sound(STINGER_NAMES[part], str(path), channel + offset, start)
+            strip.sound = stinger_sound(path)
+            strip[STINGER_KEY] = part
+            strip["bac_stinger_frames"] = frames
+        apply_stinger(context, scene)
+        version = "sponsored" if frames == 165 else "regular"
+        where = f"under {intro.name}" if intro else "at the playhead"
+        self.report(
+            {"INFO"},
+            f"Stinger Track {s.stinger_track} ({version}, {frames} frames) {where}, channels {channel}–{channel + 1}",
+        )
+        return {"FINISHED"}
+
+
 # -- panel -----------------------------------------------------------------------------------
 
 
@@ -836,6 +944,16 @@ class BAC_PT_vse_assets(Panel):
         row = col.row(align=True)
         row.operator(BAC_OT_vse_add_thumbnail.bl_idname, icon="IMAGE_DATA")
         row.operator(BAC_OT_vse_export_thumbnail.bl_idname, icon="EXPORT", text="Export")
+        box = self.layout.box()
+        box.label(text="Intro Stinger")
+        box.operator(BAC_OT_vse_add_stinger.bl_idname, icon="SOUND")
+        col = box.column()
+        col.use_property_split = True
+        col.prop(s, "stinger_track")
+        col.prop(s, "stinger_clean")
+        col.prop(s, "stinger_music_db")
+        col.prop(s, "stinger_transition_db")
+        col.prop(s, "stinger_length")
         box = self.layout.box()
         box.label(text="Markdown Cards")
         box.operator(BAC_OT_vse_add_markdown.bl_idname, icon="TEXT")
@@ -866,5 +984,6 @@ CLASSES = (
     BAC_OT_vse_add_recap,
     BAC_OT_vse_add_thumbnail,
     BAC_OT_vse_export_thumbnail,
+    BAC_OT_vse_add_stinger,
     BAC_PT_vse_assets,
 )

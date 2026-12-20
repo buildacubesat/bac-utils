@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 __all__ = [
+    "STINGER_LENGTHS",
+    "stinger_frames",
+    "stinger_files",
+    "db_to_gain",
     "VIDEO_EXTENSIONS",
     "AUDIO_EXTENSIONS",
     "media_kind",
@@ -409,3 +413,26 @@ def export_attempts(width: int) -> list[tuple[int, int]]:
         if (w, quality) not in out and not any(w == ow and quality > oq for ow, oq in out):
             out.append((w, quality))
     return out
+
+
+STINGER_LENGTHS = {100: "100f-Unsponsored", 165: "165f-Sponsored"}  # the intro's two versions
+
+
+def stinger_frames(frames: int) -> int:
+    """The stinger for an intro of this many frames: 100 (regular) or 165 (sponsored), whichever is nearer."""
+    return min(STINGER_LENGTHS, key=lambda n: abs(n - frames))
+
+
+def stinger_files(audio: Path, frames: int, track: str, clean: bool) -> tuple[Path, Path]:
+    """Music and Transition stem of a stinger in the intro's ``audio`` folder (as delivered:
+    ``100f-Unsponsored/Track-5/Stems/BAC-T5-100f-Music.wav``). ``clean``: the Music without dropouts."""
+    frames = stinger_frames(frames)
+    folder = Path(audio) / STINGER_LENGTHS[frames] / f"Track-{track}"
+    stem = f"BAC-T{track}-{frames}f"
+    music = folder / "Alternate" / f"{stem}-Clean-Music.wav" if clean else folder / "Stems" / f"{stem}-Music.wav"
+    return music, folder / "Stems" / f"{stem}-Transition.wav"
+
+
+def db_to_gain(db: float) -> float:
+    """A level in dB as Blender's volume (an amplitude factor): 0 dB is 1, -6 dB about 0.5."""
+    return 10 ** (db / 20)

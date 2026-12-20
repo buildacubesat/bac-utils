@@ -224,3 +224,14 @@ def test_export_attempts_fall_in_quality_then_size(logic):
     assert all(w1 >= w2 for (w1, _), (w2, _) in zip(plan, plan[1:], strict=False))
     assert all(w >= 1280 for w, _ in plan) and len(set(plan)) == len(plan)
     assert {w for w, _ in logic.export_attempts(1280)} == {1280}
+
+
+def test_stinger_files_and_levels(logic, tmp_path):
+    music, transition = logic.stinger_files(tmp_path, 100, "5", False)
+    assert music == tmp_path / "100f-Unsponsored/Track-5/Stems/BAC-T5-100f-Music.wav"
+    assert transition == tmp_path / "100f-Unsponsored/Track-5/Stems/BAC-T5-100f-Transition.wav"
+    music, transition = logic.stinger_files(tmp_path, 160, "8", True)  # nearest: the sponsored one
+    assert music == tmp_path / "165f-Sponsored/Track-8/Alternate/BAC-T8-165f-Clean-Music.wav"
+    assert transition.name == "BAC-T8-165f-Transition.wav"
+    assert logic.stinger_frames(112) == 100 and logic.stinger_frames(140) == 165
+    assert logic.db_to_gain(0) == 1 and abs(logic.db_to_gain(-6) - 0.501) < 1e-3
