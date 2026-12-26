@@ -1,4 +1,4 @@
-# bac-pricing v1.6.1
+# bac-pricing v1.7.0
 
 Build a CubeSat – assembly pricing. A multi-level bill of materials is rolled up from its quoted parts through landed cost, consumables and labor to a fully loaded batch cost, and the price that recovers it at the target margin is derived through the batch waterfall (zero-revenue units, discount tiers, regional markets). A pure Python engine does the computation; a marimo notebook is the UI over it; the pricing engine of the business operations suite keeps the data in PostgreSQL (or in files, before a database exists). Regression anchor: the Dev Kit v1 at batch 25 prices at CHF 1'138 with a 20 % margin.
 
@@ -21,7 +21,7 @@ Five files make a data set, with an optional sixth; `examples/` holds Build a Cu
 
 | File | Holds |
 | :-- | :-- |
-| `bac-items.csv` | Every BOM node: `item_id`, SKU, name, type (assembly, subassembly, part, service), category, vendor, customs fields, unit, sellable, domain |
+| `bac-items.csv` | Every BOM node and every SKU sold on its own: `item_id`, SKU, name, type (assembly, subassembly, part, service), category, vendor, customs fields, unit, sellable, domain |
 | `bac-bom.csv` | Parent→child edges with the quantity per parent and the labor minutes and consumables this usage costs; `consumables_<base>` carries the base-currency suffix |
 | `bac-price-breaks.csv` | Vendor quantity-price breaks in the vendor's currency |
 | `bac-price-overrides.csv` | Manual per-item cost overrides (absolute, factor, additive – with the suffix) and per-item rounding |
@@ -74,6 +74,7 @@ Copy `examples/` to your data directory and edit: your items, BOM edges, quotes 
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.7.0 | 2026-12-26 | Room for the whole SKU list in `bac-items.csv`, parts without a BOM or a quote included. A part sold on its own is priced from its quote (it came out at 0.00 before); an item without a quote shows – and sorts last. The assembly menu lists only assemblies with a BOM and the BOM structure editor only what sits in one. `validate_model()` reports a SKU used by two items. The Dev Kit price does not move. |
 | 1.6.1 | 2026-12-26 | SKUs checked against Tooling Guide 0.28 through bac-suite-db 0.3: pack SKUs (`-4pack`, last in the order) and the size `xs` pass. SCHEMA.md §6 follows. No figure moves. |
 | 1.6.0 | 2026-12-10 | SKUs checked against the approved SKU spec through bac-suite-db 0.2 (closed cat, sub and variant lists, no dots in names), so `validate_model()`, `bac-db import` and the notebook's Checks callout refuse SKUs that 1.5 let through. The example EPS main board SKU moves to `bac-dev-eps-main-board-v2r4`, the revision in Dev Kit v1r1. SCHEMA.md §6 rewritten to the spec. No figure moves. |
 | 1.5.0 | 2026-11-28 | Labels in Title Case and American spelling, the engine's names included: `labor_minutes_per_unit()`, `CostRollup.labor`, `CostRollup.labor_min_per_unit`, `PriceResult.realized_margin`. No figure moves; the CSV columns and the database schema are unchanged. |
