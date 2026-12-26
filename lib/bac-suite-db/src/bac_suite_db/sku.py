@@ -5,12 +5,13 @@
 
     bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]
 
-The closed lists are the approved SKU spec of 2026-12-10: ``cat`` from
+The closed lists are those of Tooling Guide 0.28 (2026-12-26): ``cat`` from
 :data:`CATS`, ``sub`` from its cat's list in :data:`SUBS`, a name of
 lowercase words joined by hyphens (no dots – a fractional form factor is
 ``1u5``), the hardware version string ``v<N>r<N>[.<N>]``, then at most one
 token of each variant kind in :data:`VARIANT_KINDS`, in that order
-(``bac-merch-shirt-galaxy-v1r0-m-eu``). No name token may look like a
+(``bac-merch-shirt-galaxy-v1r0-m-eu``,
+``bac-dev-str-cell-dummy-18650-v1r2-4pack``). No name token may look like a
 version string. A SKU that does not match is an error, never a warning.
 """
 
@@ -35,10 +36,10 @@ __all__ = [
 
 _HARDWARE_SUBS = ("kit", "adcs", "bacbus", "eps", "inhibit", "mcu", "network", "panel", "rf", "sbc", "util", "str")
 
-#: What a unit is sold as (spec §1).
+#: What a unit is sold as.
 CATS: tuple[str, ...] = ("dev", "edu", "flight", "tool", "merch")
 
-#: The subs each cat allows (spec §2). A new sub is a guide change.
+#: The subs each cat allows. A new sub is a guide change.
 SUBS: dict[str, tuple[str, ...]] = {
     "dev": _HARDWARE_SUBS,
     "edu": _HARDWARE_SUBS,
@@ -47,24 +48,28 @@ SUBS: dict[str, tuple[str, ...]] = {
     "merch": ("shirt", "sticker", "tag"),
 }
 
-#: Variant kinds in their fixed order, each with its tokens (spec §5).
+#: Variant kinds in their fixed order, each with its tokens. A pack has no token list: it is
+#: ``<N>pack`` with N from 2 up.
 VARIANT_KINDS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("size", ("s", "m", "l", "xl", "xxl")),
+    ("size", ("xs", "s", "m", "l", "xl", "xxl")),
     ("origin", ("eu",)),
     ("condition", ("b",)),
     ("build", ("hdr",)),
+    ("pack", ()),
 )
 
-#: The spec's §6 pattern (ASCII digits, no trailing newline). It does not check the sub against
+#: The guide's pattern (ASCII digits, no trailing newline). It does not check the sub against
 #: its cat or the name words against the version form; :func:`parse_sku` and :func:`is_sku` do both.
 SKU_PATTERN = re.compile(
     r"^bac-(?P<cat>dev|edu|flight|tool|merch)-(?P<sub>[a-z0-9]+)-"
     r"(?P<name>[a-z0-9]+(?:-[a-z0-9]+)*)-"
     r"(?P<version>v\d+r\d+(?:\.\d+)?)"
-    r"(?P<variant>(?:-(?:s|m|l|xl|xxl))?(?:-eu)?(?:-b)?(?:-hdr)?)\Z",
+    r"(?P<variant>(?:-(?:xs|s|m|l|xl|xxl))?(?:-eu)?(?:-b)?(?:-hdr)?(?:-(?:[2-9]|[1-9]\d+)pack)?)\Z",
     re.ASCII,
 )
 
+_PACK = re.compile(r"(?:[2-9]|[1-9]\d+)pack", re.ASCII)
+_PACK_LIKE = re.compile(r"\d*pack", re.ASCII)
 _VERSION = re.compile(r"v\d+r\d+(?:\.\d+)?", re.ASCII)
 _VERSION_LIKE = re.compile(r"v\d+r\d+", re.ASCII)
 _SCHEME = "bac-<cat>-<sub>-<name>-<version>[-<variant>]"
@@ -151,11 +156,16 @@ def _check_variants(tokens: list[str]) -> str:
     kinds = [kind for kind, _ in VARIANT_KINDS]
     last = -1
     for token in tokens:
-        kind = next((i for i, (_, allowed) in enumerate(VARIANT_KINDS) if token in allowed), None)
+        if _PACK.fullmatch(token):
+            kind = kinds.index("pack")
+        else:
+            kind = next((i for i, (_, allowed) in enumerate(VARIANT_KINDS) if token in allowed), None)
         if kind is None:
             if "." in token:
                 return "Only the version string carries a dot."
-            allowed = _listed([t for _, group in VARIANT_KINDS for t in group])
+            if _PACK_LIKE.fullmatch(token):
+                return "A pack is `<N>pack` with N from 2 up and no leading zero; a single piece has no token."
+            allowed = _listed([t for _, group in VARIANT_KINDS for t in group] + ["<N>pack"])
             return f"`{token}` is not a variant; the variants are {allowed}. A different design is a different name."
         if kind <= last:
             return f"Variants come at most once per kind, in the order {', '.join(kinds)}."

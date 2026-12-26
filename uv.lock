@@ -986,7 +986,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-pricing"
-version = "1.6.0"
+version = "1.6.1"
 source = { editable = "ops/bac-pricing" }
 dependencies = [
     { name = "altair" },
@@ -1108,7 +1108,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-suite-db"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "lib/bac-suite-db" }
 dependencies = [
     { name = "bac-common" },

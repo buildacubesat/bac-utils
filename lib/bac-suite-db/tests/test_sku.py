@@ -7,7 +7,7 @@ import pytest
 
 from bac_suite_db.sku import CATS, SKU_PATTERN, SUBS, VARIANT_KINDS, Sku, SkuError, is_sku, parse_sku, validate_sku
 
-# The spec's examples (sku-scheme 2026-12-10, sections 8–10) and the closed lists' edges.
+# The guide's examples (Tooling Guide 0.28, section 2.9) and the closed lists' edges.
 VALID = {
     "bac-dev-kit-2u-v1r1": ("dev", "kit", "2u", "v1r1", None),
     "bac-dev-eps-main-board-v2r4": ("dev", "eps", "main-board", "v2r4", None),
@@ -30,6 +30,11 @@ VALID = {
     "bac-dev-eps-main-board-v2r4-b": ("dev", "eps", "main-board", "v2r4", "b"),
     "bac-dev-eps-main-board-v2r4-hdr": ("dev", "eps", "main-board", "v2r4", "hdr"),
     "bac-dev-eps-main-board-v2r4-eu-b-hdr": ("dev", "eps", "main-board", "v2r4", "eu-b-hdr"),
+    "bac-merch-shirt-galaxy-v1r1-xs": ("merch", "shirt", "galaxy", "v1r1", "xs"),
+    "bac-merch-sticker-logo-holographic-v1r1-3pack": ("merch", "sticker", "logo-holographic", "v1r1", "3pack"),
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-10pack": ("dev", "str", "cap-screw-m3x10-a2", "v1r0", "10pack"),
+    "bac-dev-str-cell-dummy-18650-v1r2-2pack": ("dev", "str", "cell-dummy-18650", "v1r2", "2pack"),
+    "bac-merch-shirt-galaxy-v1r0-xs-eu-b-hdr-100pack": ("merch", "shirt", "galaxy", "v1r0", "xs-eu-b-hdr-100pack"),
 }
 
 INVALID = {
@@ -61,6 +66,16 @@ INVALID = {
     "bac-dev-eps-main-board-v2r4-hdr-b": "order",
     "bac-merch-shirt-galaxy-v1r0-m-l": "order",  # two sizes
     "bac-dev-eps-main-board-v2r4-b.1": "dot",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-0pack": "from 2 up",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-1pack": "from 2 up",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-04pack": "from 2 up",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-pack": "from 2 up",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-10packs": "not a variant",
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-10pack-hdr": "order",  # pack is last
+    "bac-dev-str-cap-screw-m3x10-a2-v1r0-4pack-10pack": "order",  # two packs
+    "bac-merch-shirt-galaxy-v1r1-xs-s": "order",
+    "rbf-tag-v1r2-red": "prefix",  # the merch SKUs from before the scheme
+    "shirt-ngc-1232-v1r1-XS": "lowercase",
     "bac-dev-kit-v1r1x-v1r1": "version string",  # a name word that starts like one
     "bac-dev-kit-2u-v\u0661r1": "Only lowercase letters",  # an Arabic-Indic digit
 }
@@ -98,11 +113,13 @@ def test_closed_lists_are_the_spec():
     assert set(SUBS) == set(CATS)
     assert SUBS["dev"] == SUBS["edu"] == SUBS["flight"]
     assert "util" in SUBS["dev"] and "str" in SUBS["dev"] and "adc" not in SUBS["dev"]
-    assert [kind for kind, _ in VARIANT_KINDS] == ["size", "origin", "condition", "build"]
+    assert [kind for kind, _ in VARIANT_KINDS] == ["size", "origin", "condition", "build", "pack"]
+    assert dict(VARIANT_KINDS)["size"] == ("xs", "s", "m", "l", "xl", "xxl")
 
 
 def test_variants_split_into_tokens():
     assert parse_sku("bac-merch-shirt-galaxy-v1r0-m-eu").variants == ("m", "eu")
+    assert parse_sku("bac-merch-shirt-galaxy-v1r0-m-3pack").variants == ("m", "3pack")
     assert parse_sku("bac-dev-kit-2u-v1r1").variants == ()
 
 
