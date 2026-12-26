@@ -986,7 +986,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-pricing"
-version = "1.6.1"
+version = "1.7.0"
 source = { editable = "ops/bac-pricing" }
 dependencies = [
     { name = "altair" },

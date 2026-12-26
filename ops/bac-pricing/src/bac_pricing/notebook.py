@@ -126,7 +126,7 @@ def _():
 
 @app.cell
 def _(suite_config):
-    TOOL_VERSION = "1.6.1"
+    TOOL_VERSION = "1.7.0"
     SETTINGS = suite_config.load_settings()
 
     # Currency symbols for display. Unknown codes fall back to the code itself.
@@ -288,10 +288,14 @@ def _(TangleSlider, mo, model_src):
     pct_tier = next((t["label"] for t in _cfg["discount_tiers"] if t["kind"] == "percentage"), None)
     cost_tier = next((t["label"] for t in _cfg["discount_tiers"] if t["kind"] == "at_cost"), None)
     _tiers = {t["label"]: t for t in _cfg["discount_tiers"]}
-    _assemblies = {it["name"]: i for i, it in model_src.items.items() if it["type"] == "assembly"}
+    _assemblies = {
+        it["name"]: i for i, it in model_src.items.items() if it["type"] == "assembly" and model_src.children.get(i)
+    }
     mo.stop(
         not _assemblies,
-        mo.callout(mo.md("**No assembly in the data.** Mark at least one item `type = assembly`."), kind="danger"),
+        mo.callout(
+            mo.md("**No assembly with a BOM in the data.** Mark at least one item `type = assembly`."), kind="danger"
+        ),
     )
 
     def tangle(value, hi=999, suffix=""):
@@ -465,8 +469,11 @@ def _(eng, mo, model_src, pd):
         "ov_round_dir",
         "ov_round_mult",
     ]
+    # Parts sold on their own have no structure to edit; they stay in the overrides view.
+    _in_bom = (_full["parent_id"] != "") | (_full["type"] == "assembly")
     bom_struct_editor = mo.ui.data_editor(
-        _full[_struct_cols], label="BOM Structure: Quantity, Labor and Consumables per Usage"
+        _full.loc[_in_bom, _struct_cols].reset_index(drop=True),
+        label="BOM Structure: Quantity, Labor and Consumables per Usage",
     )
     bom_ov_editor = mo.ui.data_editor(_full[_ov_cols], label="BOM Overrides per Item: Absolute → Factor → Additive")
     vendor_editor = mo.ui.data_editor(pd.DataFrame(model_src.cfg["vendors"]), label="Vendor Table")
@@ -1334,8 +1341,9 @@ def _(base_ccy, fmt, mo, pd, plist):
     _df = pd.DataFrame(plist)[
         ["sku", "name", "type", "cost", "overridden", "price", "quotes_missing", "quotes_fallback"]
     ].copy()
-    _df["cost"] = _df["cost"].map(lambda v: fmt(v, 2))
-    _df["price"] = _df["price"].map(lambda v: fmt(v, 2))
+    _df = _df.sort_values("price", key=lambda col: col.isna(), kind="stable")
+    for _col in ("cost", "price"):
+        _df[_col] = _df[_col].map(lambda v: "–" if pd.isna(v) else fmt(v, 2))
     _df = _df.rename(columns={"cost": f"cost ({base_ccy})", "price": f"price ({base_ccy})"})
     mo.vstack(
         [
@@ -1343,8 +1351,8 @@ def _(base_ccy, fmt, mo, pd, plist):
             mo.md(
                 "<span class='bac-sub'>Every item marked sellable. Assemblies are priced through the batch "
                 "waterfall (cost recovered across the whole order); individual sellable parts take a simple "
-                "margin on their rolled-up cost. Cost and price are in the base currency – the regional "
-                "table has each market's price.</span>"
+                "margin on their rolled-up cost, and items without a quote show –. Cost and price are in the "
+                "base currency; the regional table has each market's price.</span>"
             ),
             mo.ui.table(_df, selection=None),
         ]
@@ -1395,6 +1403,7 @@ def _(TOOL_VERSION, mo):
 
     | Version | Date | Change |
     | :-- | :-- | :-- |
+    | 1.7.0 | 2026-12-26 | Room for the whole SKU list in `bac-items.csv`, parts without a BOM or a quote included. A part sold on its own is priced from its quote (it came out at 0.00 before); an item without a quote shows – and sorts last. The assembly menu lists only assemblies with a BOM and the BOM structure editor only what sits in one. `validate_model()` reports a SKU used by two items. The Dev Kit price does not move. |
     | 1.6.1 | 2026-12-26 | SKUs checked against Tooling Guide 0.28 through bac-suite-db 0.3: pack SKUs (`-4pack`, last in the order) and the size `xs` pass. SCHEMA.md §6 follows. No figure moves. |
     | 1.6.0 | 2026-12-10 | SKUs checked against the approved SKU spec through bac-suite-db 0.2 (closed cat, sub and variant lists, no dots in names), so `validate_model()`, `bac-db import` and the notebook's Checks callout refuse SKUs that 1.5 let through. The example EPS main board SKU moves to `bac-dev-eps-main-board-v2r4`, the revision in Dev Kit v1r1. SCHEMA.md §6 rewritten to the spec. No figure moves. |
     | 1.5.0 | 2026-11-28 | Labels in Title Case and American spelling, the engine's names included: `labor_minutes_per_unit()`, `CostRollup.labor`, `CostRollup.labor_min_per_unit`, `PriceResult.realized_margin`. No figure moves; the CSV columns and the database schema are unchanged. |

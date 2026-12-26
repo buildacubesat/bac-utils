@@ -149,7 +149,10 @@ def price_break_at(table: list[tuple] | None, qty: float):
 
 def effective_leaf_qty(model: Model, root: str, batch: float) -> dict[str, float]:
     """Effective procurement quantity per leaf: batch × product of edge
-    quantities along every path from root. Shared leaves accumulate."""
+    quantities along every path from root. Shared leaves accumulate. A part
+    or service sold on its own is its own single leaf."""
+    if model.items[root]["type"] in LEAF_TYPES:
+        return {root: batch}
     eff: dict[str, float] = {}
 
     def walk(node: str, mult: float):
@@ -240,7 +243,8 @@ def leaf_costs(model: Model, root: str, batch: float) -> list[LeafCost]:
             landed = base + ship + bank + duty
             # per-item (leaf) override applies to the unit landed cost; scale the
             # component split so the cost-type breakdown still sums correctly.
-            if qty and landed and lid in model.overrides:
+            # The root's own override is the caller's, as for an assembly.
+            if qty and landed and lid != root and lid in model.overrides:
                 adj_unit, touched = apply_cost_override(model, lid, landed / qty)
                 if touched:
                     scale = (adj_unit * qty) / landed if landed else 1.0
@@ -539,7 +543,9 @@ def regional_prices(model: Model, base_price: float, domestic_label: str | None 
 def price_list(model: Model, batch: float) -> list[dict]:
     """Price every sellable item, in the base currency. The root assembly uses
     the batch waterfall; other sellables use simple true-margin pricing on their
-    rolled-up cost. Per-market prices come from regional_prices, not here."""
+    rolled-up cost. Per-market prices come from regional_prices, not here.
+    ``cost`` and ``price`` are None for an item without a single quote or an
+    absolute override: there is nothing to price it from."""
     fin = model.cfg["financials"]
     rows = []
     for iid, it in model.items.items():
@@ -553,15 +559,17 @@ def price_list(model: Model, batch: float) -> list[dict]:
         else:
             d, m = rounding_for(model, iid)
             price = round_price(cost / (1 - fin["target_margin"]), d, m)
+        quoted = any(leaf.how != "missing" for leaf in ru.leaves)
+        priceable = quoted or _f(model.overrides.get(iid), "absolute") is not None
         rows.append(
             dict(
                 item_id=iid,
                 sku=it["sku"],
                 name=it["name"],
                 type=it["type"],
-                cost=round(cost, 2),
+                cost=round(cost, 2) if priceable else None,
                 overridden=overridden,
-                price=round(price, 2),
+                price=round(price, 2) if priceable else None,
                 quotes_missing=len(ru.missing),
                 quotes_fallback=len(ru.fallback),
             )
@@ -579,7 +587,7 @@ def validate_model(model: Model) -> list[str]:
 
     Referential integrity (every edge resolves, every vendor key resolves),
     no negative quantities or labor, an acyclic BOM, and the SKU scheme on
-    every item that carries a SKU. Missing quotes are not a problem here –
+    every item that carries a SKU, each SKU once. Missing quotes are not a problem here –
     the rollup reports them as pending.
     """
     from bac_suite_db.sku import SkuError, validate_sku
@@ -599,6 +607,7 @@ def validate_model(model: Model) -> list[str]:
                     problems.append(f"bac-bom.csv: {e['parent_id']} → {e['child_id']} has negative {key}")
             except (TypeError, ValueError):
                 problems.append(f"bac-bom.csv: {e['parent_id']} → {e['child_id']} has a non-numeric {key}")
+    owner: dict[str, str] = {}
     for iid, it in model.items.items():
         vendor = it.get("vendor", "")
         if vendor and vendor not in model.vendors:
@@ -611,6 +620,8 @@ def validate_model(model: Model) -> list[str]:
                 validate_sku(sku)
             except SkuError as exc:
                 problems.append(f"bac-items.csv: {iid}: {exc.message} ({exc.detail})")
+            if owner.setdefault(sku, iid) != iid:
+                problems.append(f"bac-items.csv: {iid} and {owner[sku]} share the SKU {sku}")
         elif is_sellable(it):
             problems.append(f"bac-items.csv: {iid} is sellable but has no SKU")
     for iid in model.breaks:

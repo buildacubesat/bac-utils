@@ -19,6 +19,8 @@ The separation is deliberate: items are what things are, edges are how they are 
 
 ## 2. `bac-items.csv`
 
+The register of every BOM node and every SKU, sold or not yet priced. An item needs no BOM edge and no quote to be in it.
+
 | Column | Type | Notes |
 | :-- | :-- | :-- |
 | `item_id` | string | Stable internal key, lowercase snake_case. The join key. Never reused. |
@@ -114,7 +116,7 @@ The pattern, plus two checks it cannot make – the sub is in its cat's list, an
 
 ## 8. Validation
 
-`bac_pricing.engine.validate_model()` runs on every import and in the notebook: every edge resolves to an item, every vendor key resolves to the vendor table, no negative quantity or labor, the BOM is acyclic, every non-empty SKU follows §6 and every sellable item has one, every price break and override names an existing item. Leaves without a quote are not errors: the rollup reports them as pending and treats itself as a lower bound. A failing set is refused by `bac-db import` before anything is written.
+`bac_pricing.engine.validate_model()` runs on every import and in the notebook: every edge resolves to an item, every vendor key resolves to the vendor table, no negative quantity or labor, the BOM is acyclic, every non-empty SKU follows §6 and belongs to one item, every sellable item has one, every price break and override names an existing item. Leaves without a quote are not errors: the rollup reports them as pending and treats itself as a lower bound, and the price list shows no cost and no price for an item without any quote. A failing set is refused by `bac-db import` before anything is written.
 
 ## 9. Storage
 
@@ -122,7 +124,7 @@ Postgres is the single source of truth; the files above are the import source an
 
 | Table | Holds |
 | :-- | :-- |
-| `bac.items` | The shared item register (every BOM node). Owned by the shared layer in `bac-suite-db`. |
+| `bac.items` | The shared item register (every BOM node and every SKU). Owned by the shared layer in `bac-suite-db`. |
 | `bac.catalog` | The shared sellable-SKU catalog: shipping dimensions, customs (HS code, legal country of origin, customs description, declared value, ECCN), origin story, GS1 barcode. Seeded from `bac-catalog.csv` on import; a column the file leaves empty keeps its stored value. |
 | `pricing.bom`, `pricing.price_breaks`, `pricing.overrides` | The edges, the quantity breaks and the manual overrides, with suffix-less numeric columns; their denomination is the base currency of the params in force. The `_<base>` suffix exists only at the file boundary: import validates it, export re-applies it. |
 | `pricing.params` | Versioned operational parameters: the whole config document (vendors, tiers, regions, financials, fx, rounding, batch) as one JSONB snapshot per save. The latest row is in force; history comes for free. |
@@ -133,6 +135,7 @@ Bootstrap configuration (backend, data directory, DSN) is `bac-suite-db`'s: `~/.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.7.0 | 2026-12-26 | §2: the register holds every SKU, with or without a BOM or a quote. §8: a SKU belongs to one item; no price without a quote. |
 | 1.6.1 | 2026-12-26 | §6 on Tooling Guide 0.28: the pack variant (`<N>pack`, last in the order) and the size `xs`. |
 | 1.6.0 | 2026-12-10 | §6 on the approved SKU spec: the closed cat, sub and variant lists, no dots in names, the pattern and its two extra checks; the kitted-board question closed (an item of its own); the example EPS SKU at v2r4. |
 | 1.4.0 | 2026-10-07 | SKU scheme replaced by the Tooling Guide's (§6), the three SKUs migrated; `bac-catalog.csv` as the catalog seed (§1, §9); the validation rules as `validate_model()` (§8, replacing the `validate.py` reference); cost-column suffixes written as `_<base>` throughout; item register wording; the tool history moved to `README.md`. |
