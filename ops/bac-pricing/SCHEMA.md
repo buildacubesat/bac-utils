@@ -81,7 +81,7 @@ One row per item needing adjustment: `item_id`, `factor`, `additive_<base>`, `ab
 
 ## 6. SKU Scheme
 
-SKUs follow the Project & Tooling Guide §2.9 with the closed lists of the SKU spec approved on 2026-12-09 and amended on 2026-12-10:
+SKUs follow the Project & Tooling Guide §2.9 version 0.28:
 
 ```
 bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]
@@ -93,12 +93,12 @@ bac-<cat>-<sub>-<name>-<versionstring>[-<variant>]
 | sub | From its cat's list: `kit`, `adcs`, `bacbus`, `eps`, `inhibit`, `mcu`, `network`, `panel`, `rf`, `sbc`, `util`, `str` for `dev`, `edu` and `flight`; `debug`, `fixture`, `case` for `tool`; `shirt`, `sticker`, `tag` for `merch`. |
 | name | The item's name in its repository, lowercased, words joined by hyphens; no dots (a fractional form factor is `1u5`) and no word that looks like a version string. A different design is a different name, never a variant. |
 | versionstring | The hardware version `v<N>r<N>[.<N>]`. A revision is part of it, so two revisions are two SKUs. The build variant (`dev`, `flight`) is carried by cat, not repeated here. |
-| variant | Optional, at most one token per kind, in this order: size `s`, `m`, `l`, `xl`, `xxl`; origin `eu`; condition `b` (B-stock); build `hdr` (headers fitted). |
+| variant | Optional, at most one token per kind, in this order: size `xs`, `s`, `m`, `l`, `xl`, `xxl`; origin `eu`; condition `b` (B-stock); build `hdr` (headers fitted); pack `<N>pack` (N identical pieces sold together, from 2 up; a single piece has no token). |
 
 The pattern, plus two checks it cannot make – the sub is in its cat's list, and no name word matches `v<N>r<N>`:
 
 ```text
-^bac-(dev|edu|flight|tool|merch)-([a-z0-9]+)-([a-z0-9]+(?:-[a-z0-9]+)*)-(v\d+r\d+(?:\.\d+)?)(-(?:s|m|l|xl|xxl))?(-eu)?(-b)?(-hdr)?$
+^bac-(dev|edu|flight|tool|merch)-([a-z0-9]+)-([a-z0-9]+(?:-[a-z0-9]+)*)-(v\d+r\d+(?:\.\d+)?)(-(?:xs|s|m|l|xl|xxl))?(-eu)?(-b)?(-hdr)?(-(?:[2-9]|[1-9]\d+)pack)?$
 ```
 
 `bac_suite_db.sku` applies all three, and `validate_model()` (§8) applies it to every item that carries a SKU. A board kitted with its buck or charger modules is an item of its own, with its own name and version and its contents in the BOM. The example data: `bac-dev-kit-2u-v1r1` (Dev Kit v1), `bac-dev-eps-main-board-v2r4` (the EPS main board as a standalone spare), `bac-edu-kit-1u-v1r1` (Education Kit v1). Parts and services may carry SKUs but are not required to.
@@ -133,6 +133,7 @@ Bootstrap configuration (backend, data directory, DSN) is `bac-suite-db`'s: `~/.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 1.6.1 | 2026-12-26 | §6 on Tooling Guide 0.28: the pack variant (`<N>pack`, last in the order) and the size `xs`. |
 | 1.6.0 | 2026-12-10 | §6 on the approved SKU spec: the closed cat, sub and variant lists, no dots in names, the pattern and its two extra checks; the kitted-board question closed (an item of its own); the example EPS SKU at v2r4. |
 | 1.4.0 | 2026-10-07 | SKU scheme replaced by the Tooling Guide's (§6), the three SKUs migrated; `bac-catalog.csv` as the catalog seed (§1, §9); the validation rules as `validate_model()` (§8, replacing the `validate.py` reference); cost-column suffixes written as `_<base>` throughout; item register wording; the tool history moved to `README.md`. |
 | 1.3.0 | 2026-07-06 | Database-first storage: `bac.items`, `bac.catalog`, `pricing.bom`, `pricing.price_breaks`, `pricing.overrides`, `pricing.params` (§9). |
