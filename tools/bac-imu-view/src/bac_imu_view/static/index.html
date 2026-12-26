@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAC IMU view – CM5 carrier</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Nunito Sans"; src: url("fonts/NunitoSans.ttf") format("truetype"); font-weight: 200 1000; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.ttf") format("truetype"); font-weight: 500; }
+
+  :root {
+    --bg: #1F1E1D; --surface-card: #282726; --border: #353433; --border-strong: #3F3E3D;
+    --text: #E5E5E5; --text-strong: #FFFFFF; --text-muted: #A9A8A6; --text-faint: #858483;
+    --green: #3FB950; --yellow: #F7D400; --red-ink: #FF5A4F; --blue-ink: #4C9AFF;
+    --mono: "IBM Plex Mono", ui-monospace, monospace; --sans: "Nunito Sans", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+  canvas { display: block; }
+
+  .hud { position: fixed; left: 24px; top: 24px; width: 280px; background: var(--surface-card);
+         border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .eyebrow { font: 500 11px/1 var(--mono); letter-spacing: .03em; text-transform: uppercase; color: var(--text-muted);
+             display: flex; align-items: center; gap: 8px; }
+  .eyebrow::before { content: ""; width: 3px; height: 12px; background: var(--yellow); }
+  .title { font-weight: 300; font-size: 20px; color: var(--text-strong); margin: 10px 0 12px; }
+  .status { display: flex; align-items: center; gap: 8px; font: 500 12px/1 var(--mono); letter-spacing: .03em; }
+  .shape { width: 10px; height: 10px; flex: none; }
+  .s-live .shape { background: var(--green); border-radius: 50%; }
+  .s-live { color: var(--green); }
+  .s-stale .shape { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--yellow); }
+  .s-stale { color: var(--yellow); }
+  .s-alarm .shape { background: var(--red-ink); }
+  .s-alarm { color: var(--red-ink); }
+  .s-demo .shape { background: var(--blue-ink); transform: rotate(45deg) scale(.8); }
+  .s-demo { color: var(--blue-ink); }
+  .s-nodata .shape { border: 1.5px dashed var(--text-muted); border-radius: 50%; width: 8px; height: 8px; }
+  .s-nodata { color: var(--text-muted); }
+  .detail { font: 400 12px/1.5 var(--mono); color: var(--text-muted); margin-top: 6px; min-height: 18px; }
+  .quat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+  .quat div { background: #2F2E2D; border-radius: 6px; padding: 6px 8px; }
+  .quat span { display: block; font: 500 10px/1 var(--mono); color: var(--text-muted); letter-spacing: .03em; }
+  .quat b { display: block; font: 400 14px/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--text); margin-top: 4px; }
+  .keys { position: fixed; left: 24px; bottom: 20px; font: 400 11px/1.6 var(--mono); color: var(--text-faint); }
+  .keys kbd { font: 500 11px var(--mono); color: var(--text-muted); border: 1px solid var(--border-strong);
+              border-radius: 4px; padding: 0 5px; margin-right: 4px; }
+  .hidden { display: none; }
+  .bg-green { --bg: #00B140; }
+  .bg-light { --bg: #F9F9F9; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/jsm/" } }
+</script>
+</head>
+<body>
+<div class="hud" id="hud">
+  <div class="eyebrow">BNO086 · rotation vector</div>
+  <div class="title">CM5 carrier orientation</div>
+  <div class="status s-nodata" id="status"><div class="shape"></div><span id="statusWord">NO DATA</span></div>
+  <div class="detail" id="detail">Connecting to the GDS …</div>
+  <div class="quat">
+    <div><span>W</span><b id="qw">–</b></div>
+    <div><span>X</span><b id="qx">–</b></div>
+    <div><span>Y</span><b id="qy">–</b></div>
+    <div><span>Z</span><b id="qz">–</b></div>
+  </div>
+</div>
+<div class="keys" id="keys">
+  <kbd>Z</kbd>zero &nbsp; <kbd>M</kbd>mounting <span id="mountLabel"></span> &nbsp; <kbd>F</kbd>flip &nbsp;
+  <kbd>S</kbd>smoothing <span id="smoothLabel"></span> &nbsp; <kbd>B</kbd>background &nbsp; <kbd>R</kbd>reset view &nbsp; <kbd>H</kbd>hide
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+// ---------------------------------------------------------------- settings
+const Q14 = 16384;                       // HkCollector sends the quaternion as Q14 fixed point
+const CHANNELS = ["imuQuatW", "imuQuatX", "imuQuatY", "imuQuatZ"];
+const POLL_MS = 200;
+const STALE_S = 2.5;                     // housekeeping comes at 1 Hz; older than this is stale
+const store = (() => { try { return window.localStorage; } catch { return null; } })();
+const saved = (k, d) => { try { const v = store && store.getItem("bac-imu-view." + k); return v === null || v === undefined ? d : JSON.parse(v); } catch { return d; } };
+const save = (k, v) => { try { store && store.setItem("bac-imu-view." + k, JSON.stringify(v)); } catch {} };
+
+const state = {
+  mount: saved("mount", 0),              // extra rotation of the chip about its Z axis, in 90° steps
+  flip: saved("flip", false),            // chip on the bottom side
+  smooth: saved("smooth", true),
+  bg: saved("bg", 0),                    // 0 dark, 1 green screen, 2 light
+};
+const BGS = [["", 0x1F1E1D], ["bg-green", 0x00B140], ["bg-light", 0xF9F9F9]];
+
+// ---------------------------------------------------------------- scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.NeutralToneMapping;   // keeps the board colors as exported
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(0.2, 0.4, 0.3);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.005, 10);
+const HOME = new THREE.Vector3(0, 0.105, 0.175);
+camera.position.copy(HOME);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+const grid = new THREE.GridHelper(0.4, 20, 0x3F3E3D, 0x353433);
+grid.position.y = -0.045;
+scene.add(grid);
+
+const pivot = new THREE.Group();         // the orientation is applied here; the model sits centered inside
+scene.add(pivot);
+
+new GLTFLoader().load("model.glb", (gltf) => {
+  const model = gltf.scene;
+  model.traverse((o) => { if (o.isMesh) fixMaterial(o.material); });
+  const box = new THREE.Box3().setFromObject(model);
+  model.position.sub(box.getCenter(new THREE.Vector3()));
+  pivot.add(model);
+}, undefined, (err) => setStatus("alarm", "MODEL ERROR", String(err)));
+
+// KiCad exports component materials without metal/roughness values, so glTF's defaults apply:
+// fully metallic and fully rough. Dark plastics then render pitch black. Treat them as plastic,
+// and keep only gold- and copper-colored surfaces (ENIG, pins) metallic.
+function fixMaterial(m) {
+  if (!m || m.metalness !== 1 || m.roughness !== 1) return;
+  const { r, g, b } = m.color;
+  const warmMetal = r > 0.85 && g > 0.6 && b < 0.85 * g;
+  if (warmMetal) { m.metalness = 0.85; m.roughness = 0.4; }
+  else { m.metalness = 0; m.roughness = 0.55; }
+}
+
+function applyBackground() {
+  document.body.className = BGS[state.bg][0];
+  renderer.setClearColor(BGS[state.bg][1]);
+  grid.visible = state.bg === 0;
+}
+applyBackground();
+
+// ---------------------------------------------------------------- orientation math
+// q (from the BNO086) turns sensor coordinates into world coordinates. After a zero, the board's
+// rotation relative to that pose, in the sensor frame, is r = q0⁻¹ · q. The model's rest frame is
+// the sensor frame at zero, mapped by M (sensor axes → model axes), so the model turns by M · r · M⁻¹.
+// This needs no compass reference, only how the chip sits on the board (M and F keys).
+const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+function mountQuat() {
+  const base = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);   // sensor Z (chip up) → model +Y
+  const turn = new THREE.Quaternion().setFromAxisAngle(Z, state.mount * Math.PI / 2);
+  const flip = new THREE.Quaternion().setFromAxisAngle(X, state.flip ? Math.PI : 0);
+  return base.multiply(turn).multiply(flip);
+}
+let M = mountQuat();
+let q0 = null;                           // zero pose
+let qNow = null;                         // latest sample
+const target = new THREE.Quaternion();
+let haveTarget = false;
+
+function updateTarget() {
+  if (!qNow) return;
+  if (!q0) q0 = qNow.clone();            // first sample: start flat
+  const r = q0.clone().invert().multiply(qNow);
+  target.copy(M).multiply(r).multiply(M.clone().invert());
+  haveTarget = true;
+}
+
+// ---------------------------------------------------------------- HUD
+const $ = (id) => document.getElementById(id);
+function setStatus(kind, word, detail) {
+  $("status").className = "status s-" + kind;
+  $("statusWord").textContent = word;
+  if (detail !== undefined) $("detail").textContent = detail;
+}
+function showQuat(raw) {
+  ["qw", "qx", "qy", "qz"].forEach((id, i) => { $(id).textContent = (raw[i] / Q14).toFixed(3); });
+}
+function showLabels() {
+  $("mountLabel").textContent = `(${state.mount * 90}°${state.flip ? ", flipped" : ""})`;
+  $("smoothLabel").textContent = state.smooth ? "(on)" : "(off)";
+}
+showLabels();
+
+let lastSampleAt = 0, intervalAvg = 0, mode = "gds";
+function onSample(raw) {                 // raw = [w, x, y, z] as Q14 integers
+  const now = performance.now() / 1000;
+  if (lastSampleAt) intervalAvg = intervalAvg ? 0.8 * intervalAvg + 0.2 * (now - lastSampleAt) : now - lastSampleAt;
+  lastSampleAt = now;
+  const [w, x, y, z] = raw;
+  qNow = new THREE.Quaternion(x, y, z, w).normalize();
+  updateTarget();
+  showQuat(raw);
+}
+setInterval(() => {
+  if (!lastSampleAt) return;
+  const age = performance.now() / 1000 - lastSampleAt;
+  const rate = intervalAvg ? `${(1 / intervalAvg).toFixed(1)} Hz` : "–";
+  const detail = `${rate} · last update ${age.toFixed(1)} s ago`;
+  if (mode === "demo") setStatus("demo", "DEMO", "Simulated data · " + detail);
+  else if (age > STALE_S) setStatus("stale", "STALE", detail);
+  else setStatus("live", "LIVE", detail);
+}, 250);
+
+// ---------------------------------------------------------------- data: GDS
+async function getJSON(url) {
+  const resp = await fetch(url, { cache: "no-store" });
+  if (!resp.ok) throw new Error((await resp.json().catch(() => ({}))).error || `HTTP ${resp.status}`);
+  return resp.json();
+}
+
+async function runGds() {
+  let session, ids;
+  for (;;) {                             // wait for the GDS, then learn the channel ids from its dictionary
+    try {
+      session = (await getJSON("gds/session")).session;
+      const dict = (await getJSON("gds/dictionary/channels")).dictionary;
+      ids = {};
+      for (const [id, ch] of Object.entries(dict)) {
+        const name = ch.full_name || ch.name || "";
+        const hit = CHANNELS.find((c) => name === c || name.endsWith("." + c));
+        if (hit) ids[id] = CHANNELS.indexOf(hit);
+      }
+      if (Object.keys(ids).length < 4) throw new Error("imuQuatW/X/Y/Z not in the GDS dictionary");
+      break;
+    } catch (e) {
+      setStatus("alarm", "NO GDS", String(e.message || e));
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+  if (!lastSampleAt) setStatus("nodata", "NO DATA", "GDS connected · waiting for IMU telemetry");
+
+  const latest = [null, null, null, null];
+  let lastTime = -1;
+  for (;;) {
+    try {
+      const { history } = await getJSON(`gds/channels?session=${encodeURIComponent(session)}&limit=500`);
+      for (const item of history || []) {
+        const idx = ids[item.id];
+        if (idx === undefined) continue;
+        const t = item.time ? item.time.seconds + item.time.microseconds / 1e6 : performance.now() / 1000;
+        latest[idx] = { v: Number(item.val), t };
+      }
+      if (latest.every(Boolean)) {
+        const t = Math.max(...latest.map((l) => l.t));
+        if (t > lastTime) { lastTime = t; onSample(latest.map((l) => l.v)); }
+      }
+    } catch (e) {
+      setStatus("alarm", "NO GDS", String(e.message || e));
+    }
+    await new Promise((r) => setTimeout(r, POLL_MS));
+  }
+}
+
+// ---------------------------------------------------------------- data: demo
+// Slow tilts and a turn, sampled at 1 Hz and quantized to Q14 like HkCollector's channels.
+function runDemo() {
+  mode = "demo";
+  const t0 = performance.now() / 1000;
+  const tick = () => {
+    const t = performance.now() / 1000 - t0;
+    const e = new THREE.Euler(0.5 * Math.sin(t * 0.5), 0.35 * Math.sin(t * 0.37 + 1), 0.8 * Math.sin(t * 0.21), "ZXY");
+    const q = new THREE.Quaternion().setFromEuler(e);
+    onSample([q.w, q.x, q.y, q.z].map((v) => Math.round(v * Q14)));
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ---------------------------------------------------------------- keys
+window.addEventListener("keydown", (ev) => {
+  const k = ev.key.toLowerCase();
+  if (k === "z") { q0 = qNow ? qNow.clone() : null; updateTarget(); }
+  else if (k === "m") { state.mount = (state.mount + 1) % 4; save("mount", state.mount); M = mountQuat(); updateTarget(); }
+  else if (k === "f") { state.flip = !state.flip; save("flip", state.flip); M = mountQuat(); updateTarget(); }
+  else if (k === "s") { state.smooth = !state.smooth; save("smooth", state.smooth); }
+  else if (k === "b") { state.bg = (state.bg + 1) % BGS.length; save("bg", state.bg); applyBackground(); }
+  else if (k === "r") { camera.position.copy(HOME); controls.target.set(0, 0, 0); }
+  else if (k === "h") { $("hud").classList.toggle("hidden"); $("keys").classList.toggle("hidden"); }
+  else return;
+  showLabels();
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------------------------------------------------------------- loop
+// The quaternion arrives once a second; the model eases toward each new sample so it moves smoothly.
+const clock = new THREE.Clock();
+const TAU = 0.45;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (haveTarget) {
+    if (state.smooth) pivot.quaternion.slerp(target, 1 - Math.exp(-dt / TAU));
+    else pivot.quaternion.copy(target);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+// ---------------------------------------------------------------- start
+const params = new URLSearchParams(location.search);
+fetch("config.json").then((r) => r.json()).catch(() => ({ demo: true }))
+  .then((cfg) => (cfg.demo || params.has("demo") ? runDemo() : runGds()));
+</script>
+</body>
+</html>
