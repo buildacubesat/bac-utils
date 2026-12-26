@@ -1,0 +1,87 @@
+# bac-magnetorquer-coil.toml
+# Build a CubeSat – example parameters for the XY 2U side panel.
+# All lengths in mm, seen from the outside face, long axis up (+y = Zp),
+# measured from the board center. Every value can also be overridden on the
+# command line: --set coil.track_width=0.25
+
+[board]
+preset = "magnetorquer-xy-2u-v1r2"   # outline, aperture and M3 holes of the placeholder
+# file = "path/to/board.kicad_pcb"   # or read Edge.Cuts from any KiCad board
+# thickness = 1.6                    # default: taken from the board
+
+# Tabs on the long inside edges of the aperture. Each carries one contact pad.
+[[tabs]]
+name = "a"
+edge = "x-"          # "x-" or "x+"
+along = 15.8         # position along the long axis
+width = 8.0
+depth = 4.0          # how far the tab reaches into the aperture
+pad_inset = 2.0      # pad center, from the aperture edge
+pad_diameter = 1.5
+
+[[tabs]]
+name = "b"
+edge = "x+"
+along = 15.8
+width = 8.0
+depth = 4.0
+pad_inset = 2.0
+pad_diameter = 1.5
+
+# The two coil ends. MTQ_A also sets where the turns step and where the vias sit.
+[mtq_a]
+tab = "a"
+offset = 0.0         # along the long axis from the tab's pad
+
+[mtq_b]
+tab = "b"            # tab = "" ends the winding after full turns, next to MTQ_A
+
+[coil]
+track_width = 0.20
+track_spacing = 0.15
+layers = 4
+copper_outer_um = 35
+copper_inner_um = 35
+margin_outer = 1.2       # copper to the board edge
+margin_inner = 1.2       # copper to the aperture edge
+hole_clearance = 0.3     # copper to a mounting hole pad
+keepout_clearance = 0.2  # copper to a [[keepouts]] area
+corner_radius = 1.0      # smallest centerline radius
+max_turns = 0            # per layer, 0 = as many as fit
+pack = "outer"           # "outer": hug the board edge (more area), "inner": hug the aperture
+direction = "ccw"        # current sense seen from the front, MTQ_A to MTQ_B
+start_side = "inner"     # edge of the winding where MTQ_A enters
+jog_length = 3.0         # length over which a turn steps to the next one
+
+[via]
+drill = 0.3
+diameter = 0.6
+
+[drive]
+voltage = 5.0
+target_dipole = 0.1      # A·m², checked at environment.temp_max_c
+driver_resistance = 0.0  # ohm, both bridge switches in series
+current_limit = 0.0      # A, 0 = none
+duty = 1.0               # average on-fraction, for the heating estimate
+
+[environment]
+temp_c = 20
+temp_min_c = -40
+temp_max_c = 85
+field_ut = 40            # reference field for the torque figure
+emissivity = 0.85
+sink_temp_c = 20
+radiating_faces = 1.0    # 1 = only one face radiates to the sink
+
+[fab]
+min_track = 0.10
+min_space = 0.10
+edge_clearance = 0.30
+
+# Areas the coil has to route around, e.g. relief holes for the PV cell joints.
+# [[keepouts]]
+# shape = "circle"       # or "rect" with w and h
+# x = 32.0
+# y = 40.0
+# d = 3.0
+# note = "cell joint"

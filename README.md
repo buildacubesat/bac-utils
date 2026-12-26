@@ -33,6 +33,7 @@ This table is the record of what exists and what is planned. The status is one o
 | [`bac-kicad-schfields`](tools/bac-kicad-schfields/) | CLI | KiCad | Bulk-edits symbol fields and flags across a schematic hierarchy from TOML rules | `RELEASED` | v0.2.1 |
 | [`bac-kicad-stitch`](tools/bac-kicad-stitch/) | CLI | KiCad | Ground stitching vias where a board's ground copper is too far from one: coverage by pitch or frequency, every spot checked against copper, holes, edge and courtyards on all layers, vias added by span in a `bac-stitch` group, preview SVG, DRC afterwards | `RELEASED` | v0.1.1 |
 | [`bac-kicad-symfields`](tools/bac-kicad-symfields/) | CLI | KiCad | Fills fields, lints and fixes text sizes and footprint references in symbol and footprint libraries, preserving file formatting | `RELEASED` | v0.3.1 |
+| [`bac-magnetorquer-coil`](tools/bac-magnetorquer-coil/) | CLI and marimo notebook | ADCS | Explores PCB magnetorquer coils on a panel outline: the turns that fit around holes and keepouts, resistance, current, dipole moment and power, a drawing, parameter sweeps, a KiCad preview board; the same settings on sliders in a notebook | `RELEASED` | v0.2.0 |
 | [`bac-markdown-to-youtube`](tools/bac-markdown-to-youtube/) | CLI | content | Converts Markdown to YouTube description markup | `RELEASED` | v0.2.0 |
 | [`bac-media-convert`](tools/bac-media-convert/) | CLI | media | Batch conversions: square WebP for the store, constant-frame-rate MP4 from variable-rate WebM | `RELEASED` | v0.1.2 |
 | [`bac-page`](tools/bac-page/) | CLI | web | Creates and manages bac.page short URLs: a redirect folder per slug in the Pages repository, committed and pushed; `list`, `edit` (slug, destination), QR codes in SVG, PNG or WebP; a renamed slug stays as an alias of the new one | `RELEASED` | v0.6.1 |
@@ -113,6 +114,7 @@ Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md) for how cha
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.41.0 | 2026-12-26 | `bac-magnetorquer-coil` v0.2.0 comes in as `tools/bac-magnetorquer-coil`: PCB magnetorquer coil layouts on a panel outline, with figures, drawing, sweeps, a KiCad preview and a notebook. The figures come from a model; nothing is measured yet. |
 | 0.40.0 | 2026-12-26 | `bac-imu-view` v0.2.0 comes in as `tools/bac-imu-view`: the live 3D view of the CM5 carrier's orientation from the F Prime GDS, on `bac-common`. Its board model stays out of git and is downloaded once from the board's release. |
 | 0.39.0 | 2026-12-26 | `bac-pricing` v1.7.0: room for the whole SKU list. A part sold on its own is priced from its quote, an item without a quote shows no price, the notebook's BOM views leave out what has no BOM, and a SKU used by two items is reported. The Dev Kit price does not move. |
 | 0.38.0 | 2026-12-26 | `bac-suite-db` v0.3.0: the SKU parser on Tooling Guide 0.28 – the pack variant (`<N>pack`, N from 2 up, last in the order) and the size `xs`. `bac-pricing` v1.6.1: validation through it, `SCHEMA.md` §6 on 0.28. All 81 `bac-` SKUs in the store pass; 34 pack SKUs were refused before. |
