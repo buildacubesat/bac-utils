@@ -9,7 +9,9 @@ __all__ = [
     "all_strips",
     "children",
     "remove_strip",
+    "edit_scene",
     "ensure_sequence_editor",
+    "has_sequencer",
     "scene_fps",
     "last_end_frame",
     "selection_snapshot",
@@ -51,6 +53,18 @@ def children(meta):
 
 def remove_strip(seqed, strip) -> None:
     strips(seqed).remove(strip)
+
+
+def edit_scene(context):
+    """The scene whose timeline the sequencer shows. Since Blender 5.0 that is the workspace's sequencer
+    scene, which need not be the window's scene (a pinned sequencer, Scene Sync following a scene strip);
+    before 5.0, and in a workspace without one, the window's scene."""
+    return getattr(context, "sequencer_scene", None) or context.scene
+
+
+def has_sequencer(context) -> bool:
+    scene = edit_scene(context)
+    return scene is not None and scene.sequence_editor is not None
 
 
 def ensure_sequence_editor(scene):

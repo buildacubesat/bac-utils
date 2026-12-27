@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Build a CubeSat – bac-vse-tools: the VSE Tools tab of Blender's Video Sequencer.
 
-Three sub-panels under one extension (``blender_manifest.toml`` carries the
-metadata; there is no ``bl_info``): Bulk Import, Sequential Proxies and
-Strip Utilities. Settings live in a property group on the scene
+Four sub-panels under one extension (``blender_manifest.toml`` carries the
+metadata; there is no ``bl_info``): Bulk Import, Sequential Proxies, Strip
+Utilities and BAC Assets. Settings live in a property group on the scene
 (``scene.bac_vse_tools``) and are saved with the file; the status lines the
 panels show while an operator runs live on the window manager and are not.
 """
@@ -13,7 +13,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import StringProperty
 
-from . import bulk_import, meta_separate, sequential_proxies, settings
+from . import bac_assets, bulk_import, meta_separate, sequential_proxies, settings
 
 __all__ = ["register", "unregister"]
 
@@ -24,6 +24,7 @@ _CLASSES = (
     sequential_proxies.BAC_PT_vse_sequential_proxies,
     meta_separate.BAC_OT_vse_separate_meta,
     meta_separate.BAC_PT_vse_strip_utilities,
+    *bac_assets.CLASSES,
 )
 
 _STATUS_PROPS = (

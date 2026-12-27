@@ -215,7 +215,7 @@ def prepare_run(context) -> tuple[BulkImportRun | None, str | None]:
             return None, "Autosave is on but no autosave folder is set."
         autosave_dir = Path(bpy.path.abspath(settings.autosave_dir))
     run = BulkImportRun(
-        context.scene,
+        _common.edit_scene(context),
         files,
         min_length=settings.min_length,
         retries=settings.retries_per_file,
@@ -237,7 +237,7 @@ class BAC_OT_vse_bulk_import(Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene is not None
+        return _common.edit_scene(context) is not None
 
     def invoke(self, context, event):
         run, error = prepare_run(context)
