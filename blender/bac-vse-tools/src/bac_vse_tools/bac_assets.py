@@ -209,7 +209,7 @@ def slow_scene_strips(scene) -> list:
 
 
 def rendered_preview(scene) -> str:
-    """Scene strips preview in Solid shading in a new file: flat grey shapes, no materials or text. The
+    """Scene strips preview in Solid shading in a new file: flat gray shapes, no materials or text. The
     assets need Rendered, which renders each strip's scene as the export does. Returns a note for the
     report: empty when it was Rendered already. Left alone while the edit holds a Cycles scene strip,
     which Rendered would render for minutes at every step of the playhead."""
@@ -219,7 +219,7 @@ def rendered_preview(scene) -> str:
     slow = slow_scene_strips(scene)
     if slow:
         return (
-            f" – the preview stays in Solid (grey shapes): mute or remove '{slow[0].name}' first, "
+            f" – the preview stays in Solid (gray shapes): mute or remove '{slow[0].name}' first, "
             "it renders with Cycles; then set Scene Strip Display to Rendered"
         )
     r.sequencer_gl_preview = "RENDERED"

@@ -860,7 +860,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-md-card"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "tools/bac-md-card" }
 dependencies = [
     { name = "bac-common" },

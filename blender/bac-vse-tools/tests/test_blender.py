@@ -510,7 +510,7 @@ def test_add_asset_qr_and_pointer(bpy, extension, scene, tmp_path: Path):
 
     scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
     scene.frame_current = 30
-    scene.render.sequencer_gl_preview = "SOLID"  # a new file's default: grey shapes in the preview
+    scene.render.sequencer_gl_preview = "SOLID"  # a new file's default: gray shapes in the preview
     asset = f"{tmp_path / 'lib' / 'lower-thirds' / 'bac-test-v0r2.blend'}::BAC Test QR"
     with sequencer_override(bpy, scene):
         assert bpy.ops.sequencer.bac_add_asset(asset=asset) == {"FINISHED"}

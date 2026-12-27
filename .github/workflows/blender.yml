@@ -29,8 +29,9 @@ jobs:
       - name: Set up Python 3.11
         run: uv python install 3.11
 
-      - name: Install ffmpeg (the tests make their clips with it)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # libEGL: the bake test renders, and Blender aborts without it.
+      - name: Install ffmpeg (the tests make their clips with it) and libEGL
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libgl1-mesa-dri
 
       # bpy 4.5 pins numpy below 2, which the workspace lock does not, so the
       # wheel gets an environment of its own: pytest, bac-common (the root

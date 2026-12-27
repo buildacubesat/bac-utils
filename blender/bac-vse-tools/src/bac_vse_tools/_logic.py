@@ -249,7 +249,7 @@ def appended_scene(name: str, new_names) -> str | None:
 
 # Assets that are rendered, not live: a file with a ``render/`` folder beside it (the intro, which renders
 # with Cycles through its own compositor) goes into the edit as its rendered frames. As a scene strip it
-# would preview as grey shapes in Solid shading and render for minutes a frame in Rendered.
+# would preview as gray shapes in Solid shading and render for minutes a frame in Rendered.
 
 _FRAME = re.compile(r"^(?P<prefix>.*?)(?P<number>\d{3,})\.(?P<ext>png|exr|jpe?g|tiff?|webp)$", re.IGNORECASE)
 

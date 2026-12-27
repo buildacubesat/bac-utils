@@ -1,4 +1,4 @@
-# bac-md-card v0.2.0
+# bac-md-card v0.2.1
 
 Build a CubeSat – renders Markdown as transparent overlays for the devlog, at 3840 × 2160: a card that fills the screen, a card beside a window for video or stills, or the credits – a centered column or a card on half the frame. The look is the lower thirds' (Graphite Well dark, paper light, the kicker and mono eyebrow); the fonts and tokens are the guides' (bac-design `fonts/`, `bac-design-tokens`), drawn by WeasyPrint as in `bac-design-export`, and the PDF is rasterized by PDFium with its transparency. BAC VSE Tools (`blender/bac-vse-tools`, Add Markdown) runs it and brings the pages into the edit.
 

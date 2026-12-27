@@ -27,6 +27,7 @@ def load_package():
     """The whole extension as a package (needs ``bpy``)."""
     if PACKAGE in sys.modules:
         return sys.modules[PACKAGE]
+    sys.path[:0] = [str(wheel) for wheel in sorted(EXTENSION_DIR.glob("wheels/*.whl"))]  # Blender installs these
     spec = importlib.util.spec_from_file_location(
         PACKAGE, EXTENSION_DIR / "__init__.py", submodule_search_locations=[str(EXTENSION_DIR)]
     )
