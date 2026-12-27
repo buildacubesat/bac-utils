@@ -1,4 +1,4 @@
-# bac-power-budget v0.5.8
+# bac-power-budget v0.5.9
 
 Build a CubeSat – a first-order energy balance on one timeline, as a marimo notebook. The optical payload's propagator (two-body plus J2, RAAN from the LTDN, Almanac Sun, 10 s steps) is extended with the link budget's station test and a per-face illumination model, so one run gives, per sample, sunlit or in shadow, over the station, over the target and whether the target is lit. Generation comes from the cells on each face under one of three attitude models, consumption from an editable table of average watts per mode, the beacon from cadence arithmetic, and the two integrate into a battery state of charge with a safe-mode fallback. Payload activations come from one of nine trigger modes with gates and caps. Six cards answer what duty cycle the radio and the camera can have before the battery goes negative.
 
@@ -19,7 +19,7 @@ The panel starts from the BAC demo mission (1.5U, LG MJ1 2S2P, Anysolar SM141K10
 
 ## 3. Numbers at the Defaults
 
-500 km SSO, LTDN 10:30, epoch 2027-06-21, two days, tumbling, 50 °C cells, 2S2P modules as shipped: 50.3 Wh/day generated at the battery against 89.5 Wh/day asked by the nominal schedule; requested margin −1.63 W, run margin −0.30 W after 23.2 h of safe mode; worst state of charge 39 %; eclipse fraction 37 %; CW beacon 5.76 Wh/day; pack 50.9 Wh with 15.3 Wh usable at 30 % depth of discharge; module MPP 10.0 V hot against the 11.7 V the LTM8062 needs, so the charger-headroom callout fires; 4.0 passes per day over Bern; sustainable pass minutes and frames 0 because the nominal watts alone exceed generation. These are the regression figures `tests/test_power_budget.py` holds, from the 0.5.1 handoff; every load in the BAC profile is a labeled placeholder.
+525 km SSO, LTAN 10:30 (LTDN 22:30), epoch 2027-06-21, two days, tumbling, 50 °C cells, 2S2P modules as shipped: 51.1 Wh/day generated at the battery against 89.0 Wh/day asked by the nominal schedule; requested margin −1.58 W, run margin −0.32 W after 22.3 h of safe mode; worst state of charge 39 %; eclipse fraction 36 %; CW beacon 5.76 Wh/day; pack 50.9 Wh with 15.3 Wh usable at 30 % depth of discharge; module MPP 10.0 V hot against the 11.7 V the LTM8062 needs, so the charger-headroom callout fires; 3.0 passes per day over Bern (in these two days; the link budget's average is 3.73); sustainable pass minutes and frames 0 because the nominal watts alone exceed generation. These are the regression figures `tests/test_power_budget.py` holds; every load in the BAC profile is a labeled placeholder.
 
 ## 4. Tests
 
@@ -35,6 +35,7 @@ The notebook's revision-history cell has the full text of every row.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.5.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the BAC profile and the panel default move to 525 km and 97.5°. The node is LTAN 10:30, as in the bac-software simulation, so `ltdn_hours` goes from 10.5 to 22.5: a plane 180° away, with the daylit pass on the ascending side. The export's orbit line names both local times. The reach over the location follows the optical payload's half swath at 525 km, 103 km; it still had the 88 km of 450 km. The altitude slider steps by 5 km. The generic profile stays at 500 km and LTDN 10:30. The regression figures are re-recorded. |
 | 0.5.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
 | 0.5.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The imaging bands take the palette's green, as before (index 4 is now red). No number changes. |
 | 0.5.6 | 2026-10-24 | Chart text and axes defer to marimo's vega theme (right on a dark surface under the "system" setting too), one series palette on both surfaces, the dead `.vega-embed text` rule gone. No change to the numbers. |

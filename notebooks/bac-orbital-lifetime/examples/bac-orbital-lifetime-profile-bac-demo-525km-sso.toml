@@ -1,15 +1,17 @@
 # BAC Orbital Lifetime profile – Build a CubeSat demo mission
 # Mass is two thirds of the CDS rev 14 maximum for a 1.5U (3 kg), Manuel's
 # planning assumption of 2026-09-18 until the build is weighed. Deployables
-# and launch date are placeholders; the orbit is the standard planning orbit.
-name = "BAC demo mission, 500 km SSO"
+# and launch date are placeholders; the orbit is the BAC reference orbit.
+name = "BAC demo mission, 525 km SSO"
 tool = "bac_orbital_lifetime"
 tool_version = "0.2.5"
 
 [orbit]
-altitude_km = 500
-inclination_deg = 97.4
-ltdn_hours = 10.5
+# Sun-synchronous, ascending node at 10:30 local time (LTAN), so the
+# descending node (LTDN) is at 22:30.
+altitude_km = 525
+inclination_deg = 97.5
+ltdn_hours = 22.5
 epoch = "2027-06-01T00:00:00Z"
 
 [mission]

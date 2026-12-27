@@ -9,6 +9,8 @@ mode = "Earth observation"
 
 [orbit]
 altitude_km = 500
+inclination_deg = 97.4
+ltdn_hours = 10.5
 
 [sensor]
 name = "IMX708"

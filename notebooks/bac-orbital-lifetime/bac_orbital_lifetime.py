@@ -121,7 +121,7 @@ def _(
     math,
     np,
 ):
-    TOOL_VERSION = "0.2.9"
+    TOOL_VERSION = "0.2.10"
     TOOL_SLUG = "molab-orbital-lifetime"
 
     MU = 3.986004418e14  # m^3/s^2
@@ -394,15 +394,17 @@ def _(textwrap):
         # BAC Orbital Lifetime profile – Build a CubeSat demo mission
         # Mass is two thirds of the CDS rev 14 maximum for a 1.5U (3 kg), Manuel's
         # planning assumption of 2026-09-18 until the build is weighed. Deployables
-        # and launch date are placeholders; the orbit is the standard planning orbit.
-        name = "BAC demo mission, 500 km SSO"
+        # and launch date are placeholders; the orbit is the BAC reference orbit.
+        name = "BAC demo mission, 525 km SSO"
         tool = "bac_orbital_lifetime"
         tool_version = "0.2.5"
 
         [orbit]
-        altitude_km = 500
-        inclination_deg = 97.4
-        ltdn_hours = 10.5
+        # Sun-synchronous, ascending node at 10:30 local time (LTAN), so the
+        # descending node (LTDN) is at 22:30.
+        altitude_km = 525
+        inclination_deg = 97.5
+        ltdn_hours = 22.5
         epoch = "2027-06-01T00:00:00Z"
 
         [mission]
@@ -638,12 +640,12 @@ def _(
 
     # Orbit
     ui_altitude = S(
-        start=200, stop=1000, step=5, value=P("orbit.altitude_km", 500), label="Altitude (km)", include_input=True
+        start=200, stop=1000, step=5, value=P("orbit.altitude_km", 525), label="Altitude (km)", include_input=True
     )
     ui_inclination = S(
-        start=0, stop=180, step=0.1, value=P("orbit.inclination_deg", 97.4), label="Inclination (°)", include_input=True
+        start=0, stop=180, step=0.1, value=P("orbit.inclination_deg", 97.5), label="Inclination (°)", include_input=True
     )
-    ui_ltdn = S(start=0, stop=24, step=0.25, value=P("orbit.ltdn_hours", 10.5), label="LTDN (h, SSO Only)")
+    ui_ltdn = S(start=0, stop=24, step=0.25, value=P("orbit.ltdn_hours", 22.5), label="LTDN (h, SSO Only)")
     ui_epoch = mo.ui.date(value=P_date("orbit.epoch", dt.date(2027, 6, 1)), label="Launch / Epoch")
 
     # Mission
@@ -2325,6 +2327,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.2.10 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the BAC profile, its name and the panel defaults move to 525 km and 97.5°, LTAN 10:30 (`ltdn_hours` 22.5, was 10.5; the lifetime does not depend on it). The example file is now `bac-orbital-lifetime-profile-bac-demo-525km-sso.toml`. Nominal lifetime 6.71 years (was 5.90). The five-year rule is still met in the nominal case, with 4.71 years after the mission, and missed in the longest with 6.78. The generic 3U stays at 500 km. |
     | 0.2.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.2.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. No number changes. |
     | 0.2.7 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. |

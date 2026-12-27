@@ -1,9 +1,11 @@
 name = "Build a CubeSat demo mission, 1.5U"
 
 [orbit]
-altitude_km = 500
-inclination_deg = 97.4
-ltdn_hours = 10.5
+# Sun-synchronous, ascending node at 10:30 local time (LTAN), so the
+# descending node (LTDN) is at 22:30.
+altitude_km = 525
+inclination_deg = 97.5
+ltdn_hours = 22.5
 epoch = "2027-06-21"
 sim_days = 2
 
@@ -14,7 +16,7 @@ min_elevation_deg = 10
 [payload]
 mode = "Over a location"
 target_is_station = true
-reach_km = 88
+reach_km = 103
 gate_lit = true
 min_sun_elevation_deg = 20
 cap_per_day = 4

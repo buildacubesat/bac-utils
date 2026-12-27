@@ -1,4 +1,4 @@
-# bac-link-budget v0.7.8
+# bac-link-budget v0.7.9
 
 Build a CubeSat – a first-order link budget between a satellite in low Earth orbit and one ground station, as a marimo notebook. For every mode in an editable table it gives the margin against elevation in both directions, the usable data per pass and per day at the target margin, and the line-item budget of the featured mode in the AMSAT/IARU layout; pass statistics come from a two-body propagation over a rotating spherical Earth, averaged over eight orbit phases. General purpose with the BAC demo mission as the shipped default; LoRa rows use the SX1276 packet airtime, duplex is a hardware setting, and a station map shows the visibility circle and one day of ground track.
 
@@ -19,7 +19,7 @@ The panel starts from the BAC demo mission on UHF. `examples/` holds the three p
 
 ## 3. Numbers at the Defaults
 
-Bern, 500 km SSO, 10° minimum elevation, 3 dB target, seven days × eight phases, half duplex, 80 % downlink share: 3.68 passes per day, 5.67 min mean pass, 20.9 min contact per day, 94.47 min period, 1'563 km visibility radius; 50k GFSK 3'171 kB/day at the target margin (2'720 kB on the 10th-percentile day, 5'005 kB at 0 dB), margin 1.0 dB at 10° and 12.7 dB at zenith, uplink 12.6 dB; LoRa SF7 3'559 bps information rate over a 71.9 ms packet, SF12 141 bps over 1'810 ms; the S-band profile 2'395 kB/day (400 kB on the 10th-percentile day). These are the regression figures `tests/test_link_budget.py` holds, from the 0.7.1 handoff. Against 450 km (0.7.0): 0.25 more passes and 2.8 more contact minutes per day, 0.7 dB less margin at 10° on every link, 50 kB/day less on UHF because fewer minutes of each longer pass clear the target.
+Bern, 525 km SSO, 10° minimum elevation, 3 dB target, seven days × eight phases, half duplex, 80 % downlink share: 3.73 passes per day, 5.96 min mean pass, 22.2 min contact per day, 94.99 min period, 1'614 km visibility radius; 50k GFSK 3'127 kB/day at the target margin (2'640 kB on the 10th-percentile day, 5'339 kB at 0 dB), margin 0.7 dB at 10° and 12.3 dB at zenith, uplink 12.3 dB; LoRa SF7 3'559 bps information rate over a 71.9 ms packet, SF12 141 bps over 1'810 ms; the S-band profile 2'263 kB/day (0 kB on the 10th-percentile day). These are the regression figures `tests/test_link_budget.py` holds. Against 500 km (0.7.1 to 0.7.8): 0.05 more passes and 1.4 more contact minutes per day, 0.3 dB less margin at 10° on every link, 44 kB/day less on UHF and 132 on S-band because fewer minutes of each longer pass clear the target; S-band now has days on which no pass clears it (400 kB on the 10th-percentile day at 500 km).
 
 ## 4. Tests
 
@@ -35,6 +35,7 @@ The notebook's revision-history cell has the full text of every row.
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.7.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: both BAC profiles and the panel default move to 525 km and 97.5°, the Sun-synchronous inclination for that altitude. The altitude slider steps by 5 km so that it can hold 525. The regression figures are re-recorded; the generic profile keeps its own orbit. |
 | 0.7.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. The setting names in the report follow the labels. |
 | 0.7.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The uplink received-power line takes the first palette color instead of a literal one. No number changes. |
 | 0.7.6 | 2026-10-24 | Chart text and axes defer to marimo's vega theme (right on a dark surface under the "system" setting too), one series palette on both surfaces, the dead `.vega-embed text` rule gone. No change to the numbers. |

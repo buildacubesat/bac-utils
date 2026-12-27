@@ -7,7 +7,7 @@ name = "Build a CubeSat demo mission, boom camera"
 mode = "Boom"
 
 [orbit]
-altitude_km = 500
+altitude_km = 525
 
 [sensor]
 name = "OV5640"
