@@ -118,7 +118,7 @@ def _():
 
 @app.cell
 def _():
-    TOOL_VERSION = "0.5.8"
+    TOOL_VERSION = "0.5.9"
     R_EARTH_KM = 6371.0
     SOLAR_CONST_W_M2 = 1361.0  # AM0, mean Earth distance
 
@@ -503,9 +503,11 @@ def _():
     name = "Build a CubeSat demo mission, 1.5U"
 
     [orbit]
-    altitude_km = 500
-    inclination_deg = 97.4
-    ltdn_hours = 10.5
+    # Sun-synchronous, ascending node at 10:30 local time (LTAN), so the
+    # descending node (LTDN) is at 22:30.
+    altitude_km = 525
+    inclination_deg = 97.5
+    ltdn_hours = 22.5
     epoch = "2027-06-21"
     sim_days = 2
 
@@ -516,7 +518,7 @@ def _():
     [payload]
     mode = "Over a location"
     target_is_station = true
-    reach_km = 88
+    reach_km = 103
     gate_lit = true
     min_sun_elevation_deg = 20
     cap_per_day = 4
@@ -869,16 +871,16 @@ def _(
     ui_altitude = S(
         start=300,
         stop=1200,
-        step=10,
-        value=P("orbit", "altitude_km", 500),
+        step=5,
+        value=P("orbit", "altitude_km", 525),
         show_value=True,
         label="Orbit Altitude (km)",
     )
     ui_inclination = N(
-        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
+        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.5), label="Inclination (deg)"
     )
     ui_ltdn = N(
-        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local Time of Descending Node (h)"
+        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 22.5), label="Local Time of Descending Node (h)"
     )
     ui_epoch = mo.ui.text(value=P("orbit", "epoch", "2027-06-21"), label="Epoch (YYYY-MM-DD)")
     # A sibling profile may carry a 30-day span; this tool integrates at most 7.
@@ -956,7 +958,7 @@ def _(
         start=1,
         stop=2000,
         step=1,
-        value=_PP("reach_km", "reach_km", P("results.optical_payload", "swath_x_km", 176.0) / 2),
+        value=_PP("reach_km", "reach_km", P("results.optical_payload", "swath_x_km", 206.0) / 2),
         label="Reach From the Sub-satellite Point (km)",
     )
     ui_region_s = N(
@@ -3282,7 +3284,7 @@ def _(
         + (f" Profile: {profile_name}." if profile_name else "")
         + " Every value below is a planning input or a result derived from one; nothing here is measured.",
         "",
-        f"Orbit {fmt_num(float(ui_altitude.value), 0)} km, inclination {ui_inclination.value:g}°, LTDN {ui_ltdn.value:g} h, epoch {ui_epoch.value}, {ui_sim_days.value} day(s). "
+        f"Orbit {fmt_num(float(ui_altitude.value), 0)} km, inclination {ui_inclination.value:g}°, LTDN {ui_ltdn.value:g} h (LTAN {(ui_ltdn.value + 12) % 24:g} h), epoch {ui_epoch.value}, {ui_sim_days.value} day(s). "
         f"Station {station_name}, {ui_min_el.value:g}° minimum elevation. {cell['name']} cells, {ui_cubesat.value}, {ui_attitude.value.lower()}. "
         f"Pack {ui_series.value}S{ui_parallel.value}P {batt['name']}, {fmt_num(pack_wh, 1)} Wh, {fmt_num(usable_wh, 1)} Wh usable.",
         "",
@@ -3686,6 +3688,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.5.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the BAC profile and the panel default move to 525 km and 97.5°. The node is LTAN 10:30, as in the bac-software simulation, so `ltdn_hours` goes from 10.5 to 22.5: a plane 180° away, with the daylit pass on the ascending side. The export's orbit line names both local times. The reach over the location follows the optical payload's half swath at 525 km, 103 km; it still had the 88 km of 450 km. The altitude slider steps by 5 km. The generic profile stays at 500 km and LTDN 10:30. The regression figures are re-recorded. |
     | 0.5.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.5.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The imaging bands take the palette's green, as before (index 4 is now red). No number changes. |
     | 0.5.6 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. |

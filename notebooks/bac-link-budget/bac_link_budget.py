@@ -121,7 +121,7 @@ def _():
 def _(np):
     # Constants, reference data and the small set of formulas everything uses.
 
-    TOOL_VERSION = "0.7.8"
+    TOOL_VERSION = "0.7.9"
 
     R_EARTH_KM = 6371.0
     MU_KM3_S2 = 398600.4418
@@ -235,7 +235,7 @@ def _(np):
     # only a frequency; the generic one is a different mission entirely, and
     # exists to show that the tool is not the mission.
     PROFILE_BAC = """
-    # Build a CubeSat demo mission, UHF, as of 2026-10-06 (planning orbit 500 km).
+    # Build a CubeSat demo mission, UHF, as of 2026-12-27 (reference orbit 525 km).
     # Sibling: "Build a CubeSat demo mission, S-band" – same orbit, station and
     # policy; only the band, antennas and modes differ. Change both together.
     name = "Build a CubeSat demo mission"
@@ -246,8 +246,8 @@ def _(np):
     link_role = "low rate"
 
     [orbit]
-    altitude_km = 500
-    inclination_deg = 97.4
+    altitude_km = 525
+    inclination_deg = 97.5
     min_elevation_deg = 10
     target_margin_db = 3
     downlink_mhz = 436.0
@@ -305,7 +305,7 @@ def _(np):
     """
 
     PROFILE_SBAND = """
-    # Build a CubeSat demo mission, S-band downlink, as of 2026-10-06 (planning orbit 500 km).
+    # Build a CubeSat demo mission, S-band downlink, as of 2026-12-27 (reference orbit 525 km).
     # Sibling: "Build a CubeSat demo mission" (UHF) – same orbit, station and
     # policy; only the band, antennas and modes differ. Change both together.
     #
@@ -327,8 +327,8 @@ def _(np):
     link_role = "high rate"
 
     [orbit]
-    altitude_km = 500
-    inclination_deg = 97.4
+    altitude_km = 525
+    inclination_deg = 97.5
     min_elevation_deg = 10
     target_margin_db = 3
     downlink_mhz = 2445.0
@@ -855,13 +855,13 @@ def _(
     ui_altitude = S(
         start=300,
         stop=1200,
-        step=10,
-        value=P("orbit", "altitude_km", 500),
+        step=5,
+        value=P("orbit", "altitude_km", 525),
         show_value=True,
         label="Orbit Altitude (km)",
     )
     ui_inclination = N(
-        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
+        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.5), label="Inclination (deg)"
     )
     ui_min_el = S(
         start=0,
@@ -1852,7 +1852,7 @@ def _(
     # roles and each direction carries its own frequency.
 
     n0_gs_dbm_hz, t_sys_gs_k = noise_density_dbm_hz(ui_gs_tant.value, ui_gs_feed_loss.value, ui_gs_nf.value)
-    # Spacecraft antenna: Earth fills about a third of its sky at 500 km, the
+    # Spacecraft antenna: Earth fills about a third of its sky at 525 km, the
     # rest is cold; 290 K is the conservative end of that. The cable loss ahead
     # of the receiver plays the feeder's role.
     n0_sat_dbm_hz, t_sys_sat_k = noise_density_dbm_hz(290.0, ui_sat_loss.value, ui_sat_nf.value)
@@ -3818,6 +3818,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.7.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: both BAC profiles and the panel default move to 525 km and 97.5°, the Sun-synchronous inclination for that altitude. The altitude slider steps by 5 km so that it can hold 525. The regression figures are re-recorded; the generic profile keeps its own orbit. |
     | 0.7.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. The setting names in the report follow the labels. |
     | 0.7.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The uplink received-power line takes the first palette color instead of a literal one. No number changes. |
     | 0.7.6 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. |

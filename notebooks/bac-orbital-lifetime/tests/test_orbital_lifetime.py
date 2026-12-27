@@ -21,25 +21,25 @@ def _run(profile_toml: str) -> dict:
 
 
 def test_defaults_regression():
-    """BAC demo mission at 500 km SSO, 2.0 kg, four tape antennas, launch 2027-06 – the 0.2.1 figures, unchanged in 0.2.2 and 0.2.3.
+    """BAC demo mission at 525 km SSO, 2.0 kg, four tape antennas, launch 2027-06 – the 0.2.10 figures.
 
-    At 450 km (0.2.0) these were 2.385 / 1.469 / 4.205 yr, 350.6 km at end of mission and 2.45 min/yr."""
-    assert D["TOOL_VERSION"] == "0.2.9"
-    assert D["lifetime_nominal"] == pytest.approx(5.902, abs=0.005)
-    assert D["lifetime_shortest"] == pytest.approx(4.899, abs=0.005)
-    assert D["lifetime_longest"] == pytest.approx(7.140, abs=0.005)
-    assert D["h_mission_end_nominal"] == pytest.approx(478.2, abs=0.1)
+    At 500 km (0.2.1 to 0.2.9) these were 5.902 / 4.899 / 7.140 yr, 478.2 km at end of mission and 4.89 min/yr."""
+    assert D["TOOL_VERSION"] == "0.2.10"
+    assert D["lifetime_nominal"] == pytest.approx(6.709, abs=0.005)
+    assert D["lifetime_shortest"] == pytest.approx(5.637, abs=0.005)
+    assert D["lifetime_longest"] == pytest.approx(8.778, abs=0.005)
+    assert D["h_mission_end_nominal"] == pytest.approx(511.8, abs=0.1)
     assert D["bc_mission"] == pytest.approx(38.48, abs=0.01)
-    assert D["ltdn_drift_start"] == pytest.approx(4.89, abs=0.01)
+    assert D["ltdn_drift_start"] == pytest.approx(5.81, abs=0.01)
     assert D["complies_5yr_nominal"] and D["complies_25yr_longest"]
-    assert not D["complies_5yr_longest"]  # 7.1 yr in the longest case: the five-year rule holds only for nominal
+    assert not D["complies_5yr_longest"]  # 6.8 yr after the mission in the longest case, 4.7 in the nominal one
 
 
 def test_defaults_plausible():
     assert 1.0 < D["lifetime_nominal"] < 10.0
     assert D["lifetime_shortest"] < D["lifetime_nominal"] < D["lifetime_longest"]
     assert D["lifetime_shortest"] > 0.5
-    assert 300 < D["h_mission_end_nominal"] < 500
+    assert 300 < D["h_mission_end_nominal"] < 525
     assert not D["input_warnings"]
 
 
@@ -128,7 +128,7 @@ def test_profile_round_trip():
     toml = D["profile_toml"]
     p = tomllib.loads(toml)
     assert p["tool"] == "bac_orbital_lifetime"
-    assert p["orbit"]["altitude_km"] == 500
+    assert p["orbit"]["altitude_km"] == 525
     assert p["spacecraft"]["mass_kg"] == pytest.approx(2.0)
     assert len(p["deployables"]) == 1
     assert p["results"]["orbital_lifetime"]["lifetime_years_nominal"] == pytest.approx(D["lifetime_nominal"], rel=1e-5)
@@ -189,7 +189,7 @@ count = "many"
 """
     d = _run(toml)
     assert d["altitude_km"] == 1000  # clamped
-    assert d["inclination_deg"] == pytest.approx(97.4)  # default kept, reported
+    assert d["inclination_deg"] == pytest.approx(97.5)  # default kept, reported
     assert d["mass_kg"] == pytest.approx(0.1)
     assert d["form_factor"] == "Custom"
     assert any("skipped" in w for w in d["input_warnings"])
@@ -242,7 +242,7 @@ deploy_at_end_of_mission = true
 
 def test_example_profiles_are_the_shipped_ones():
     examples = NOTEBOOK.parent / "examples"
-    shipped = {"bac-demo-500km-sso": D["PROFILE_BAC"], "generic-3u-500km-sso": D["PROFILE_GENERIC"]}
+    shipped = {"bac-demo-525km-sso": D["PROFILE_BAC"], "generic-3u-500km-sso": D["PROFILE_GENERIC"]}
     for slug, text in shipped.items():
         on_disk = (examples / f"bac-orbital-lifetime-profile-{slug}.toml").read_text(encoding="utf-8")
         assert on_disk.strip() == text.strip()

@@ -782,7 +782,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-link-budget"
-version = "0.7.8"
+version = "0.7.9"
 source = { virtual = "notebooks/bac-link-budget" }
 dependencies = [
     { name = "altair" },
@@ -922,7 +922,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-optical-payload"
-version = "0.7.8"
+version = "0.7.9"
 source = { virtual = "notebooks/bac-optical-payload" }
 dependencies = [
     { name = "altair" },
@@ -944,7 +944,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-orbital-lifetime"
-version = "0.2.9"
+version = "0.2.10"
 source = { virtual = "notebooks/bac-orbital-lifetime" }
 dependencies = [
     { name = "altair" },
@@ -1000,7 +1000,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-power-budget"
-version = "0.5.8"
+version = "0.5.9"
 source = { virtual = "notebooks/bac-power-budget" }
 dependencies = [
     { name = "altair" },

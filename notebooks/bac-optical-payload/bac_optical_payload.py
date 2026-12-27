@@ -125,7 +125,7 @@ def _():
 def _(np):
     # Constants, reference data and the formulas everything uses.
 
-    TOOL_VERSION = "0.7.8"
+    TOOL_VERSION = "0.7.9"
 
     R_EARTH_KM = 6371.0
     MU_KM3_S2 = 398600.4418
@@ -506,7 +506,7 @@ def _():
     # panel starts from; the BAC boom one is the engineering camera; the generic
     # one is a different mission and exists to show the tool is not the mission.
     PROFILE_BAC = """
-    # Build a CubeSat demo mission, primary imager, as of 2026-10-06 (planning orbit 500 km).
+    # Build a CubeSat demo mission, primary imager, as of 2026-12-27 (reference orbit 525 km).
     # A candidate, not a decision: the sensor and lens are the January 2027
     # evaluation pair. Change them and the numbers follow.
     name = "Build a CubeSat demo mission, primary imager"
@@ -515,9 +515,11 @@ def _():
     mode = "Earth observation"
 
     [orbit]
-    altitude_km = 500
-    inclination_deg = 97.4
-    ltdn_hours = 10.5
+    # Sun-synchronous, ascending node at 10:30 local time (LTAN), so the
+    # descending node (LTDN) is at 22:30.
+    altitude_km = 525
+    inclination_deg = 97.5
+    ltdn_hours = 22.5
     epoch = "2027-06-21"
     sim_days = 30
 
@@ -539,12 +541,12 @@ def _():
     wavelength_nm = 550
     compression_ratio = 10
     frames_per_day = 4
-    # From the link budget v0.7.1 at Bern, 500 km, 10°, 3 dB: the UHF 50k link
+    # From the link budget v0.7.9 at Bern, 525 km, 10°, 3 dB: the UHF 50k link
     # and the S-band 100k link as they stand today. S-band carries less because
     # it clears the margin target for only part of each pass, not because it is
     # slower; a 2.4 GHz LNA and finer tracking are what lift it.
-    low_rate_kb_per_day = 3171
-    high_rate_kb_per_day = 2395
+    low_rate_kb_per_day = 3127
+    high_rate_kb_per_day = 2263
     max_off_nadir_deg = 0
     min_sun_elevation_deg = 20
     """
@@ -559,7 +561,7 @@ def _():
     mode = "Boom"
 
     [orbit]
-    altitude_km = 500
+    altitude_km = 525
 
     [sensor]
     name = "OV5640"
@@ -593,6 +595,8 @@ def _():
 
     [orbit]
     altitude_km = 500
+    inclination_deg = 97.4
+    ltdn_hours = 10.5
 
     [sensor]
     name = "IMX708"
@@ -865,8 +869,8 @@ def _(
     ui_altitude = S(
         start=300,
         stop=1200,
-        step=10,
-        value=P("orbit", "altitude_km", 500),
+        step=5,
+        value=P("orbit", "altitude_km", 525),
         show_value=True,
         label="Orbit Altitude (km)",
     )
@@ -1005,10 +1009,10 @@ def _(
     ui_target_lat = N(start=-90, stop=90, step=0.01, value=_tlat, label="Custom Target Latitude (deg N)")
     ui_target_lon = N(start=-180, stop=180, step=0.01, value=_tlon, label="Custom Target Longitude (deg E)")
     ui_inclination = N(
-        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.4), label="Inclination (deg)"
+        start=0, stop=180, step=0.1, value=P("orbit", "inclination_deg", 97.5), label="Inclination (deg)"
     )
     ui_ltdn = N(
-        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 10.5), label="Local Time of Descending Node (h)"
+        start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 22.5), label="Local Time of Descending Node (h)"
     )
     ui_epoch = mo.ui.text(value=str(P("orbit", "epoch", "2027-06-21")), label="Epoch (YYYY-MM-DD)")
     ui_sim_days = S(
@@ -2325,7 +2329,7 @@ def _(
             _items.append(
                 mo.callout(
                     mo.md(
-                        "Every access is on the night side. For a sun-synchronous orbit that usually means the local time of the descending node puts the daylit pass on the ascending side; try LTDN near 10:30 for a morning descending pass."
+                        "Every access is on the night side. For a sun-synchronous orbit that usually means the local time of the descending node puts the daylit pass on the ascending side; try LTDN near 10:30 for a morning descending pass, or near 22:30 for a morning ascending one."
                     ),
                     kind="warn",
                     title="No Lit Access",
@@ -3458,7 +3462,7 @@ def _(
     ]
     if ui_mode.value == "Earth observation":
         _body = [
-            f"Orbit {fmt_num(h_km, 0)} km, inclination {ui_inclination.value:g}°, LTDN {ui_ltdn.value:g} h, epoch {ui_epoch.value}.",
+            f"Orbit {fmt_num(h_km, 0)} km, inclination {ui_inclination.value:g}°, LTDN {ui_ltdn.value:g} h (LTAN {(ui_ltdn.value + 12) % 24:g} h), epoch {ui_epoch.value}.",
             "",
             "| Quantity | Value |",
             "|---|---|",
@@ -3731,8 +3735,8 @@ def _(mo):
     high-rate link, in kB per day, with no assumption about their frequency
     bands. An empty panel starts at 1'000 and 10'000 kB/day, round figures an
     order of magnitude apart. The BAC profiles carry the
-    [link budget](https://cubesat-resources.space/references/glossary/#link-budget)'s figures at Bern, 500 km, 10°, 3 dB:
-    3'171 kB/day on UHF and 2'395 on S-band. The high-rate link carrying less
+    [link budget](https://cubesat-resources.space/references/glossary/#link-budget)'s figures at Bern, 525 km, 10°, 3 dB:
+    3'127 kB/day on UHF and 2'263 on S-band. The high-rate link carrying less
     is a margin result, not a bit-rate one, and a callout says so whenever it
     happens.
 
@@ -3809,6 +3813,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.7.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the two BAC profiles and the panel default move to 525 km and 97.5°. The node is LTAN 10:30, as in the bac-software simulation, so `ltdn_hours` goes from 10.5 to 22.5: a plane 180° away, with the daylit pass on the ascending side. The export's orbit line names both local times. The primary-imager profile takes the link budget 0.7.9 volumes; the altitude slider steps by 5 km. The generic profile stays at 500 km and now carries its inclination and node itself instead of taking the panel's. The regression figures are re-recorded. |
     | 0.7.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.7.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The fifth series of the focus chart takes the palette's green, as before (index 4 is now red). No number changes. |
     | 0.7.6 | 2026-10-24 | Chart text, axis lines and ticks no longer carry explicit colors: marimo hands the chart its dark theme on a dark surface – also under the "system" setting, which `mo.app_meta().theme` reports as light – and Vega's defaults apply on a light one; the series palette is one set, the lighter nebula tints that read on a dark surface too (the light set's deep indigo and purple are gone), and subtitles take the title's color. The style cell's `.vega-embed text` rule is gone: the charts render on canvas inside a shadow root, which no notebook stylesheet reaches. No change to the numbers. The face labels of the frame view are in the muted gray. |
