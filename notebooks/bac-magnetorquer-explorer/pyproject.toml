@@ -1,0 +1,18 @@
+[project]
+name = "bac-magnetorquer-explorer"
+version = "0.1.0"
+description = "Marimo notebook: PCB magnetorquer coil layouts on a side panel, their figures and sweeps, on bac-magnetorquer-coil"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "Build a CubeSat contributors" }]
+dependencies = [
+    "marimo>=0.14",
+    "altair>=5.4",
+    "pandas>=2.0",
+    "pyarrow>=15.0",
+    "bac-magnetorquer-coil>=0.3",  # layout, figures and drawing; a workspace member in bac-utils
+]
+
+[tool.uv.sources]
+bac-magnetorquer-coil = { workspace = true }

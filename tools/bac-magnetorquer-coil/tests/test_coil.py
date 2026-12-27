@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MIT
 import math
+import tomllib
 
 import numpy as np
 import pytest
 from bac_magnetorquer_coil import build_layout, evaluate, load_board, load_config
 from bac_magnetorquer_coil.board import import_kicad
+from bac_magnetorquer_coil.config import config_from_dict, to_toml
 from bac_magnetorquer_coil.geometry import GUARD, clearances
 from bac_magnetorquer_coil.kicad import export, fit_primitives
 from bac_magnetorquer_coil.model import ALPHA_CU, RHO_CU_20, enclosed_area, loop_inductance, path_length
@@ -205,6 +207,22 @@ def test_warnings_for_odd_layers_and_thin_margins():
     # clockwise, the vias and jogs run from the tab toward the hole at y = 0
     lay = build_layout(load_config(overrides={"coil.direction": "cw"}))
     assert any("straight run" in w for w in lay.warnings)
+
+
+def test_tab_edges_take_the_old_spelling():
+    tabs = [{"name": "a", "edge": "x-"}, {"name": "b", "edge": "XP"}]
+    assert [t.edge for t in config_from_dict({"tabs": tabs}).tabs] == ["xm", "xp"]
+    with pytest.raises(ValueError, match="'xm' or 'xp'"):
+        config_from_dict({"tabs": [{"name": "a", "edge": "left"}], "mtq_b": {"tab": ""}})
+
+
+def test_settings_survive_a_round_trip():
+    cfg = config_from_dict(
+        {"keepouts": [{"x": 32.0, "y": 40.0, "d": 3.0, "note": 'the "cell" joint'}], "mtq_b": {"tab": "", "x": 1.5}},
+        overrides={"coil.track_width": 0.33},
+    )
+    text = to_toml(cfg, {"name": "Test", "tool": "bac_magnetorquer_coil", "tool_version": "0.3.0"})
+    assert config_from_dict(tomllib.loads(text)) == cfg
 
 
 def test_unknown_setting_is_rejected():

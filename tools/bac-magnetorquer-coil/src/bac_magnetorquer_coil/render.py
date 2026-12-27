@@ -16,12 +16,14 @@ from matplotlib.patches import Circle, PathPatch  # noqa: E402
 from matplotlib.path import Path as MplPath  # noqa: E402
 
 from .geometry import MTQ_A, Layout  # noqa: E402
+from .labels import figure_label, figure_scale, setting_label  # noqa: E402
 from .model import Result  # noqa: E402
 
-# Fixed order, one hue per copper layer (top first).
-LAYER_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-INK = "#191919"
-INK_SOFT = "#666666"
+# One color per copper layer, top first: the light chart colors of the Interface
+# Design Guide 8.1 in their order, then tints of the first and the fourth.
+LAYER_COLORS = ["#0B5CAD", "#3F3F3F", "#B58F00", "#1A7F37", "#C9302C", "#8A8A8A", "#6D9DCE", "#76B287"]
+INK = "#3F3F3F"
+INK_SOFT = "#6D6D6D"
 BOARD_FILL = "#ecebe6"
 EDGE = "#8a8880"
 PAD = "#b9b7ae"
@@ -139,8 +141,8 @@ def render(lay: Layout, res: Result | None, out: str | Path, dpi: int = 200) -> 
         view_b = (bx0 - 2, bx0 - 2 + 2 * half_w, by1 + 2 - 2 * half_h, by1 + 2)
     _draw(ax_a, lay, view_a, labels=True)
     _draw(ax_b, lay, view_b, labels=True)
-    ax_a.set_title("MTQ_A terminal, vias and jogs", fontsize=9, color=INK_SOFT, loc="left")
-    ax_b.set_title("Turns around a mounting hole", fontsize=9, color=INK_SOFT, loc="left")
+    ax_a.set_title("MTQ_A Terminal, Vias and Jogs", fontsize=9, color=INK_SOFT, loc="left")
+    ax_b.set_title("Turns Around a Mounting Hole", fontsize=9, color=INK_SOFT, loc="left")
     for view in (view_a, view_b):
         ax_full.plot(
             [view[0], view[1], view[1], view[0], view[0]],
@@ -206,19 +208,23 @@ def plot_sweep(
         items = sorted(items, key=lambda r: r[x_key])
         ax.plot(
             [r[x_key] for r in items],
-            [r[metric] for r in items],
+            [r[metric] * figure_scale(metric) for r in items],
             color=LAYER_COLORS[i],
             linewidth=2,
             marker="o",
             markersize=5,
             markeredgecolor="white",
             markeredgewidth=1,
-            label=None if label is None else f"{series_key} = {label:g}",
+            label=None
+            if label is None
+            else f"{setting_label(series_key)}: {label:g}"
+            if isinstance(label, (int, float))
+            else str(label),
         )
-    ax.set_xlabel(x_key, color=INK_SOFT, fontsize=9)
-    ax.set_ylabel(metric, color=INK_SOFT, fontsize=9)
-    ax.grid(True, color="#e4e2da", linewidth=0.6)
-    ax.set_axisbelow(True)
+    ax.set_xlabel(setting_label(x_key), color=INK_SOFT, fontsize=9)
+    ax.set_ylabel(figure_label(metric), color=INK_SOFT, fontsize=9)
+    title = f"{figure_label(metric).split(' (')[0]} Against {setting_label(x_key).split(' (')[0]}"
+    ax.set_title(title, fontsize=10, color=INK, loc="left")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("left", "bottom"):

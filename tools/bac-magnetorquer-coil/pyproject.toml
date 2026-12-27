@@ -1,6 +1,6 @@
 [project]
 name = "bac-magnetorquer-coil"
-version = "0.2.0"
+version = "0.3.0"
 description = "Explore PCB magnetorquer coil layouts on a panel outline: turns that fit, resistance, dipole moment, power, drawing and KiCad preview."
 readme = "README.md"
 license = { text = "MIT" }
@@ -13,9 +13,6 @@ dependencies = [
     "rich>=13.7",
     "shapely>=2.0",
 ]
-
-[project.optional-dependencies]
-notebook = ["marimo>=0.14"]
 
 [dependency-groups]
 dev = ["pytest>=8.0"]

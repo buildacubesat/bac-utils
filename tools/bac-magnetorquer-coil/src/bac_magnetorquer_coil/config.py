@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 import copy
+import json
 import tomllib
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from pathlib import Path
 from typing import Any
+
+# Spellings of a tab edge read besides the letter form.
+EDGE_ALIASES = {"x-": "xm", "x+": "xp"}
 
 
 @dataclass
@@ -22,7 +26,7 @@ class Tab:
     """Tab on a long inside edge of the aperture, carrying a contact pad."""
 
     name: str = "a"
-    edge: str = "x-"  # "x-" or "x+" long inside edge
+    edge: str = "xm"  # "xm" or "xp" long inside edge
     along: float = 15.8  # mm from the board center along the long axis
     width: float = 8.0  # along the edge
     depth: float = 4.0  # into the aperture
@@ -106,7 +110,7 @@ class Fab:
 @dataclass
 class Config:
     board: BoardCfg = field(default_factory=BoardCfg)
-    tabs: list[Tab] = field(default_factory=lambda: [Tab(name="a", edge="x-"), Tab(name="b", edge="x+")])
+    tabs: list[Tab] = field(default_factory=lambda: [Tab(name="a", edge="xm"), Tab(name="b", edge="xp")])
     keepouts: list[Keepout] = field(default_factory=list)
     coil: Coil = field(default_factory=Coil)
     via: Via = field(default_factory=Via)
@@ -145,14 +149,17 @@ class Config:
         if len(set(names)) != len(names):
             raise ValueError("tab names must be unique")
         for t in self.tabs:
-            if t.edge not in ("x-", "x+"):
-                raise ValueError(f"tab '{t.name}': edge must be 'x-' or 'x+'")
+            t.edge = EDGE_ALIASES.get(t.edge.lower(), t.edge.lower())
+            if t.edge not in ("xm", "xp"):
+                raise ValueError(f"tab '{t.name}': edge must be 'xm' or 'xp'")
         for label, term in (("mtq_a", self.mtq_a), ("mtq_b", self.mtq_b)):
             if term.tab and term.tab not in names:
                 raise ValueError(f"{label}.tab '{term.tab}' is not a defined tab")
 
 
 _LISTS = {"tabs": Tab, "keepouts": Keepout}
+# What a saved profile carries besides the settings (Tooling Guide 2.7.1).
+PROFILE_KEYS = ("name", "tool", "tool_version", "results")
 
 
 def _fill(obj: Any, data: dict[str, Any], path: str) -> None:
@@ -223,7 +230,7 @@ def config_from_dict(
 ) -> Config:
     """Defaults, then the TOML tables, then dotted overrides. A relative board.file is taken from base_dir."""
     cfg = Config()
-    _fill(cfg, data, "")
+    _fill(cfg, {k: v for k, v in data.items() if k not in PROFILE_KEYS}, "")
     if base_dir and cfg.board.file and not Path(cfg.board.file).is_absolute():
         cfg.board.file = str(Path(base_dir) / cfg.board.file)
     for key, value in (overrides or {}).items():
@@ -238,3 +245,22 @@ def load_config(path: str | Path | None = None, overrides: dict[str, Any] | None
         with open(path, "rb") as fh:
             data = tomllib.load(fh)
     return config_from_dict(data, Path(path).parent if path else None, overrides)
+
+
+def _toml_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    return json.dumps(str(value), ensure_ascii=False)
+
+
+def to_toml(cfg: Config, header: dict[str, str] | None = None) -> str:
+    """The settings as a file ``load_config`` reads back; ``header`` adds top-level keys such as ``name``."""
+    blocks = ["\n".join(f"{k} = {_toml_value(v)}" for k, v in header.items())] if header else []
+    for key, value in cfg.to_dict().items():
+        items = value if isinstance(value, list) else [value]
+        title = f"[[{key}]]" if isinstance(value, list) else f"[{key}]"
+        for item in items:
+            blocks.append("\n".join([title, *(f"{k} = {_toml_value(v)}" for k, v in item.items() if v is not None)]))
+    return "\n\n".join(blocks) + "\n"
