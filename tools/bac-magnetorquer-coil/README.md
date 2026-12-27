@@ -1,6 +1,6 @@
-# bac-magnetorquer-coil v0.2.0
+# bac-magnetorquer-coil v0.3.0
 
-Build a CubeSat – explore PCB magnetorquer coil layouts on a panel outline. Set track width, spacing, layer count, margins and terminal positions, and get the turns that fit, resistance, current, dipole moment and power – plus a drawing, parameter sweeps and a KiCad preview board. A marimo notebook puts the same settings on sliders.
+Build a CubeSat – explore PCB magnetorquer coil layouts on a panel outline. Set track width, spacing, layer count, margins and terminal positions, and get the turns that fit, resistance, current, dipole moment and power – plus a drawing, parameter sweeps and a KiCad preview board. The notebook [bac-magnetorquer-explorer](../../notebooks/bac-magnetorquer-explorer/) puts the same settings on sliders.
 
 The default board is the XY 2U side panel: outline, aperture and M3 holes of `adcs/magnetorquer-placeholder-XY/2U` v1r2 in bac-hardware. Any other board works by pointing at its `.kicad_pcb`. The two ends of the coil are `MTQ_A` and `MTQ_B`; by default each lands on a tab on a long inside edge of the aperture.
 
@@ -17,15 +17,15 @@ The tool works without a config: the built-in defaults describe the XY 2U panel 
 
 ```
 bac-magnetorquer-coil [--config PATH] report [--set KEY=VALUE]... [--json]
-bac-magnetorquer-coil [--config PATH] render [--set KEY=VALUE]... [-o FILE] [--dpi N]
-bac-magnetorquer-coil [--config PATH] sweep --vary KEY=A:B:STEP|V1,V2 [--vary ...] [--set ...] [-o CSV] [--plot FILE] [--metric NAME]
-bac-magnetorquer-coil [--config PATH] kicad [--set KEY=VALUE]... [-o FILE]
-bac-magnetorquer-coil import-board BOARD -o JSON [--name NAME]
-bac-magnetorquer-coil boards
-bac-magnetorquer-coil [--config PATH] --init
+bac-magnetorquer-coil [--config PATH] render [--set KEY=VALUE]... [-o FILE] [--dpi N] [--dry-run]
+bac-magnetorquer-coil [--config PATH] sweep --vary KEY=A:B:STEP|V1,V2 [--vary ...] [--set ...] [-o CSV] [--plot FILE] [--metric NAME] [--dry-run]
+bac-magnetorquer-coil [--config PATH] kicad [--set KEY=VALUE]... [-o FILE] [--dry-run]
+bac-magnetorquer-coil import-board BOARD -o JSON [--name NAME] [--dry-run]
+bac-magnetorquer-coil boards | -l
+bac-magnetorquer-coil [--config PATH] --init [--dry-run]
 ```
 
-`--config` sits before the subcommand, as in the sibling tools. `--set` overrides one setting for one run and can be repeated: `--set coil.track_width=0.4 --set tabs.a.along=25`.
+`--config` sits before the subcommand, as in the sibling tools. `--set` overrides one setting for one run and can be repeated: `--set coil.track_width=0.4 --set tabs.a.along=25`. `--dry-run` computes the layout and names the files a run would write or replace; an existing output file is replaced without a question.
 
 | Command | What It Does |
 | :-- | :-- |
@@ -34,22 +34,16 @@ bac-magnetorquer-coil [--config PATH] --init
 | `sweep` | Table over one or two varied settings; `-o` for all figures as CSV, `--plot` for a line plot of `--metric`. |
 | `kicad` | Stand-alone preview board with tracks, arcs and vias on one net. |
 | `import-board` | Read Edge.Cuts and mounting holes from a `.kicad_pcb` into a board `.json` for `board.file`. |
-| `boards` | List the built-in board outlines. |
+| `boards` | List the built-in board outlines, one per line, as `-l` does. |
 
 ```sh
 bac-magnetorquer-coil sweep --vary coil.track_width=0.2:0.6:0.1 --vary coil.layers=2,4,6 \
     -o sweep.csv --plot sweep.png --metric dipole_per_sqrt_watt
 ```
 
-The notebook runs in the workspace environment:
-
-```sh
-uv run --no-sync marimo run tools/bac-magnetorquer-coil/notebook.py
-```
-
 ## 3. Settings
 
-Lengths are in millimeters from the board center, seen from the outside face, long axis up. For the XY panels +y is Zp. A board whose long axis lies along x in KiCad is turned by 90° on import. The example config lists every setting with a comment; the main ones:
+Lengths are in millimeters from the board center, seen from the outside face, long axis up. On the XY panels the upper short edge is the Zp side. A board whose long axis lies along x in KiCad is turned by 90° on import. The example config lists every setting with a comment; the main ones:
 
 | Setting | Meaning |
 | :-- | :-- |
@@ -61,7 +55,7 @@ Lengths are in millimeters from the board center, seen from the outside face, lo
 | `coil.pack` | `outer` packs the turns against the board edge (largest area), `inner` against the aperture. |
 | `coil.max_turns` | Turns per layer, 0 for as many as fit. |
 | `coil.corner_radius`, `coil.jog_length` | Smallest centerline radius; length over which a turn steps to the next. |
-| `[[tabs]]` | Tabs on the long inside edges: `edge` (`x-` or `x+`), `along`, `width`, `depth`, pad position. |
+| `[[tabs]]` | Tabs on the long inside edges: `edge` (`xm` or `xp`, the left or the right one; `x-` and `x+` are read too), `along`, `width`, `depth`, pad position. |
 | `[mtq_a]`, `[mtq_b]` | Which tab each coil end lands on. `mtq_b.tab = ""` ends the winding after full turns, next to `MTQ_A`. |
 | `[[keepouts]]` | Circles or rectangles the coil routes around, for example relief holes. |
 | `[drive]` | Voltage (5 V), driver resistance, current limit, duty, `target_dipole`. |
@@ -96,7 +90,7 @@ Lengths are in millimeters from the board center, seen from the outside face, lo
 
 ## 7. Output and Exit Codes
 
-`report --json` prints the config, the result and the clearances as one JSON object on stdout; warnings go to the table output only and are in `result.warnings`. Exit codes: 0 done, 1 no turn fits or a file could not be read or written, 2 bad arguments or settings.
+`report --json` prints the config, the result and the clearances as one JSON object on stdout and nothing else; the warnings are in `result.warnings`. `boards` and `-l` print plain names. Every other run opens with the tool and what it does and closes with a summary. Exit codes: 0 done, 1 no turn fits or a file could not be read or written, 2 bad arguments or settings.
 
 ## 8. Tests
 
@@ -110,5 +104,6 @@ The geometry tests check the clearances found in the finished layout, that every
 
 | Version | Date | Changes |
 | :-- | :-- | :-- |
+| 0.3.0 | 2026-12-27 | Reviewed against the Project & Tooling Guide 0.28. Every run opens and closes as in the sibling tools; `--dry-run` on everything that writes a file; `-l`; a replaced file is named as such; `render` and `kicad` exit 1 when no turn fits, as `report` does. Tab edges are `xm` and `xp`, with `x-` and `x+` still read. Labels in Title Case, tables from `bac-common`, the sweep table fits 80 columns, plots carry names and units in place of keys, drawings use the shared chart colors. Settings files may carry `name`, `tool`, `tool_version` and `[results]`. The notebook moved to `notebooks/bac-magnetorquer-explorer`; the `notebook` extra is gone. No figure changes. |
 | 0.2.0 | 2026-12-08 | Coil ends named `MTQ_A` and `MTQ_B` (`[mtq_a]`, `[mtq_b]`); 5 V default; `drive.target_dipole` with the share reached at the hot end; command line on `bac-common` with `--config` before the subcommand and `--init`; American spelling. |
 | 0.1.0 | 2026-12-08 | First version: turns around mounting holes and keepouts, one spiral per layer with vias, tabs and terminals, electrical and magnetic figures, drawing, sweeps, KiCad preview, notebook. |

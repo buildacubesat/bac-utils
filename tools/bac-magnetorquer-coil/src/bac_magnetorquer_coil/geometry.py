@@ -214,7 +214,7 @@ def _material(
     aperture = unary_union(board.apertures)
     ax0, _, ax1, _ = max(board.apertures, key=lambda a: a.area).bounds
     for t in cfg.tabs:
-        if t.edge == "x-":
+        if t.edge == "xm":
             shape = box(ax0 - 0.5, t.along - t.width / 2, ax0 + t.depth, t.along + t.width / 2)
             pads[t.name] = (ax0 + t.pad_inset, t.along)
         else:

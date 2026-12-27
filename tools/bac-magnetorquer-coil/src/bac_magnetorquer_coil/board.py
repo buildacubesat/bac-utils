@@ -2,7 +2,7 @@
 """Board outline: read Edge.Cuts from a KiCad board, or load a stored preset.
 
 Coordinates are mm from the board center, y up, long axis along y
-(for the XY panels: +y = Zp, seen from the outside face).
+(for the XY panels the Yp edge here is the Zp side, seen from the outside face).
 """
 
 from __future__ import annotations

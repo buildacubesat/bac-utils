@@ -41,7 +41,8 @@ def test_report_json_carries_config_and_result():
 def test_report_table_names_the_target_and_warns():
     result = call("report", *FEW, "--set", "coil.layers=3")
     assert result.exit_code == 0, result.output
-    assert "Dipole moment" in result.stdout and "Target" in result.stdout
+    assert "Dipole Moment" in result.stdout and "Target" in result.stdout
+    assert __version__ in result.stdout and "Warnings" in result.stdout  # opening and summary
     assert "MTQ_B pad" in result.stdout
 
 
@@ -50,6 +51,7 @@ def test_bad_settings_exit_2():
     assert call("report", "--set", "coil.pack=middle").exit_code == 2
     assert call("report", "--set", "nonsense").exit_code == 2
     assert call("sweep", "--vary", "coil.layers").exit_code == 2
+    assert call("sweep", "--vary", "coil.layers=2", "--metric", "nonsense").exit_code == 2
 
 
 def test_no_turn_fits_exits_1():
@@ -87,5 +89,24 @@ def test_render_kicad_and_sweep_write_files(tmp_path):
     assert plot.exists()
 
 
+def test_dry_run_writes_nothing(tmp_path):
+    for argv in (
+        ("render", "-o", "coil.png", "--dry-run", *FEW),
+        ("--dry-run", "kicad", "-o", "coil.kicad_pcb", *FEW),
+        ("sweep", "--vary", "coil.layers=2,4", "-o", "sweep.csv", "--plot", "sweep.png", "--dry-run", *FEW),
+        ("--config", "xy-2u.toml", "--dry-run", "--init"),
+    ):
+        result = call(*argv)
+        assert result.exit_code == 0, result.output
+        assert "Would write" in result.stdout
+    assert not [p for p in tmp_path.iterdir() if p.is_file()]
+
+
+def test_a_replaced_file_is_named_as_such():
+    assert "Wrote" in call("kicad", *FEW).stdout
+    assert "Replaced" in call("kicad", *FEW).stdout
+
+
 def test_boards_lists_the_preset():
-    assert "magnetorquer-xy-2u-v1r2" in call("boards").stdout
+    for argv in ("boards", "-l"):
+        assert call(argv).stdout.split() == ["magnetorquer-xy-2u-v1r2"]

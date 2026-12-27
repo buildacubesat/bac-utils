@@ -6,7 +6,7 @@ from .config import Config, config_from_dict, load_config
 from .geometry import Layout, build_layout
 from .model import Result, evaluate
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "Board",
     "Config",

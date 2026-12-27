@@ -1,6 +1,7 @@
 # bac-magnetorquer-coil.toml
-# Build a CubeSat – example parameters for the XY 2U side panel.
-# All lengths in mm, seen from the outside face, long axis up (+y = Zp),
+# Build a CubeSat – bac-magnetorquer-coil configuration, XY 2U side panel
+#
+# All lengths in mm, seen from the outside face, long axis up (toward Zp),
 # measured from the board center. Every value can also be overridden on the
 # command line: --set coil.track_width=0.25
 
@@ -12,7 +13,7 @@ preset = "magnetorquer-xy-2u-v1r2"   # outline, aperture and M3 holes of the pla
 # Tabs on the long inside edges of the aperture. Each carries one contact pad.
 [[tabs]]
 name = "a"
-edge = "x-"          # "x-" or "x+"
+edge = "xm"          # "xm" or "xp", the left or the right long edge
 along = 15.8         # position along the long axis
 width = 8.0
 depth = 4.0          # how far the tab reaches into the aperture
@@ -21,7 +22,7 @@ pad_diameter = 1.5
 
 [[tabs]]
 name = "b"
-edge = "x+"
+edge = "xp"
 along = 15.8
 width = 8.0
 depth = 4.0

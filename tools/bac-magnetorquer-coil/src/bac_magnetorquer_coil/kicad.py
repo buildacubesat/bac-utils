@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import __version__
 from .geometry import MTQ_A, Layout
 from .render import layer_name
 
@@ -187,7 +188,7 @@ def export(lay: Layout, out: str | Path, origin: tuple[float, float] = (210.0, 1
         "(kicad_pcb",
         "\t(version 20240108)",
         '\t(generator "bac_magnetorquer_coil")',
-        '\t(generator_version "0.1")',
+        f'\t(generator_version "{__version__}")',
         f"\t(general\n\t\t(thickness {lay.board.thickness:g})\n\t\t(legacy_teardrops no)\n\t)",
         '\t(paper "A3")',
         "\t(title_block",
