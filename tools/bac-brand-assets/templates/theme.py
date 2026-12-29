@@ -3,7 +3,7 @@
 
 pptxgenjs sets the theme fonts but hard-codes Office's palette, so scheme colors resolve to
 Office blue and orange until the deck's own colors are written into ppt/theme/theme1.xml.
-python theme.py bac-slides-template-v1r1.pptx
+python theme.py bac-slides-template-v1r3.pptx
 """
 
 import json

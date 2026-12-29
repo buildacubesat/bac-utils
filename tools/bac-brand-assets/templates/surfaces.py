@@ -17,7 +17,7 @@ html,body{margin:0;background:transparent}
   border:2px solid rgba(14,149,148,.42);border-radius:20px;
   background:
     linear-gradient(rgba(14,149,148,.08) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(14,149,148,.08) 2px, transparent 2px), #101421;
+    linear-gradient(90deg, rgba(14,149,148,.08) 2px, transparent 2px), #171320;
   background-size:48px 48px;
   box-shadow:inset 0 0 56px rgba(14,149,148,.16), inset 0 0 136px rgba(36,27,63,.30);}
 .vp::before{content:"";position:absolute;inset:22px;border:2px solid rgba(105,208,225,.24);border-radius:20px}

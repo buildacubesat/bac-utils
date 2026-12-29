@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Build a CubeSat slides template v1r2 – 16:9, layouts in the master, one sample slide per layout.
-// python marks.py && python surfaces.py && node slides.js && python theme.py bac-slides-template-v1r2.pptx
+// Build a CubeSat slides template v1r3 – 16:9, layouts in the master, one sample slide per layout.
+// python marks.py && python surfaces.py && node slides.js && python theme.py bac-slides-template-v1r3.pptx
 // nebula.jpg (1920 × 1080) is a source file kept beside this script.
 //
 // The language comes from the BAC Reference Gallery (document family, Dev Kit product sheet), the
@@ -36,15 +36,15 @@ const TEAL_INK = "007878", VIOLET_INK = "6E4BE8", ROSE_INK = "B8396B";
 // Mission paper well (§7, surface 2) flattened for pptx: white 42 % over paper, edge rgba(36,27,63,.14).
 const WELL = "FCFBFA", WELL_EDGE = "DBD9DC", PAPER_FAINT = "E0DEDB";
 // The viewport's panel color, for dark cards on the nebula.
-const VIEWPORT_INK = "101421";
+const VIEWPORT_INK = "171320";
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_16x9"; // 10 × 5.625 in
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.author = "nihil.space GmbH";
 pres.company = "Build a CubeSat";
-pres.title = "Build a CubeSat slides template v1r2";
-pres.subject = "Build a CubeSat slides template v1r2. The marks are BAC Marks of nihil.space GmbH (BAC Trademark Policy).";
+pres.title = "Build a CubeSat slides template v1r3";
+pres.subject = "Build a CubeSat slides template v1r3. The marks are BAC Marks of nihil.space GmbH (BAC Trademark Policy).";
 
 const W = 10, H = 5.625, M = 0.5;
 const png = (f) => "image/png;base64," + fs.readFileSync(f).toString("base64");
@@ -285,7 +285,7 @@ s.addText("2027-Q1", { x: HC.x + 0.3, y: HC.y + 0.9, w: HC.w - 0.6, h: 0.9, font
 s.addText("Dev Kit v1 ships", { x: HC.x + 0.3, y: HC.y + 1.85, w: HC.w - 0.6, h: 0.3, fontSize: T.small, color: "FFFFFF", margin: 0, isTextBox: true, objectName: "Hero card label" });
 const stats = [["6'836", "Subscribers", "YouTube · 2026-10"], ["83\u202f%", "Ages 25–44", "Audience"], ["12", "Boards released", "Open hardware"], ["2U", "Form factor", "Dev Kit v1"]];
 stats.forEach(([n, label, sub], i) => {
-  const col = i % 2, row = Math.floor(i / 2), w = 2.75, h = 1.17;
+  const col = i % 2, row = Math.floor(i / 2), w = 2.625, h = 1.17;
   const x = HC.x + HC.w + 0.25 + col * (w + 0.2), y = BODY_TOP + row * (h + 0.16);
   const accent = [TEAL, VIOLET, ROSE, TEAL][i];
   s.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.1, fill: { color: WELL }, line: { color: WELL_EDGE, width: 0.75 }, objectName: `Stat ${i + 1}` });
@@ -373,7 +373,7 @@ s = add("BLANK");
 s.addText("Blank layout – for full-bleed images, diagrams and charts composed by hand.", { x: M, y: 2.5, w: W - 2 * M, h: 0.6, fontSize: T.small, color: MUTED, align: "center", isTextBox: true, objectName: "Hint" });
 
 (async () => {
-  const file = "bac-slides-template-v1r2.pptx";
+  const file = "bac-slides-template-v1r3.pptx";
   await pres.writeFile({ fileName: file });
   fs.writeFileSync("theme.json", JSON.stringify(THEME, null, 2));
   console.log("wrote", file, "– now run: python theme.py", file);

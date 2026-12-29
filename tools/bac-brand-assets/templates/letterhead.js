@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Build a CubeSat letterhead v1r1 – A4, English and German. python marks.py && node letterhead.js
+// Build a CubeSat letterhead v1r2 – A4, English and German. python marks.py && node letterhead.js
 //
 // Ops surface (Identity Guide §7): white paper, a monochrome hierarchy, no decoration beyond the
 // brand's own marks – the logo, and the kicker (the short BAC Yellow dash) before a mono eyebrow.
@@ -35,10 +35,9 @@ const label = (text) => mono(text.toUpperCase(), { color: MUTED });
 
 const L = {
   en: {
-    file: "bac-letterhead-en-v1r1.docx", title: "Build a CubeSat letterhead v1r1 (English)",
+    file: "bac-letterhead-en-v1r2.docx", title: "Build a CubeSat letterhead v1r2 (English)",
     address: ["c/o nihil.space GmbH", "Egghölzlistrasse 20", "3006 Bern, Switzerland"],
-    // The placeholder is part of the released v1r1 file; the next revision respells it. convention-check: allow S2
-    recipient: ["Recipient name", "Organisation", "Street and number", "0000 City"], // convention-check: allow S2
+    recipient: ["Recipient name", "Organization", "Street and number", "0000 City"],
     meta: [["Date", "Bern, 2026-10-27"], ["Reference", "BAC-2026-001"], ["Contact", "hello@buildacubesat.space"]],
     eyebrow: "OFFER · DEV KIT V1",
     subject: "Subject line in one sentence",
@@ -52,7 +51,7 @@ const L = {
     page: "Page ", of: " of ",
   },
   de: {
-    file: "bac-letterhead-de-v1r1.docx", title: "Build a CubeSat Briefpapier v1r1 (Deutsch)",
+    file: "bac-letterhead-de-v1r2.docx", title: "Build a CubeSat Briefpapier v1r2 (Deutsch)",
     address: ["c/o nihil.space GmbH", "Egghölzlistrasse 20", "3006 Bern, Schweiz"],
     recipient: ["Name der Empfängerin oder des Empfängers", "Organisation", "Strasse und Nummer", "0000 Ort"], // German. convention-check: allow S2
     meta: [["Datum", "Bern, 2026-10-27"], ["Referenz", "BAC-2026-001"], ["Kontakt", "hello@buildacubesat.space"]],
@@ -141,7 +140,7 @@ function build(lang) {
   ];
 
   const doc = new Document({
-    creator: "nihil.space GmbH", title: t.title, description: "Build a CubeSat letterhead v1r1. The logo is a BAC Mark of nihil.space GmbH (BAC Trademark Policy).",
+    creator: "nihil.space GmbH", title: t.title, description: "Build a CubeSat letterhead v1r2. The logo is a BAC Mark of nihil.space GmbH (BAC Trademark Policy).",
     styles: { default: { document: { run: { font: BODY, size: 21, color: TEXT } } } },
     sections: [{
       properties: { page: {
