@@ -116,6 +116,7 @@ Contributions are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md) for how cha
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.43.1 | 2026-12-29 | `bac-reference-gallery` v0.6.1: the product sheet's viewport on `--mission-viewport-bg` (#171320); the slides template v1r3 and the letterhead v1r2 follow. |
 | 0.43.0 | 2026-12-27 | `bac-magnetorquer-coil` v0.3.0, reviewed against the Project & Tooling Guide 0.28: opening and summary on every run, `--dry-run`, `-l`, tab edges `xm` and `xp`, labels in Title Case. Its notebook moves to `notebooks/` as `bac-magnetorquer-explorer` v0.1.0, with settings files, a sweep chart, a report and tests. No figure changes. |
 | 0.42.0 | 2026-12-27 | The BAC reference orbit moves to 525 km Sun-synchronous, 97.5°, LTAN 10:30 (was 500 km, 97.4°, LTDN 10:30) in the four mission notebooks, one orbit for every BAC tool: `bac-link-budget` v0.7.9, `bac-optical-payload` v0.7.9, `bac-power-budget` v0.5.9, `bac-orbital-lifetime` v0.2.10. The BAC profiles, the panel defaults, the tests and the READMEs move; the generic profiles keep their own orbits. The profile key stays `ltdn_hours`, now 22.5. |
 | 0.41.0 | 2026-12-26 | `bac-magnetorquer-coil` v0.2.0 comes in as `tools/bac-magnetorquer-coil`: PCB magnetorquer coil layouts on a panel outline, with figures, drawing, sweeps, a KiCad preview and a notebook. The figures come from a model; nothing is measured yet. |

@@ -108,6 +108,7 @@ The renderer (`src/`, `pyproject.toml`, `tests/`) is MIT. The stylesheets in `cs
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.6.1 | 2026-12-29 | The product sheet's viewport takes `--mission-viewport-bg` (#171320, Identity Guide §7) instead of a literal #101421. |
 | 0.6.0 | 2026-11-28 | The page `data-visualisation` is `data-visualization` now – file, index and reference map. American spelling in the pages' text and the stylesheets' comments. |
 | 0.5.2 | 2026-10-30 | The symbol is the generated `bac-symbol-currentcolor-v4r1.svg` from bac-design, copied unchanged, in place of the hand-made `bac-symbol.svg` (same geometry, an older description and an embedded C2PA manifest). American spelling in this README and `LICENSE.md`. |
 | 0.5.1 | 2026-10-30 | The identity overview carries the slogan as "Space for everyone." (Identity Guide 1.3). |
