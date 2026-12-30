@@ -35,11 +35,14 @@ from . import TOOL_NAME, __version__, bom
 from . import render as bac_render
 from .config import LEGACY_FIELDS, Settings
 from .freeze import COPY_IGNORE, freeze_project, target_dir
-from .project import Plan, normalize_export_names, rewrite_gbrjob
+from .panel import AUTO, find_kikit, find_preset, panelize, read_preset
+from .placement import compare, schematic_dnp, write_marked
+from .project import Plan, board_dir, is_frozen, normalize_export_names, rewrite_gbrjob
 from .qr import insert_qr_file, substitute_variables
 from .runner import Runner, Tools
+from .summary import Facts, write_summary
 
-__all__ = ["Context", "Stage", "STAGES", "STAGE_NAMES", "select_stages", "kb"]
+__all__ = ["Context", "Stage", "STAGES", "STAGE_NAMES", "panel_stages", "select_stages", "kb"]
 
 # Render: the board view at these angles, cropped to the board, padded and resized to a 720 px square. The
 # size, zoom and preset are the kicad engine's; the bac engine frames the same way inside bac_cad_preview.
@@ -85,10 +88,15 @@ class Context:
     freeze: str = ""  # --freeze: the build to write a frozen project for, or ""
     render: str = "bac"  # the render engine: bac (bac_cad_preview on the GLB export) or kicad (kicad-cli pcb render)
     mask: str = "default"  # the bac engine's solder mask: default (green), board (the stackup's) or a color
+    panel: str = ""  # --panel: a KiKit preset file, "auto" for the one beside the board, or ""
     spinner: Callable[[str], object] = field(default=lambda message: _NoSpinner())
     board: Path | None = None  # the board the stages export: the project's, or the QR stage's copy
     failed: set[str] = field(default_factory=set)  # names of the stages that failed so far in this project
     shown: str | None = None  # a stage may name its output when it differs from the plan's placeholder
+    warnings: list[str] = field(default_factory=list)  # what the running stage has to say besides its note
+    panel_dir: Path | None = None  # the panel project the panel stage wrote
+    facts: Facts = field(default_factory=Facts)  # what the stages so far found out, for the release summary
+    marked: Path | None = None  # the board with the schematic's DNP parts marked, once compared
 
     def __post_init__(self) -> None:
         if self.board is None:
@@ -391,7 +399,9 @@ def stage_bom(ctx: Context) -> str:
         plan.bom_jlcpcb_csv,
         plan.bom_issues_csv,
     )
-    ctx.shown = f"{plan.sch_base}-bom{{,-dev,-flight,-jlcpcb,-issues}}.csv"
+    ctx.shown = f"{plan.base}-bom{{,-dev,-flight,-jlcpcb,-issues}}.csv"
+    ctx.facts.bom = summary.note()
+    ctx.facts.catalogs = {k: v for k, v in ctx.catalog.versions.items() if v}
     return summary.note()
 
 
@@ -527,14 +537,46 @@ def stage_drills(ctx: Context) -> str:
     return count(plan.drill_dir)
 
 
+def _marked_board(ctx: Context) -> Path:
+    """The board to place parts from: a copy with the schematic's DNP parts marked when the two disagree."""
+    assert ctx.board is not None
+    if ctx.plan.project.sch_file is None:
+        return ctx.board
+    if ctx.marked is None:
+        netlist = _work(ctx) / "dnp-netlist.xml"
+        ctx.run(
+            [
+                ctx.tools.kicad_cli, "sch", "export", "netlist", "--output", str(netlist),
+                "--format", "kicadxml", str(ctx.plan.project.sch_file),
+            ]
+        )  # fmt: skip
+        if ctx.run.dry_run:
+            return ctx.board
+        found = compare(schematic_dnp(netlist), ctx.board)
+        ctx.marked = ctx.board
+        if found.schematic:
+            ctx.marked = write_marked(ctx.board, found.schematic, _work(ctx) / "marked")
+            ctx.warnings.append(
+                f"DNP in the schematic but not on the board, left out here: {', '.join(found.schematic)}. "
+                "Run Update PCB from Schematic."
+            )
+        if found.board:
+            ctx.warnings.append(
+                f"DNP on the board but fitted in the schematic, so in the BOM only: {', '.join(found.board)}. "
+                "Run Update PCB from Schematic."
+            )
+    return ctx.marked
+
+
 def stage_centroid(ctx: Context) -> str:
     plan = ctx.plan
     if not ctx.run.dry_run:
         _fresh(plan.centroid_dir)
+    board = _marked_board(ctx)
     ctx.run(
         [
             ctx.tools.kicad_cli, "pcb", "export", "pos", "--output", str(plan.centroid_pos), "--format", "ascii",
-            "--units", "mm", "--side", "both", "--smd-only", "--exclude-dnp", "--use-drill-file-origin", _board(ctx),
+            "--units", "mm", "--side", "both", "--smd-only", "--exclude-dnp", "--use-drill-file-origin", str(board),
         ]
     )  # fmt: skip
     return "" if ctx.run.dry_run else kb(plan.centroid_pos)
@@ -602,6 +644,41 @@ def stage_zip(ctx: Context) -> str:
     return f"{n} files, {kb(zip_path)}, renamed {len(g)} gerber · {len(d)} drill"
 
 
+def stage_panel(ctx: Context) -> str:
+    """The panel project from the board's KiKit preset; its own fabrication set follows (see ``cli``)."""
+    plan = ctx.plan
+    kicad_dir = plan.project.kicad_dir
+    if is_frozen(kicad_dir):  # it would replace the panel of the board's own project, which has the same name
+        raise ConfigError("A frozen project is not panelized.", "Give the board's own project folder.")
+    if "qr" in ctx.failed:
+        raise ExternalToolError("Not panelizing: the QR code failed.", "The panel would be made without the code.")
+    path = find_preset(kicad_dir, board_dir(kicad_dir)) if ctx.panel in ("", AUTO) else Path(ctx.panel)
+    preset = read_preset(path)
+    target = kicad_dir.parent / f"{plan.base}-panelized-{preset.size}"
+    ctx.shown = f"{target.name}/"
+    kikit = find_kikit(ctx.settings.kikit)
+    board = _marked_board(ctx)
+    with ctx.spinner("Panelizing the board"):
+        panelize(ctx.run, kikit, preset.path, board, target, _work(ctx) / "panel", project=kicad_dir.name)
+    ctx.panel_dir = target
+    ctx.facts.panel = preset.size
+    return f"{preset.boards} board{'s' if preset.boards != 1 else ''}, {preset.path.name}"
+
+
+def stage_summary(ctx: Context) -> str:
+    """A draft of the release summary; one that exists is the author's and stays."""
+    path = ctx.plan.summary_md
+    ctx.shown = str(path)
+    if path.exists():
+        return "exists, left as it is"
+    if ctx.failed:  # a draft is written once, so not from half a run
+        raise ExternalToolError(f"Not drafting: {', '.join(sorted(ctx.failed))} failed.", "Fix it and run again.")
+    if ctx.run.dry_run:
+        return "draft"
+    write_summary(path, ctx.plan, ctx.facts)
+    return "draft, the text in [brackets] is yours"
+
+
 @dataclass(frozen=True)
 class Stage:
     name: str
@@ -609,7 +686,7 @@ class Stage:
     run: Callable[[Context], str]
     output: Callable[[Plan], str]  # what the stage line names
     needs_schematic: bool = False
-    opt_in: bool = False  # runs only when asked for (--ibom, --qr)
+    opt_in: bool = False  # runs only when asked for (--ibom, --qr, --panel, …)
 
 
 STAGES: tuple[Stage, ...] = (
@@ -632,13 +709,38 @@ STAGES: tuple[Stage, ...] = (
     Stage("centroid", "Centroid", stage_centroid, lambda p: f"centroid/{p.centroid_pos.name}"),
     Stage("step", "STEP", stage_step, lambda p: p.step_file.name),
     Stage("zip", "Zip", stage_zip, lambda p: f"{p.base}-<YYYY-MM-DD-HH-MM>.zip"),
+    Stage("panel", "Panel", stage_panel, lambda p: f"{p.base}-panelized-<NxM>/", needs_schematic=True, opt_in=True),
+    Stage("summary", "Summary", stage_summary, lambda p: str(p.summary_md), needs_schematic=True, opt_in=True),
 )
 STAGE_NAMES = tuple(s.name for s in STAGES)
 
 
-def select_stages(only: set[str], skip: set[str], *, ibom: bool, qr: bool, freeze: bool = False) -> list[Stage]:
-    """The stages of this run, in order. Opt-in stages run when asked for or named in ``--only``."""
-    wanted = {"ibom": ibom, "qr": qr, "freeze": freeze}
+def panel_stages(only: set[str], skip: set[str]) -> list[Stage]:
+    """The fabrication set of a panel made in this run: the board-only stages ``--only`` and ``--skip`` leave.
+
+    An ``--only`` that names none of them, such as ``--only panel``, means all.
+    """
+    stages = [s for s in STAGES if not s.needs_schematic and not s.opt_in and s.name not in skip]
+    return [s for s in stages if s.name in only] or stages
+
+
+def select_stages(
+    only: set[str],
+    skip: set[str],
+    *,
+    ibom: bool,
+    qr: bool,
+    freeze: bool = False,
+    panel: bool = False,
+    summary: bool = False,
+) -> list[Stage]:
+    """The stages of this run, in order. Opt-in stages run when asked for or named in ``--only``.
+
+    A panel is made from the board with its QR code, so ``--only panel`` brings a requested ``qr`` along.
+    """
+    if qr and "panel" in only:
+        only = only | {"qr"}
+    wanted = {"ibom": ibom, "qr": qr, "freeze": freeze, "panel": panel, "summary": summary}
     out = []
     for s in STAGES:
         if only and s.name not in only:

@@ -28,7 +28,7 @@ from bac_common.catalog import Catalog, Resolved
 from bac_common.errors import ConfigError, ExternalToolError
 from bac_common.sexp import Atom, Edit, Node, line_indent, quoted
 
-__all__ = ["FIELDS", "Frozen", "freeze_project", "target_dir"]
+__all__ = ["FIELDS", "Frozen", "freeze_project", "reference_of", "set_dnp_footprint", "target_dir"]
 
 FIELDS = ("Manufacturer PN", "LCSC", "Digikey")  # written in this order after the last property
 # Folders and files a project copy does not need (the QR stage's list): KiCad's backups, caches, locks and
@@ -72,7 +72,7 @@ def target_dir(kicad_dir: Path, stem: str, build: str) -> Path:
     return kicad_dir.parent / f"{stem}-frozen-{build}"
 
 
-def _reference(node: Node) -> str:
+def reference_of(node: Node) -> str:
     for prop in node.children("property"):
         if prop.value(1) == "Reference":
             return prop.value(2)
@@ -188,7 +188,7 @@ def _set_dnp_symbol(text: str, node: Node, edits: list[Edit]) -> bool:
     return True
 
 
-def _set_dnp_footprint(text: str, node: Node, edits: list[Edit]) -> bool:
+def set_dnp_footprint(text: str, node: Node, edits: list[Edit]) -> bool:
     attr = node.child("attr")
     if attr is not None:
         atoms = attr.atoms()[1:]
@@ -290,7 +290,7 @@ def freeze_project(
         text, root = sexp.parse_file(sch)
         edits: list[Edit] = []
         for node in root.children("symbol"):
-            ref = _reference(node)
+            ref = reference_of(node)
             if not ref or ref.startswith("#"):
                 continue
             if ref in excluded:  # not in this build: DNP, its fields as they are
@@ -311,12 +311,12 @@ def freeze_project(
         text, root = sexp.parse_file(pcb)
         edits = []
         for node in root.children("footprint"):
-            ref = _reference(node)
+            ref = reference_of(node)
             if not ref:
                 continue
             placed.add(ref)
             if ref in excluded:
-                _set_dnp_footprint(text, node, edits)
+                set_dnp_footprint(text, node, edits)
                 continue
             r = by_ref.get(ref)
             if r is not None and _set_fields(text, node, _fields_for(r), edits, board=True):

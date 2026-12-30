@@ -11,9 +11,13 @@ The naming scheme of every artifact is ``<prefix>-<subsystem>-<name>-<vXrY>``:
   board's) without the prefix and the trailing ``-v<N>`` token, then the
   title block's title, then the parent folder – so ``bac-deployment-switch-v1``
   gives ``deployment-switch``, never a doubled ``bac-inhibit-bac-...``;
-* ``vXrY`` is the ``v`` token of the title block's title plus the ``rev``
-  field, normalized (``v1`` + ``2`` → ``v1r2``), with an optional patch
-  revision appended (``v1r2.1``).
+* ``vXrY`` is the board's: the ``v`` token of its title block's title (else
+  of the project's file name) plus the ``rev`` field, normalized (``v1`` +
+  ``2`` → ``v1r2``), with an optional patch revision appended (``v1r2.1``).
+  Every artifact of a run carries it, the schematic's too: a release has one
+  revision, and the board is what gets built.
+
+A panel project named ``…-panelized-<N>x<M>`` keeps that suffix behind the tag.
 """
 
 from __future__ import annotations
@@ -35,9 +39,13 @@ __all__ = [
     "Project",
     "Plan",
     "discover",
+    "board_dir",
     "release_dir",
     "read_titleblock",
     "extract_v_from_title",
+    "extract_v_from_stem",
+    "is_frozen",
+    "is_vr_tag",
     "normalize_r",
     "make_vr_tag",
     "apply_patch_rev",
@@ -107,18 +115,39 @@ def extract_v_from_title(title: str) -> str | None:
     return f"v{m.group(1)}" if m else None
 
 
+_PANELIZED = re.compile(r"(?i)-panelized-\d+x\d+$")
+_STEM_VERSION = re.compile(r"(?i)(?:^|[-_ ])v(\d+(?:\.\d+)*)(?:r\d+(?:\.\d+)*)?$")
+_FULL_TAG = re.compile(r"(?i)^v\s*(\d+(?:\.\d+)*)[-_ ]*r\s*(\d+(?:\.\d+)*)$")
+_CLEAN_TAG = re.compile(r"v\d+(?:\.\d+)*r\d+(?:\.\d+)*")
+
+
+def extract_v_from_stem(stem: str) -> str | None:
+    """``bac-dsw-v1`` and ``bac-dsw-v1r2-panelized-5x5`` → ``v1``."""
+    m = _STEM_VERSION.search(_PANELIZED.sub("", stem))
+    return f"v{m.group(1)}" if m else None
+
+
+def is_vr_tag(tag: str) -> bool:
+    """``v1r2`` and ``v2r2.1`` are; ``v1``, ``r-draft`` and ``v-unknownr-unknown`` are not."""
+    return _CLEAN_TAG.fullmatch(tag) is not None
+
+
 def normalize_r(rev: str) -> str:
-    """``1``, ``r1``, ``R 1`` → ``r1``; anything else becomes a safe ``r-<text>`` or ``r-unknown``."""
+    """``1``, ``r1``, ``R 1`` → ``r1``, ``2.1`` → ``r2.1``; other text becomes ``r-<text>`` or ``r-unknown``."""
     s = rev.strip()
-    m = re.match(r"(?i)^r?\s*(\d+)$", s)
+    m = re.match(r"(?i)^r?\s*(\d+)((?:\.\d+)*)$", s)
     if m:
-        return f"r{int(m.group(1))}"
+        return f"r{int(m.group(1))}{m.group(2)}"
     safe = re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-")
     return f"r-{safe}" if safe else "r-unknown"
 
 
-def make_vr_tag(title: str | None, rev: str | None) -> str:
-    v = extract_v_from_title(title) if title else None
+def make_vr_tag(title: str | None, rev: str | None, stem: str = "") -> str:
+    """The tag of a title block. A ``rev`` of ``v2r2.1`` is the whole tag; ``stem`` gives the ``v`` a title lacks."""
+    full = _FULL_TAG.match(rev.strip()) if rev else None
+    if full:
+        return f"v{full.group(1)}r{full.group(2)}"
+    v = (extract_v_from_title(title) if title else None) or extract_v_from_stem(stem)
     r = normalize_r(rev) if rev else None
     if v and r:
         return f"{v}{r}"
@@ -133,7 +162,7 @@ def apply_patch_rev(tag: str, patch: int | None) -> str:
 # Names
 # ---------------------------------------------------------------------------
 
-_VERSION_SUFFIX = re.compile(r"(?i)(?:^|[-_ ])v\d+(?:\.\d+)*(?:r\d+)?$")
+_VERSION_SUFFIX = _STEM_VERSION
 
 
 def detect_subsystem(kicad_dir: Path, hardware_root: str) -> str | None:
@@ -170,7 +199,8 @@ def board_name(
     """The project's name without prefix and version token. Stem first, title second, folder last."""
     for stem in (pro_stem, pcb_stem):
         if stem:
-            candidate = _strip_prefixes(_VERSION_SUFFIX.sub("", stem), prefix, subsystem).strip("-_ ")
+            bare = _VERSION_SUFFIX.sub("", _PANELIZED.sub("", stem))
+            candidate = _strip_prefixes(bare, prefix, subsystem).strip("-_ ")
             if candidate:
                 return candidate
     if title:
@@ -269,7 +299,7 @@ def layer_file_tokens(pcb_text_root: sexp.Node) -> dict[str, str]:
 # Export renaming
 # ---------------------------------------------------------------------------
 
-_LEFTOVER_TOKENS = re.compile(r"(?i)(?<![a-z0-9])(?:v\d+(?:\.\d+)*(?:r\d+)?|r\d+)(?![a-z0-9])")
+_LEFTOVER_TOKENS = re.compile(r"(?i)(?<![a-z0-9])(?:v\d+(?:\.\d+)*(?:r\d+(?:\.\d+)*)?|r\d+(?:\.\d+)*)(?![a-z0-9])")
 
 
 def normalize_export_names(folder: Path, stems: list[str], target: str, tokens: dict[str, str]) -> dict[str, str]:
@@ -354,6 +384,22 @@ class Project:
     def stem(self) -> str:
         return (self.pro_file or self.pcb_file).stem
 
+    @property
+    def panelized(self) -> str:
+        """``-panelized-5x5`` for a panel project named that way, else empty."""
+        m = _PANELIZED.search(self.stem)
+        return m.group(0).lower() if m else ""
+
+    @property
+    def pcb_tag(self) -> str:
+        """The board title block's own tag."""
+        return make_vr_tag(self.pcb_title.title, self.pcb_title.rev, self.stem)
+
+    @property
+    def sch_tag(self) -> str:
+        """The schematic title block's own tag, for comparison; the board's for a panel."""
+        return self.pcb_tag if self.panel else make_vr_tag(self.sch_title.title, self.sch_title.rev, self.stem)
+
 
 def _pick(kicad_dir: Path, suffix: str, preferred_stem: str | None, required: bool) -> Path | None:
     candidates = sorted(p for p in kicad_dir.glob(f"*{suffix}") if not p.name.startswith("."))
@@ -404,18 +450,21 @@ class Plan:
     project: Project
     name: str
     prefix: str  # bac-inhibit-
-    pcb_tag: str
-    sch_tag: str
+    tag: str  # v1r1, on every artifact
     out_dir: Path
+    summary_md: Path  # the release summary of --release-summary
+    subsystem: str | None = None
+    org: str = "bac"  # the prefix alone
+
+    @property
+    def release_tag(self) -> str:
+        """``inhibit-deployment-switch-v1r1`` – the git tag of the release: ``base`` without the prefix."""
+        return self.base.removeprefix(f"{self.org}-")
 
     @property
     def base(self) -> str:
         """``bac-inhibit-deployment-switch-v1r1`` – the stem every artifact shares."""
-        return f"{self.prefix}{self.name}-{self.pcb_tag}"
-
-    @property
-    def sch_base(self) -> str:
-        return f"{self.prefix}{self.name}-{self.sch_tag}"
+        return f"{self.prefix}{self.name}-{self.tag}{self.project.panelized}"
 
     @property
     def work_dir(self) -> Path:
@@ -443,23 +492,23 @@ class Plan:
 
     @property
     def schematic_pdf(self) -> Path:
-        return self.out_dir / f"{self.sch_base}-schematic.pdf"
+        return self.out_dir / f"{self.base}-schematic.pdf"
 
     @property
     def bom_csv(self) -> Path:
-        return self.out_dir / f"{self.sch_base}-bom.csv"
+        return self.out_dir / f"{self.base}-bom.csv"
 
     def bom_build_csv(self, grade: str) -> Path:
         """The catalog-resolved BOM of one grade: ``…-bom-dev.csv``, ``…-bom-flight.csv``."""
-        return self.out_dir / f"{self.sch_base}-bom-{grade}.csv"
+        return self.out_dir / f"{self.base}-bom-{grade}.csv"
 
     @property
     def bom_jlcpcb_csv(self) -> Path:
-        return self.out_dir / f"{self.sch_base}-bom-jlcpcb.csv"
+        return self.out_dir / f"{self.base}-bom-jlcpcb.csv"
 
     @property
     def bom_issues_csv(self) -> Path:
-        return self.out_dir / f"{self.sch_base}-bom-issues.csv"
+        return self.out_dir / f"{self.base}-bom-issues.csv"
 
     @property
     def ibom_html(self) -> Path:
@@ -479,17 +528,36 @@ class Plan:
         return self.work_dir / "project" / self.project.pcb_file.name
 
 
+_KICAD_DIR = re.compile(r"kicad\d*")
 _IN_BOARD = re.compile(r"kicad\d*|.+-frozen-.+")
 
 
-def release_dir(kicad_dir: Path, tag: str) -> Path:
-    """``<board>/releases/<tag>/artifacts``.
+def is_frozen(kicad_dir: Path) -> bool:
+    """Whether the folder is a frozen project of ``--freeze``."""
+    return re.fullmatch(r".+-frozen-.+", kicad_dir.name) is not None
 
-    The board folder is the one above ``kicad10/`` (any ``kicad<N>/``) or above a frozen project
-    (``<stem>-frozen-<build>/``); a project kept in its board folder is its own.
+
+def board_dir(kicad_dir: Path) -> Path:
+    """The board folder of a project folder.
+
+    The one above ``kicad10/`` (any ``kicad<N>/``) or above a frozen project (``<stem>-frozen-<build>/``);
+    for a panel (``<base>-panelized-<N>x<M>/``) the folder of the board it was made from; a project kept in
+    its board folder is its own.
     """
-    board = kicad_dir.parent if _IN_BOARD.fullmatch(kicad_dir.name) else kicad_dir
-    return board / "releases" / tag / "artifacts"
+    if _IN_BOARD.fullmatch(kicad_dir.name):
+        return kicad_dir.parent
+    if _PANELIZED.search(kicad_dir.name):
+        source = kicad_dir.with_name(_PANELIZED.sub("", kicad_dir.name))
+        if source.is_dir():
+            return source
+        if any(_KICAD_DIR.fullmatch(p.name) for p in kicad_dir.parent.iterdir() if p.is_dir()):
+            return kicad_dir.parent
+    return kicad_dir
+
+
+def release_dir(kicad_dir: Path, tag: str) -> Path:
+    """``<board>/releases/<tag>/artifacts``."""
+    return board_dir(kicad_dir) / "releases" / tag / "artifacts"
 
 
 def make_plan(
@@ -498,9 +566,10 @@ def make_plan(
     *,
     prefix: str,
     hardware_root: str,
-    pcb_patch: int | None = None,
-    sch_patch: int | None = None,
+    patch: int | None = None,
+    tag: str = "",
 ) -> Plan:
+    """The names and paths of a run; ``tag`` overrides the title block's."""
     subsystem = detect_subsystem(project.kicad_dir, hardware_root)
     name = board_name(
         project.kicad_dir,
@@ -510,11 +579,12 @@ def make_plan(
         prefix,
         subsystem,
     )
-    pcb_tag = apply_patch_rev(make_vr_tag(project.pcb_title.title, project.pcb_title.rev), pcb_patch)
-    if project.panel:
-        sch_tag = pcb_tag
-    else:
-        sch_tag = apply_patch_rev(make_vr_tag(project.sch_title.title, project.sch_title.rev), sch_patch)
+    tag = tag or apply_patch_rev(project.pcb_tag, patch)
     asset = asset_prefix(prefix, subsystem, name)
-    out_dir = release_dir(project.kicad_dir, pcb_tag) if root is None else root / f"{asset}{name}-{pcb_tag}"
-    return Plan(project, name, asset, pcb_tag, sch_tag, out_dir)
+    if root is None:
+        out_dir = release_dir(project.kicad_dir, tag) / project.panelized.lstrip("-")
+        summary = board_dir(project.kicad_dir) / "releases" / f"{tag}.md"
+    else:
+        out_dir = root / f"{asset}{name}-{tag}{project.panelized}"
+        summary = out_dir / f"{tag}.md"
+    return Plan(project, name, asset, tag, out_dir, summary, subsystem, prefix)
