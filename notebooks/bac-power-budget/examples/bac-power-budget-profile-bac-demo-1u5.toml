@@ -24,21 +24,50 @@ active_s = 60
 
 [radio]
 consumer = "Radio node (SatNOGS-COMMS respin)"
+tx_w = 6.0
+rx_w = 0.4
+downlink_share_pct = 80
+
+[spacecraft]
+form_factor = "1.5U"
+size_x_cm = 10.0
+size_y_cm = 10.0
+size_z_cm = 17.02
 
 [generation]
 cell = "Anysolar SM141K10TF"
 module_series = 2
 module_parallel = 2
 module_u = 0.5
-cubesat = "1.5U"
-faces_x = true
-faces_y = true
-faces_z = false
-modules_per_z_face = 0
 am0_factor = 0.9
 cell_temp_c = 50
 string_loss_pct = 5
-attitude = "Tumbling"
+attitude = "tumbling"
+
+# One panel per side face, 10 cm wide and 1.5U long: three 0.5U modules each.
+[[panels]]
+name = "Side panel Xp"
+face = "xp"
+area_cm2 = 150
+deployed = false
+
+[[panels]]
+name = "Side panel Xm"
+face = "xm"
+area_cm2 = 150
+deployed = false
+
+[[panels]]
+name = "Side panel Yp"
+face = "yp"
+area_cm2 = 150
+deployed = false
+
+[[panels]]
+name = "Side panel Ym"
+face = "ym"
+area_cm2 = 150
+deployed = false
 
 [storage]
 cell = "LG INR18650 MJ1"
@@ -52,10 +81,6 @@ rail_3v3_eff_pct = 87
 uvlo_v_per_cell = 3.5
 safe_enter_soc_pct = 40
 safe_exit_soc_pct = 60
-
-tx_w = 6.0
-rx_w = 0.4
-downlink_share_pct = 80
 
 # The beacon ladder of 2026-09-14. Tier 0: CW on the radio node, in
 # commissioning and deep safe mode, 300 s cadence, 12 s at 6 W (both

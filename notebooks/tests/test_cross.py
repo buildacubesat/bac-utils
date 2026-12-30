@@ -19,6 +19,9 @@ OL = notebook_harness.notebook_path("bac_orbital_lifetime")
 LB_PROFILE = notebook_harness.run(LB)[2]["profile_toml"]
 OP_PROFILE = notebook_harness.run(OP)[2]["profile_toml"]
 PB_PROFILE = notebook_harness.run(PB)[2]["profile_toml"]
+GENERIC_3U = (OL.parent / "examples" / "bac-orbital-lifetime-profile-generic-3u-500km-sso.toml").read_text(
+    encoding="utf-8"
+)
 
 
 def test_exports_name_their_tool():
@@ -69,9 +72,20 @@ def test_power_budget_takes_target_reach_and_frames_from_the_optical_payload():
     assert d["sim_days"] == 7  # the optical payload's 30-day span is clamped to this tool's slider
 
 
-def test_orbital_lifetime_takes_the_orbit_only():
+def test_power_budget_takes_orbit_and_body_from_the_orbital_lifetime():
+    text = notebook_harness.run(OL, GENERIC_3U)[2]["profile_toml"]
+    d = notebook_harness.run(PB, text)[2]
+    assert d["profile_tool"] == "bac_orbital_lifetime"
+    assert not d["epoch_error"]  # the lifetime writes the epoch with a time
+    assert d["h_km"] == 500 and d["form_factor"] == "3U" and d["size_cm"] == (10.0, 10.0, 34.05)
+    assert d["total_modules"] == 24  # one 300 cm² panel per side face; the wings are no panel until a row names them
+    back = notebook_harness.run(OL, d["profile_toml"])[2]
+    assert back["form_factor"] == "3U"
+
+
+def test_orbital_lifetime_takes_orbit_and_body():
     d = notebook_harness.run(OL, PB_PROFILE)[2]
     assert d["profile_tool"] == "bac_power_budget"
     assert d["altitude_km"] == 525
     assert d["ltdn_hours"] == 22.5  # LTAN 10:30
-    assert d["form_factor"] == "1.5U"  # this tool's default kept
+    assert d["form_factor"] == "1.5U"

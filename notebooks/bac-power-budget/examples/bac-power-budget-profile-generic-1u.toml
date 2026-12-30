@@ -17,24 +17,52 @@ active_s = 30
 
 [radio]
 consumer = "UHF transceiver"
+tx_w = 3.0
+rx_w = 0.2
+
+[spacecraft]
+form_factor = "1U"
+size_x_cm = 10.0
+size_y_cm = 10.0
+size_z_cm = 11.35
 
 [generation]
 cell = "AzurSpace 3G30C-Advanced"
 module_series = 2
 module_parallel = 1
 module_u = 1.0
-cubesat = "1U"
 cell_temp_c = 50
-attitude = "Tumbling"
+attitude = "tumbling"
+
+[[panels]]
+name = "Side panel Xp"
+face = "xp"
+area_cm2 = 100
+deployed = false
+
+[[panels]]
+name = "Side panel Xm"
+face = "xm"
+area_cm2 = 100
+deployed = false
+
+[[panels]]
+name = "Side panel Yp"
+face = "yp"
+area_cm2 = 100
+deployed = false
+
+[[panels]]
+name = "Side panel Ym"
+face = "ym"
+area_cm2 = 100
+deployed = false
 
 [storage]
 cell = "Generic 18650, 2.6 Ah"
 series = 2
 parallel = 1
 dod_pct = 30
-
-tx_w = 3.0
-rx_w = 0.2
 
 [beacon]
 cw_cadence_s = 0

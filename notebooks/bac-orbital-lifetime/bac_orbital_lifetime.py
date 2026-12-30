@@ -121,7 +121,7 @@ def _(
     math,
     np,
 ):
-    TOOL_VERSION = "0.2.10"
+    TOOL_VERSION = "0.2.11"
     TOOL_SLUG = "molab-orbital-lifetime"
 
     MU = 3.986004418e14  # m^3/s^2
@@ -584,6 +584,10 @@ def _(
         _lines = [f"Loaded **{profile_name}**"]
         if profile_tool == "bac_orbital_lifetime":
             _lines.append("written by this tool; every table was read.")
+        elif profile_tool == "bac_power_budget" and "form_factor" in (profile.get("spacecraft") or {}):
+            _lines.append(
+                "written by the power budget tool: the `[orbit]` table (altitude, inclination, LTDN, epoch) and the body size in `[spacecraft]` were taken, with the typical mass of that size; everything else it carries was ignored and keeps this tool's defaults."
+            )
         elif profile_tool in ("bac_link_budget", "bac_optical_payload", "bac_power_budget"):
             _who = {
                 "bac_link_budget": "link budget",
@@ -2327,6 +2331,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.2.11 | 2026-12-30 | The status line for a power budget profile says that its body in `[spacecraft]` is read too, which that tool writes since its 0.6.0. No number changes. |
     | 0.2.10 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the BAC profile, its name and the panel defaults move to 525 km and 97.5°, LTAN 10:30 (`ltdn_hours` 22.5, was 10.5; the lifetime does not depend on it). The example file is now `bac-orbital-lifetime-profile-bac-demo-525km-sso.toml`. Nominal lifetime 6.71 years (was 5.90). The five-year rule is still met in the nominal case, with 4.71 years after the mission, and missed in the longest with 6.78. The generic 3U stays at 500 km. |
     | 0.2.9 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.2.8 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. No number changes. |

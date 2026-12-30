@@ -959,7 +959,7 @@ requires-dist = [
 
 [[package]]
 name = "bac-orbital-lifetime"
-version = "0.2.10"
+version = "0.2.11"
 source = { virtual = "notebooks/bac-orbital-lifetime" }
 dependencies = [
     { name = "altair" },
@@ -1015,7 +1015,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-power-budget"
-version = "0.5.9"
+version = "0.6.0"
 source = { virtual = "notebooks/bac-power-budget" }
 dependencies = [
     { name = "altair" },
