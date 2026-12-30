@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Prose conventions of the Project & Tooling Guide, Sections 2.11 and 6.
+"""Prose conventions of the Project & Tooling Guide, Sections 2.11 and 6, and links.
 
-Three analyses, registered in :data:`bac_convention_check.builtins.BUILTINS`:
+Four analyses, registered in :data:`bac_convention_check.builtins.BUILTINS`:
 
 ``british_spelling``
     Words from ``data/spelling.toml`` in prose, comments, strings and
@@ -14,6 +14,9 @@ Three analyses, registered in :data:`bac_convention_check.builtins.BUILTINS`:
 ``status_labels``
     Status cells and ``**Status**:`` lines in Markdown that carry something
     other than one of the uppercase inline-code labels.
+``relative_links``
+    Links and images without a full URL, in the files the rule's ``paths``
+    option names.
 
 Markdown is read line by line: fenced blocks, YAML front matter and HTML
 comments are skipped where a rule says so; inline code spans and link
@@ -31,7 +34,7 @@ from importlib import resources
 
 from bac_common.titlecase import FLEXIBLE_WORDS, LOWERCASE_TERMS, SMALL_WORDS, title_case
 
-from .engine import FileIndex, Hit, _allowed
+from .engine import FileIndex, Hit, _allowed, any_match
 from .rules import Rule
 
 CLIP = 160
@@ -322,3 +325,39 @@ def status_labels(rule: Rule, index: FileIndex, files: list[str]) -> tuple[list[
             i = j
     notes = [f"labels: {', '.join(sorted(labels))}"] if hits else []
     return hits, notes
+
+
+# ---------------------------------------------------------------------------
+# U2 – relative links
+# ---------------------------------------------------------------------------
+
+_VERBATIM_RE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--.*?-->")
+_TARGET_RE = re.compile(
+    r"\]\(\s*(<[^>]*>|[^)\s]+)"  # [text](target), ![alt](target)
+    r"|^ {0,3}\[[^\]^][^\]]*\]:\s*(<[^>]*>|\S+)"  # [label]: target, not a footnote
+    r"|\b(?:href|src)\s*=\s*(\"[^\"]*\"|'[^']*')",
+    re.IGNORECASE,
+)
+_FULL_TARGET_RE = re.compile(r"[a-z][a-z0-9+.-]*:|#", re.IGNORECASE)  # a scheme, or a heading of the same text
+
+
+def relative_targets(line: str) -> list[str]:
+    """Link and image targets of one Markdown line that are not a full URL."""
+    found = _TARGET_RE.findall(_VERBATIM_RE.sub(" ", line))
+    targets = ["".join(groups).strip("<>\"' ") for groups in found]
+    return [t for t in targets if t and not _FULL_TARGET_RE.match(t)]
+
+
+def relative_links(rule: Rule, index: FileIndex, files: list[str]) -> tuple[list[Hit], list[str]]:
+    value = rule.options.get("paths", [])
+    paths = [value] if isinstance(value, str) else _option_list(rule, "paths")
+    hits: list[Hit] = []
+    for rel in files:
+        lines = index.lines(rel) if any_match(rel, paths) else None
+        if lines is None:
+            continue
+        for no, line in markdown_lines(lines):
+            targets = relative_targets(line)
+            if targets and not _allowed(line, rule.id):
+                hits.append(Hit(rel, no, _clip(f"{', '.join(targets)}: {line.strip()}")))
+    return hits, []
