@@ -15,7 +15,7 @@ from bac_kicad_generate_artifacts.config import (
     find_ibom_script,
     load_settings,
 )
-from bac_kicad_generate_artifacts.stages import STAGE_NAMES, select_stages
+from bac_kicad_generate_artifacts.stages import STAGE_NAMES, panel_stages, select_stages
 
 from bac_common.errors import ConfigError
 
@@ -36,7 +36,7 @@ def test_defaults_without_a_file(no_config):
 def test_template_is_valid_toml_and_loads_back(tmp_path: Path):
     text = config_template(Path("/opt/ibom/generate_interactive_bom.py"), today=date(2026, 10, 6))
     data = tomllib.loads(text)
-    assert set(data) == {"output", "naming", "metadata", "render", "bom", "catalog", "ibom", "qr"}
+    assert set(data) == {"output", "naming", "metadata", "render", "bom", "catalog", "ibom", "panel", "qr"}
     assert data["render"] == {"engine": "bac", "mask_color": "default"}
     assert set(data["catalog"]) == {"passives", "ics", "other"} and data["bom"]["scheme"] == "thin"
     assert "written by --init on 2026-10-06" in text
@@ -116,12 +116,34 @@ def test_find_ibom_script_prefers_the_newest_kicad(no_config, tmp_path: Path):
 def test_stage_selection():
     names = [s.name for s in select_stages(set(), set(), ibom=False, qr=False)]
     assert names == ["render", "schematic", "pinout", "bom", "gerbers", "drills", "centroid", "step", "zip"]
-    names = [s.name for s in select_stages(set(), set(), ibom=True, qr=True, freeze=True)]
-    assert names == list(STAGE_NAMES) and names[0] == "qr" and names[-1] == "zip" and names[6] == "freeze"
+    names = [s.name for s in select_stages(set(), set(), ibom=True, qr=True, freeze=True, panel=True, summary=True)]
+    assert (
+        names == list(STAGE_NAMES)
+        and names[0] == "qr"
+        and names[-3:] == ["zip", "panel", "summary"]
+        and names[6] == "freeze"
+    )
     assert "freeze" not in [s.name for s in select_stages(set(), set(), ibom=True, qr=True)]
     assert [s.name for s in select_stages({"ibom"}, set(), ibom=False, qr=False)] == ["ibom"]
     assert [s.name for s in select_stages(set(), {"step", "zip"}, ibom=False, qr=False)][-1] == "centroid"
     assert select_stages({"render"}, {"render"}, ibom=False, qr=False) == []
+
+
+def test_panel_stage_selection():
+    def names(only, skip=()):
+        return [s.name for s in panel_stages(set(only), set(skip))]
+
+    full = ["render", "gerbers", "drills", "centroid", "step", "zip"]
+    assert names([]) == names(["panel"]) == names(["panel", "summary"]) == full
+    assert names([], ["render", "step"]) == ["gerbers", "drills", "centroid", "zip"]
+    assert names(["panel", "gerbers"]) == ["gerbers"] and names(["panel", "bom", "qr"]) == full
+
+
+def test_only_panel_brings_the_requested_qr_code():
+    def names(qr, skip=()):
+        return [s.name for s in select_stages({"panel"}, set(skip), ibom=False, qr=qr, panel=True)]
+
+    assert names(True) == ["qr", "panel"] and names(False) == ["panel"] and names(True, ["qr"]) == ["panel"]
 
 
 def test_output_root_desktop_and_folder(no_config, tmp_path):

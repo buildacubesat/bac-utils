@@ -66,7 +66,7 @@ class Runner:
     env: dict[str, str] = field(default_factory=dict)  # added to the environment: BAC_LIB_DIR per board
 
     def __call__(
-        self, cmd: list[str], *, cwd: Path | None = None, check: bool = True
+        self, cmd: list[str], *, cwd: Path | None = None, check: bool = True, env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
         self.commands.append(list(cmd))
         if self.dry_run:
@@ -75,7 +75,7 @@ class Runner:
             result = subprocess.run(
                 cmd,
                 cwd=str(cwd) if cwd else None,
-                env={**os.environ, **self.env} if self.env else None,
+                env={**os.environ, **self.env, **(env or {})},
                 text=True,
                 capture_output=True,
                 timeout=self.timeout,

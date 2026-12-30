@@ -17,6 +17,7 @@ from bac_kicad_generate_artifacts.project import (
     detect_subsystem,
     discover,
     extract_v_from_title,
+    is_vr_tag,
     layer_file_tokens,
     make_plan,
     make_vr_tag,
@@ -59,6 +60,8 @@ class TestNormalizeR:
             ("R2", "r2"),
             ("r 3", "r3"),
             ("  r1  ", "r1"),
+            ("2.1", "r2.1"),
+            ("R2.1", "r2.1"),
             ("rev-A", "r-rev-A"),
             ("!!!", "r-unknown"),
             ("", "r-unknown"),
@@ -81,6 +84,19 @@ class TestMakeVrTag:
     def test_neither(self):
         assert make_vr_tag(None, None) == "v-unknownr-unknown"
         assert make_vr_tag("", "") == "v-unknownr-unknown"
+
+    def test_rev_with_the_whole_tag(self):
+        assert make_vr_tag("Board v1", "v2r2.1") == make_vr_tag(None, "v2 r2.1") == "v2r2.1"
+
+    def test_v_from_the_file_name(self):
+        assert make_vr_tag("Board", "2.1", "bac-board-v2") == "v2r2.1"
+        assert make_vr_tag("Board v3", "1", "bac-board-v2") == "v3r1"  # the title comes first
+        assert make_vr_tag("Board", "3", "bac-board-v2r3-panelized-5x5") == "v2r3"
+        assert make_vr_tag("Board", "3", "bac-overview") == "r3"
+
+    def test_clean_tags(self):
+        assert is_vr_tag("v1r2") and is_vr_tag("v2r2.1")
+        assert not any(is_vr_tag(t) for t in ("v1", "r3", "v1r-draft", "v-unknownr-unknown", "V1R2", ""))
 
 
 class TestApplyPatchRev:
@@ -325,14 +341,26 @@ class TestPlan:
         assert plan.schematic_pdf.name == "bac-eps-synth-v2r3-schematic.pdf"
         assert plan.qr_board == tmp_path / "bac-eps-synth-v2r3" / ".work" / "project" / "bac-synth-v2.kicad_pcb"
 
-    def test_patch_and_separate_schematic_tag(self, tmp_path: Path):
-        plan = make_plan(discover(SYNTH), tmp_path, prefix="bac", hardware_root="none", pcb_patch=1, sch_patch=None)
-        assert plan.pcb_tag == "v2r3.1" and plan.sch_tag == "v2r3"
-        assert plan.base == "bac-synth-v2r3.1" and plan.bom_csv.name == "bac-synth-v2r3-bom.csv"
+    def test_patch_and_tag_reach_every_name(self, tmp_path: Path):
+        plan = make_plan(discover(SYNTH), tmp_path, prefix="bac", hardware_root="none", patch=1)
+        assert plan.tag == "v2r3.1" and plan.bom_csv.name == "bac-synth-v2r3.1-bom.csv"
+        plan = make_plan(discover(SYNTH), tmp_path, prefix="bac", hardware_root="none", tag="v9r9")
+        assert plan.render_webp.name == "bac-synth-v9r9-render.webp" and plan.release_tag == "synth-v9r9"
+        assert plan.schematic_pdf.name == "bac-synth-v9r9-schematic.pdf"
+
+    def test_panelized_name_keeps_its_suffix_behind_the_tag(self, tmp_path: Path):
+        folder = tmp_path / "hw" / "eps" / "synth" / "bac-eps-synth-v2r3-panelized-4x1"
+        folder.mkdir(parents=True)
+        (folder.parent / "kicad10").mkdir()
+        (folder / f"{folder.name}.kicad_pcb").write_bytes((SYNTH / "bac-synth-v2.kicad_pcb").read_bytes())
+        plan = make_plan(discover(folder), tmp_path / "o", prefix="bac", hardware_root="hw")
+        assert plan.base == folder.name and plan.out_dir == tmp_path / "o" / folder.name
+        plan = make_plan(discover(folder), None, prefix="bac", hardware_root="hw")
+        assert plan.out_dir == folder.parent / "releases" / "v2r3" / "artifacts" / "panelized-4x1"
 
     def test_panel_uses_the_board_tag_everywhere(self, tmp_path: Path):
         plan = make_plan(discover(PANEL), tmp_path, prefix="bac", hardware_root="fixtures")
-        assert plan.pcb_tag == plan.sch_tag == "v1r1" and plan.base == "bac-eps-synth-panel-v1r1"
+        assert plan.tag == plan.project.sch_tag == "v1r1" and plan.base == "bac-eps-synth-panel-v1r1"
 
     def test_deployment_switch_without_hardware_root(self, tmp_path: Path):
         plan = make_plan(discover(DSW), tmp_path, prefix="bac", hardware_root="bac-hardware")

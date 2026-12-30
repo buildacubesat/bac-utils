@@ -104,11 +104,13 @@ class FakeRunner(Runner):
         super().__init__(dry_run=dry_run)
         self.fail = fail or set()
         self.pcbnew = pcbnew
+        self.netlist = "<export/>"  # what `sch export netlist` writes
+        self.kikit_stderr = ""  # not empty: KiKit fails with it
         self.glb_stderr = ""  # what kicad-cli prints beside the GLB export, such as a missing 3D model
         self.display_names = {"In1.Cu": "In1.Cu GND", "In2.Cu": "In2.Cu PWR", "F.Cu MIX": "F.Cu MIX"}
 
     def __call__(
-        self, cmd: list[str], *, cwd: Path | None = None, check: bool = True
+        self, cmd: list[str], *, cwd: Path | None = None, check: bool = True, env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
         self.commands.append(list(cmd))
         if self.dry_run:
@@ -121,6 +123,8 @@ class FakeRunner(Runner):
         for name in self.fail:
             if name in words:
                 return self._fail(cmd, check)
+        if Path(cmd[0]).name == "kikit":
+            return self._kikit(cmd)
         if words.startswith("pcb export glb"):
             _board_glb(Path(_arg(cmd, "--output")), Path(cmd[-1]).stem)
             return subprocess.CompletedProcess(cmd, 0, "", self.glb_stderr)
@@ -137,7 +141,7 @@ class FakeRunner(Runner):
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(RESOLVE_SAMPLE if out.name.startswith("bom-") else _plain_bom(_arg(cmd, "--labels")))
         elif words.startswith("sch export netlist"):
-            Path(_arg(cmd, "--output")).write_text("<export/>")
+            Path(_arg(cmd, "--output")).write_text(self.netlist)
         elif words.startswith("pcb export gerbers"):
             out = Path(_arg(cmd, "--output"))
             out.mkdir(parents=True, exist_ok=True)
@@ -170,6 +174,18 @@ class FakeRunner(Runner):
             dest.mkdir(parents=True, exist_ok=True)
             (dest / f"{_arg(cmd, '--name-format')}.html").write_text("<html>ibom</html>")
         return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    def _kikit(self, cmd: list[str]) -> subprocess.CompletedProcess[str]:
+        """The board's copy as the panel, with the files KiKit writes beside it and the lock it leaves."""
+        noise = "10:00:00: Debug: Adding duplicate image handler for 'PNG file'\n"
+        if self.kikit_stderr:
+            return subprocess.CompletedProcess(cmd, 1, "", noise + self.kikit_stderr)
+        board, made = Path(cmd[-2]), Path(cmd[-1])
+        made.write_text(board.read_text())
+        for suffix in (".kicad_pro", ".kicad_dru", ".kicad_prl"):
+            made.with_suffix(suffix).write_text("{}")
+        (made.parent / f"~{made.stem}.kicad_pro.lck").write_text("{}")
+        return subprocess.CompletedProcess(cmd, 0, "", noise)
 
     def _fail(
         self, cmd: list[str], check: bool, message: str = "Error: something kicad-cli says"

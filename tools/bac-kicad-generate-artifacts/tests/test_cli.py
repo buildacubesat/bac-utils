@@ -259,7 +259,7 @@ def test_only_and_skip(fake, synth, tmp_path):
     assert "✓ Render" in r.stdout and "✓ Gerbers" in r.stdout
     fake.commands.clear()
     r = invoke(cli._main, ["--desktop", str(tmp_path / "o2"), "--only", "centroid", str(synth)])
-    assert r.exit_code == 0 and fake.subcommands() == ["pcb export pos"]
+    assert r.exit_code == 0 and fake.subcommands() == ["sch export netlist", "pcb export pos"]
     r = invoke(cli._main, ["--desktop", str(tmp_path / "o3"), "--only", "render", "--skip", "render", str(synth)])
     assert r.exit_code == 0 and "No stages selected" in r.stdout
 

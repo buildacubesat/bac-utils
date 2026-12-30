@@ -5,7 +5,7 @@ Everything has a default, so the tool runs without a config file. The file
 is where a project records what is specific to it: the output root, the
 asset prefix and hardware repository name, author and organization for the
 STEP header, the render engine and mask color, the BOM scheme and field list, the part
-catalogs, the iBOM plugin path and the QR marker.
+catalogs, the iBOM plugin path, KiKit and the QR marker.
 """
 
 from __future__ import annotations
@@ -78,6 +78,7 @@ class Settings:
     deprecations: tuple[str, ...] = ()  # keys the config still uses under an old name
     ibom_script: Path | None = None
     ibom_python: str | None = None
+    kikit: str = ""  # the kikit program; empty: the one on PATH
     qr_marker: str = "QR_MARKER"
     qr_text: str = ""
     timeout: float = 600.0
@@ -139,7 +140,7 @@ def load_settings(config_path: str | os.PathLike[str] | None) -> Settings:
     data = bac_config.load_toml(TOOL_NAME, config_path)
     output, naming, meta = _table(data, "output"), _table(data, "naming"), _table(data, "metadata")
     bom, ibom, qr = _table(data, "bom"), _table(data, "ibom"), _table(data, "qr")
-    catalog, render = _table(data, "catalog"), _table(data, "render")
+    catalog, render, panel = _table(data, "catalog"), _table(data, "render"), _table(data, "panel")
     engine = _text(render, "engine", "bac")
     if engine not in ENGINES:
         raise ConfigError(f"engine in [render] must be one of {', '.join(ENGINES)}, not {engine!r}.")
@@ -180,6 +181,7 @@ def load_settings(config_path: str | os.PathLike[str] | None) -> Settings:
         deprecations=tuple(deprecations),
         ibom_script=Path(script).expanduser() if script else None,
         ibom_python=_text(ibom, "python", "") or None,
+        kikit=os.path.expanduser(_text(panel, "kikit", "")),
         qr_marker=_text(qr, "marker", "QR_MARKER") or "QR_MARKER",
         qr_text=_text(qr, "text", ""),
         timeout=float(timeout),
@@ -245,6 +247,10 @@ other = ""
 script = "{ibom}"
 # Python interpreter for the plugin. Empty: /usr/bin/python3, then python3 on PATH.
 python = ""
+
+[panel]
+# KiKit's program for --panel. Empty: kikit on PATH.
+kikit = ""
 
 [qr]
 # Text of the gr_text_box items the QR stage replaces, and the default text to encode (--qr overrides).
