@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from bac_design_tokens.build import materials
 
 from .mesh import SMOOTH_ANGLE_DEG, LoadError, Mesh, face_normals, hex_to_rgb, smooth_corner_normals
 
@@ -51,10 +52,12 @@ ROLES = ("PCB", "pad", "silkscreen", "soldermask")
 INDEX_TYPES = (5121, 5123, 5125)
 FLAT_FACE_COS = 0.9  # a body face whose normal is this close to the board normal is top or bottom
 
-# Solder mask colors by KiCad's stackup names. Green is the shade the BAC renders use; the others are
-# KiCad's own stackup colors.
+MATERIALS = materials()  # the BAC material palette, Identity Guide §4.6
+
+# Solder mask colors by KiCad's stackup names. Green is the palette's; the others are KiCad's own
+# stackup colors.
 MASK_COLORS = {
-    "green": "#1F5C3A",
+    "green": MATERIALS["board-mask-green"].color,
     "red": "#B51315",
     "blue": "#023BA2",
     "purple": "#200235",
@@ -65,7 +68,7 @@ MASK_COLORS = {
 DEFAULT_MASK = "green"
 
 # Pad colors by copper finish. A finish not listed here is taken as tin.
-GOLD, TIN, COPPER = "#C9A55A", "#C4C6C8", "#B87333"
+GOLD, TIN, COPPER = (MATERIALS[name].color for name in ("gold", "tin", "copper"))
 FINISH_COLORS = {
     "enig": GOLD,
     "enepig": GOLD,
@@ -80,7 +83,7 @@ DEFAULT_FINISH = "enig"
 # The board edge: FR4 laminate, the light olive gray of a bare glass-epoxy edge. Every BAC board is FR4,
 # so the edge does not follow the stackup's dielectric color (a prepreg named "Phenolic natural" would
 # turn it red).
-LAMINATE = "#AEB493"
+LAMINATE = MATERIALS["board-substrate"].color
 
 
 def mask_color(text: str) -> Rgb:

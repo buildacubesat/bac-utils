@@ -20,6 +20,9 @@ from pathlib import Path
 from bac_common.errors import BacError
 
 MODES = "space.buildacubesat.modes"
+KICAD = "space.buildacubesat.kicad"
+KICAD_ALPHA = "space.buildacubesat.kicad-alpha"
+TRANSPARENCY = "space.buildacubesat.transparency"
 GENERIC_FAMILIES = {"system-ui", "sans-serif", "serif", "monospace", "ui-monospace", "ui-sans-serif", "cursive"}
 ALIAS = re.compile(r"^\{([\w-]+)\}$")
 
@@ -104,6 +107,37 @@ def hex_of(name: str, dark: bool = False) -> str:
     return value
 
 
+@dataclass(frozen=True, slots=True)
+class Material:
+    """One row of the material palette (Identity Guide §4.6)."""
+
+    name: str  # without the ``material-`` prefix
+    color: str  # what the part should look like, sRGB #RRGGBB
+    kicad: str  # what a KiCad library model or board stackup stores so that KiCad's render shows ``color``
+    kicad_alpha: str  # the alpha pair KiCad's stackup adds to ``kicad``; FF is opaque
+    transparency: float  # 0 opaque to 1 clear
+    use: str
+
+
+@cache
+def materials() -> dict[str, Material]:
+    """The material palette in file order, by name without the ``material-`` prefix."""
+    out: dict[str, Material] = {}
+    for key, tok in load()["canonical"]["material"].items():
+        if key.startswith("$"):
+            continue
+        name, ext = key.removeprefix("material-"), tok["$extensions"]
+        out[name] = Material(
+            name,
+            hex_of(key),
+            ext[KICAD],
+            ext.get(KICAD_ALPHA, "FF"),
+            ext.get(TRANSPARENCY, 0.0),
+            tok["$description"],
+        )
+    return out
+
+
 def css_value(tok: Token, value: object) -> str:
     if isinstance(value, str) and (m := ALIAS.match(value)):
         return f"var(--{m.group(1)})"
@@ -140,7 +174,8 @@ SELF_HOSTED_NOTE = (
 
 def render_css(font_imports: bool = True) -> str:
     """The full ``tokens.css``; without ``font_imports`` for a site that hosts the fonts itself."""
-    canonical = [t for t in tokens() if t.section == "canonical"]
+    # No page uses the material palette, and its variables would make every guide PDF and tokens.css copy stale.
+    canonical = [t for t in tokens() if t.section == "canonical" and t.group != "material"]
     semantic = [t for t in tokens() if t.section == "semantic"]
     dark = [t for t in semantic if t.dark is not None]
     head = """/* SPDX-License-Identifier: MIT OR CC-BY-SA-4.0 */
@@ -188,6 +223,25 @@ def render_css(font_imports: bool = True) -> str:
     out.append("   page would keep the page's light text. */")
     out.append("[data-theme] { color: var(--text); }")
     return "\n".join(out) + "\n"
+
+
+def render_materials() -> str:
+    """The material palette as JSON, for a repository or program that can't import this package."""
+    doc = {
+        "$comment": "BAC material palette, Identity Guide §4.6. Written by bac-design-tokens from tokens.json – "
+        "change the tokens, not this file. SPDX-License-Identifier: MIT OR CC-BY-SA-4.0",
+        "material": {
+            m.name: {
+                "color": m.color,
+                "kicad": m.kicad,
+                "kicad_alpha": m.kicad_alpha,
+                "transparency": m.transparency,
+                "use": m.use,
+            }
+            for m in materials().values()
+        },
+    }
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
 # ---------------------------------------------------------------------------

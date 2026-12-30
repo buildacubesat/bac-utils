@@ -298,10 +298,11 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-cad-preview"
-version = "0.6.2"
+version = "0.6.3"
 source = { editable = "tools/bac-cad-preview" }
 dependencies = [
     { name = "bac-common" },
+    { name = "bac-design-tokens" },
     { name = "lxml" },
     { name = "networkx" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -324,6 +325,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bac-common", editable = "lib/bac-common" },
+    { name = "bac-design-tokens", editable = "tools/bac-design-tokens" },
     { name = "cadquery-ocp", marker = "extra == 'step'", specifier = ">=7.7" },
     { name = "lxml", specifier = ">=5.0" },
     { name = "networkx", specifier = ">=3.0" },
@@ -506,7 +508,7 @@ dev = [{ name = "pytest", specifier = ">=8.0" }]
 
 [[package]]
 name = "bac-design-tokens"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "tools/bac-design-tokens" }
 dependencies = [
     { name = "bac-common" },

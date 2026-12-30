@@ -1,4 +1,4 @@
-# bac-cad-preview v0.6.2
+# bac-cad-preview v0.6.3
 
 Build a CubeSat – renders STEP, STL, 3MF and GLB files to 720 × 720 px lossless WebP previews with a transparent background and a small X/Y/Z scale gizmo bottom left. It is the renderer of both kinds of BAC preview: structure parts go through this tool, and `bac-kicad-generate-artifacts` renders its boards through the same code from kicad-cli's GLB export, so a board and a part share shading, framing and gizmo. The renderer is a numpy z-buffer rasterizer: no OpenGL, no display, no FreeCAD or KiCad installation needed.
 
@@ -42,6 +42,8 @@ The view is "one model face toward the viewer, then the kicad-cli oblique". `--f
 Framing is the artifacts pipeline: render at 2160 × 2160 px, crop to the content, pad by 10 % of the content size per side, center on a square canvas, resize to 720 px, save as lossless WebP (Pillow's libwebp at method 6, as `cwebp -z 9` did).
 
 ## 4. Colors and Materials
+
+The red of printed parts, the green mask, the pad finishes and the FR4 edge come from the BAC material palette (Identity Guide §4.6), the `material` group in `tokens.json` of `bac-design-tokens`. This tool keeps only what the palette does not have: the gray of uncolored STEP faces and KiCad's other mask colors.
 
 STEP files carry colors per solid and per face (XCAF). KiCad's and FreeCAD's exporters write them, so a board renders with its mask, pads and the component models' own colors. A face without a color inherits its solid's, then the assembly instance's, then `--color`. STEP has no material model beyond color and transparency; transparency is ignored and everything renders opaque.
 
@@ -101,6 +103,7 @@ MIT – see the BAC licensing conventions (software: MIT, hardware: CERN OHL-S 2
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.6.3 | 2026-12-30 | The palette colors – RBF red, mask green, gold, tin, copper, FR4 – come from `bac-design-tokens` 0.3.0 instead of a table here. The values are the same, so renders do not change. |
 | 0.6.2 | 2026-12-08 | A KiCad board's own colors – silkscreen, pads, body – are read as the sRGB values KiCad writes, not as linear ones; only the parts' colors, which come from their STEP models, are converted. Black silkscreen rendered `#3B3B3B` (§4.1). 65 tests. |
 | 0.6.1 | 2026-12-06 | The board edge of a KiCad GLB export is FR4 laminate (`#AEB493`, `BoardColors.laminate`) instead of the color KiCad gave the body, which is the mask color: red and white boards had red and gray edges, green ones green (§4.1). 64 tests. |
 | 0.6.0 | 2026-12-05 | GLB and glTF input through the tool's own reader (`gltf`): meters, Y up and linear colors become millimeters, Z up and sRGB, with the nodes' transforms and the file's normals; trimesh's scene loader dropped a few of a board's thousands of same-named nodes at random and scaled the linear colors as if they were sRGB, which rendered dark packages black. A `kicad-cli pcb export glb` board is recognized by KiCad's geometry names: the mask film is left out and the body's faces take the mask color (`--mask-color`, the BAC green by default), the pads take the finish color, the colors get an 8 % lift, and the view is `zp` (§4.1). `preview.make_preview` is the one call from a loaded model to the framed image with its gizmo; `bac-kicad-generate-artifacts` 0.9.0 renders its boards through it. `gltf.write_glb` writes small GLB files for tests. 63 tests. |
