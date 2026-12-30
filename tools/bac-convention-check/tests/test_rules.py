@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 from bac_convention_check.builtins import BUILTINS
 from bac_convention_check.engine import FileIndex, enumerate_files, path_matches, run_rules
-from bac_convention_check.prose import LEGACY_STATUSES, STATUS_LABELS, speller, status_problem, title_case
+from bac_convention_check.prose import (
+    LEGACY_STATUSES,
+    STATUS_LABELS,
+    relative_targets,
+    speller,
+    status_problem,
+    title_case,
+)
 from bac_convention_check.rules import Rule, apply_options, load_rule_set, load_rules
 
 from bac_common.errors import ConfigError
@@ -56,7 +63,8 @@ EXPECTED = {
 
 def test_every_guide_rule_fires_once_on_the_dirty_tree(dirty):
     results = scan(dirty)
-    assert set(results) == set(EXPECTED), "rule set changed; update EXPECTED"
+    assert set(results) == {*EXPECTED, "U2"}, "rule set changed; update EXPECTED"
+    assert results["U2"].count == 0  # checks nothing until a project names its paths
     for rule_id, (count, needle) in EXPECTED.items():
         r = results[rule_id]
         assert r.error is None, (rule_id, r.error)
@@ -108,9 +116,14 @@ def test_a2_reads_prose_not_link_targets_file_names_or_code(tmp_path):
         "``a ` b`` then a 5x5 grid and `c`\n"
         "[^1]: 100x100 mm is the standard size.\n"
         'An <img src="render-5x5.webp"> and HTTPS://EXAMPLE.ORG/5x5.\n'
+        "An <a href='grid-5x5.html'>archive</a> with <img src='render-5x5.webp'>.\n"
+        "The header [2x2.5] and the [2x2.5mm](header.md) one.\n"
+        "Print [cradle-5x5.3mf](cradle-5x5.3mf) or [panel-5x5.STEP].\n"
+        "It's a 5x5 grid, isn't it?\n"
     )
     hits = scan(root)["A2"].hits
-    assert [h.line for h in hits] == [6, 7, 8]  # prose is still read, beside code spans and in footnotes
+    # prose is still read, beside code spans, in footnotes, in brackets and between apostrophes
+    assert [h.line for h in hits] == [6, 7, 8, 11, 13]
     assert hits[0].text == "A 100x100 mm board, see [the 2x2 panel](a.md)."  # the finding shows the line as written
 
 
@@ -360,6 +373,46 @@ def test_options_from_the_project_add_to_the_rule(tmp_path):
     assert (
         next(r for r in run_rules(rules, FileIndex(root, ["b.md"]), builtins=BUILTINS) if r.rule.id == "T1").count == 0
     )
+
+
+# --- U2: relative links ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("line", "targets"),
+    [
+        ("See [the README](../README.md) and [the site](https://example.org/a).", ["../README.md"]),
+        ("[![Top](top.webp)](<../docs/top view.md>)", ["top.webp", "../docs/top view.md"]),
+        ('[`v2r1.md`](v2r1.md#changes "Older")', ["v2r1.md#changes"]),
+        ("[root](/docs) and [no scheme](codeberg.org/x)", ["/docs", "codeberg.org/x"]),
+        ("[bom]: ../bom.csv", ["../bom.csv"]),
+        ("<a href='../a.md'>a</a> <img src=\"b.png\">", ["../a.md", "b.png"]),
+        ("[limits](#known-limitations), [mail](mailto:a@example.org), <https://example.org>", []),
+        ("[^1]: a footnote", []),
+        ("Write `[a](b.md)` or ``[`a`](b.md)`` <!-- [a](b.md) -->", []),
+        ("A list [a] (b.md) and [ ] a box", []),
+    ],
+)
+def test_relative_targets(line, targets):
+    assert relative_targets(line) == targets
+
+
+@pytest.mark.parametrize("paths", [["**/releases/*.md"], "**/releases/*.md"])
+def test_relative_links_only_in_the_paths_a_project_names(tmp_path, paths):
+    root = tmp_path / "r"
+    note = (
+        "[bom](../bom.csv)\n[pcb](https://example.org/pcb)\n```\n[a](b.md)\n```\n"
+        "[old](v1r1.md) <!-- convention-check: allow U2 -->\n"
+    )
+    (root / "board" / "releases").mkdir(parents=True)
+    (root / "board" / "releases" / "v1r2.md").write_text(note)
+    (root / "board" / "README.md").write_text(note)
+    rules = load_rules(["guide"])
+    apply_options(rules, {"U2": {"paths": paths}})
+    files, _ = enumerate_files(root)
+    u2 = next(r for r in run_rules(rules, FileIndex(root, files), builtins=BUILTINS) if r.rule.id == "U2")
+    assert [(h.path, h.line) for h in u2.hits] == [("board/releases/v1r2.md", 1)]
+    assert u2.hits[0].text == "../bom.csv: [bom](../bom.csv)"
 
 
 def test_rule_options_must_be_a_table(tmp_path):

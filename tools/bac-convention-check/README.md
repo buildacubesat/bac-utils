@@ -1,4 +1,4 @@
-# bac-convention-check v0.3.2
+# bac-convention-check v0.4.0
 
 Build a CubeSat – scans a repository for drift from the BAC conventions and prints a report that can go straight into a review or an LLM session. It is the linter this monorepo runs in CI on itself.
 
@@ -79,6 +79,7 @@ Run `bac-convention-check -l` for the selected sets. The `guide` set:
 | `R1` | blocking | README without a version history section |
 | `R2` | advisory | README that never names Build a CubeSat |
 | `U1` | advisory | GitHub URL for a BAC repository that is hosted on Codeberg |
+| `U2` | blocking | Relative link in a text that is published outside its repository (off until a repository names its paths, §3.2) |
 | `S1` | advisory | Master/slave terminology |
 | `S2` | advisory | British spelling (American everywhere, identifiers included) |
 | `T1` | advisory | Heading not in Title Case |
@@ -113,7 +114,11 @@ S2, T1 and T2 read Markdown as Markdown: fenced blocks, YAML front matter and HT
 - **T1** checks every ATX heading against `title_case()` from `bac_common.titlecase`, which is the rule: every word takes a capital except articles, conjunctions and prepositions of up to three letters, and those take one too when they open the heading, follow a dash or a colon, or close the heading. `in`, `on`, `up`, `off`, `out`, `as`, `if`, `so` and `yet` stand in either case in the middle of a heading (Log In, Power On). Left alone: code spans, `{{ placeholders }}` of a template, anything with a digit, dot, slash or underscore (versions, file names, paths), mixed-case names (bacBus, kHz, openEMS), single letters, the prefix `bac` and names starting with `bac-`, and units and command names – a built-in list that the rule's `allow` option adds to. A command or subcommand in a heading is set as inline code. The finding prints the corrected heading.
 - **T2** reads the cells under a `Status` table header, the value of a `Status` row in a key-value table, and `**Status**:` lines. A status is one of `DEVELOPMENT`, `TESTING`, `RELEASED`, `DEPRECATED`, `DO NOT USE`, `ARCHIVED` and `EXTERNAL`, uppercase and set as inline code (Project & Tooling Guide, Section 2.11); text may follow it. A label in another form, an uppercase code word that is not a label, and a legacy word (`available`, `stable`, `beta`, `wip`, …) are findings. Once one cell of a column carries a label, every cell of that column needs one; a `Status` column of another kind (the state of a task, a content plan) is left alone.
 
-### 3.2 Writing a Rule Set
+### 3.2 Links in Published Texts
+
+U2 is for Markdown that is also read outside its repository: a release note in bac-hardware is the text of the Codeberg release and is pulled into the docs site, and a relative link leads nowhere in either. Which files those are differs per repository, so the rule checks nothing until `[options.U2]` names them in `paths` (§4). It reports links, images, reference definitions and HTML `href` and `src` values without a full URL, a path from the root (`/docs`) included. A link to a heading of the same text (`#known-limitations`), code and comments are left alone.
+
+### 3.3 Writing a Rule Set
 
 ```toml
 [[rules]]
@@ -134,7 +139,7 @@ note = "How to fix it."         # shown under the findings
 allow = ["mm", "uv"]
 ```
 
-`regex` reports every matching line; `mask` blanks spans first, so A2 reads prose and skips inline code, link targets, a link text that is a file name, reference definitions, HTML `href` and `src` values and URLs (case aside, like `drop` and `keep`). `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml` or reading Markdown headings; its settings are the rule's `options` table (`allow` for S2; `small`, `flexible` and `allow` for T1; `labels` and `legacy` for T2). A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
+`regex` reports every matching line; `mask` blanks spans first, so A2 reads prose and skips inline code, link targets, a link text that is a file name, reference definitions, HTML `href` and `src` values and URLs (case aside, like `drop` and `keep`). `require` reports every selected file that lacks the pattern (within the first `head_lines` lines when set). `path` matches the repo-relative path. `builtin` names an analysis in `builtins.py` for checks that need structure, such as parsing `pyproject.toml` or reading Markdown headings; its settings are the rule's `options` table (`allow` for S2; `small`, `flexible` and `allow` for T1; `labels` and `legacy` for T2; `paths` for U2). A pattern without `/` matches file names; one with `/` matches the whole relative path, `**` included.
 
 ## 4. Adapting for Your Own Project
 
@@ -156,6 +161,9 @@ allow = ["grey50"]              # a third-party name that keeps its spelling
 [options.T1]
 allow = ["molab"]               # a product name that is lowercase by nature
 
+[options.U2]
+paths = ["**/releases/*.md"]    # texts published elsewhere too: full URLs only
+
 [severity]                      # this repository's severity for a rule
 S2 = "blocking"                 # the tree is clean here, so a British spelling fails the run
 ```
@@ -166,6 +174,7 @@ A single line opts out with a marker in a comment: `# convention-check: allow A1
 
 | Version | Date | Change |
 | :-- | :-- | :-- |
+| 0.4.0 | 2026-12-30 | New rule U2: a relative link in a text that is published outside its repository, such as a release note. It checks the files a repository names under `[options.U2]` and nothing by default. Two gaps in A2 closed: `[2x2.5]` no longer passes as a file name, because a file extension opens with a letter (`3mf` and `7z` aside), and `href` and `src` values in single quotes are skipped like those in double quotes. |
 | 0.3.2 | 2026-11-30 | A2 no longer fires on `5x5` inside a file name: a regex rule takes a `mask`, whose spans are blanked before `pattern`, `drop` and `keep` are tried, and A2 masks inline code, link targets, a link text that is a file name, reference definitions (not footnotes), HTML `href` and `src` values and URLs. |
 | 0.3.1 | 2026-11-28 | T1: `{{ placeholders }}` of a template are left alone, like inline code; section numbering is only read where a heading opens (a slot heading with "1 to 2 cell" keeps its lowercase "to"); the prefix `bac` stays lowercase. The rule itself, `title_case()`, lives in `bac_common.titlecase`; units and command names are built in, and the rule's `allow` option adds to them. |
 | 0.3.0 | 2026-11-28 | Three rules from the Project & Tooling Guide, Sections 6 and 2.11, advisory in the bundled set: S2 (British spellings, in prose and in identifiers, from the word data in `data/spelling.toml`), T1 (Markdown headings in Title Case; the finding prints the corrected heading) and T2 (status values that are not one of the seven uppercase inline-code labels). A rule can carry an `options` table that its builtin reads, and a project adds to it under `[options.<ID>]` in `bac-convention-check.toml`; `[severity]` there sets a rule's severity for one repository, so a tree that is clean promotes a rule to blocking. The tool's own headings and spelling follow the two rules. |

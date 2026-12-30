@@ -13,7 +13,7 @@ import tomllib
 from collections.abc import Iterator
 
 from .engine import BuiltinFn, FileIndex, Hit
-from .prose import british_spelling, heading_case, status_labels
+from .prose import british_spelling, heading_case, relative_links, status_labels
 from .rules import Rule
 
 # ---------------------------------------------------------------------------
@@ -270,4 +270,5 @@ BUILTINS: dict[str, BuiltinFn] = {
     "british_spelling": british_spelling,
     "heading_case": heading_case,
     "status_labels": status_labels,
+    "relative_links": relative_links,
 }
