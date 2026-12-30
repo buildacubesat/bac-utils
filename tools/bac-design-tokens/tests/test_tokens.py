@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -165,3 +166,38 @@ def test_export_for_self_hosted_fonts_has_no_import(tmp_path):
     assert invoke(cli._main, ["--export", str(target), "--check"]).exit_code == 1  # another flavor of the copy
     r = invoke(cli._main, ["--self-hosted-fonts"])
     assert r.exit_code != 0 and "--export" in r.output
+
+
+LIFTED = 1.19, 15  # KiCad's renderer shows a model color at about 1.19 × value + 15 (Identity Guide §4.6)
+STACKUP = {"board-mask-green", "board-silk-white", "board-substrate"}  # board stackup colors, not model colors
+
+
+def test_every_material_is_complete_and_its_kicad_value_renders_as_its_color():
+    gain, offset = LIFTED
+    assert STACKUP < set(build.materials())
+    for m in build.materials().values():
+        assert re.fullmatch(r"#[0-9A-F]{6}", m.color) and re.fullmatch(r"#[0-9A-F]{6}", m.kicad), m.name
+        assert m.use and 0 <= m.transparency < 1, m.name
+        if m.name in STACKUP:
+            continue
+        for i in (1, 3, 5):
+            wanted = max(0, (int(m.color[i : i + 2], 16) - offset) / gain)  # nothing renders darker than the offset
+            assert abs(int(m.kicad[i : i + 2], 16) - wanted) <= 1.5, m.name
+
+
+def test_materials_stay_out_of_the_stylesheets():
+    assert "material-" not in build.render_css()
+
+
+def test_export_materials_writes_the_palette_as_json(tmp_path):
+    target = tmp_path / "materials.json"
+    assert invoke(cli._main, ["--export-materials", str(target), "--check"]).exit_code == 1 and not target.exists()
+    assert invoke(cli._main, ["--export-materials", str(target)]).exit_code == 0
+    assert invoke(cli._main, ["--export-materials", str(target), "--check"]).exit_code == 0
+    out = json.loads(target.read_text(encoding="utf-8"))["material"]
+    assert list(out) == list(build.materials())
+    assert out["pla"]["color"] == build.hex_of("material-pla")
+    assert out["board-mask-green"]["kicad_alpha"] == "D4" and out["peek"]["kicad_alpha"] == "FF"
+    assert out["reference-volume"]["transparency"] == 0.7 and out["peek"]["transparency"] == 0
+    for extra in (["--export", str(tmp_path / "tokens.css")], ["--self-hosted-fonts"]):
+        assert invoke(cli._main, ["--export-materials", str(target), *extra]).exit_code != 0

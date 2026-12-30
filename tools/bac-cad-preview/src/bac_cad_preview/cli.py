@@ -24,13 +24,13 @@ from bac_common.errors import UsageError
 
 from . import TOOL_NAME, __version__
 from .camera import DEFAULT_FACE, DEFAULT_ROTATE, FLAT_RATIO, auto_face, normalize_face, parse_rotate, view_rotation
-from .gltf import BoardColors, mask_color
+from .gltf import MATERIALS, BoardColors, mask_color
 from .image import write_webp
 from .mesh import STEP_INSTALL_HINT, SUPPORTED_SUFFIXES, LoadError, hex_to_rgb, kind_of, load, step_available
 from .preview import make_preview
 
 STEP_COLOR = "#A9ADB2"  # neutral gray for STEP faces without a color
-MESH_COLOR = "#DA291C"  # RBF red for STL/3MF/OBJ/PLY: these parts are not for flight
+MESH_COLOR = MATERIALS["pla"].color  # RBF red for STL/3MF/OBJ/PLY: these parts are not for flight
 DESCRIPTION = "Render STEP, STL, 3MF and GLB files to WebP previews with a scale gizmo."
 
 

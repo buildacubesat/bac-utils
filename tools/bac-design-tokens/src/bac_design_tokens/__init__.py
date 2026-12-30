@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: MIT
 """Build a CubeSat – the design tokens and the copies written from them."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
