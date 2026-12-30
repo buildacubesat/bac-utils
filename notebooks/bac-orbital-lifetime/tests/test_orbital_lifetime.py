@@ -21,10 +21,10 @@ def _run(profile_toml: str) -> dict:
 
 
 def test_defaults_regression():
-    """BAC demo mission at 525 km SSO, 2.0 kg, four tape antennas, launch 2027-06 – the 0.2.10 figures.
+    """BAC demo mission at 525 km SSO, 2.0 kg, four tape antennas, launch 2027-06 – the 0.2.11 figures.
 
     At 500 km (0.2.1 to 0.2.9) these were 5.902 / 4.899 / 7.140 yr, 478.2 km at end of mission and 4.89 min/yr."""
-    assert D["TOOL_VERSION"] == "0.2.10"
+    assert D["TOOL_VERSION"] == "0.2.11"
     assert D["lifetime_nominal"] == pytest.approx(6.709, abs=0.005)
     assert D["lifetime_shortest"] == pytest.approx(5.637, abs=0.005)
     assert D["lifetime_longest"] == pytest.approx(8.778, abs=0.005)

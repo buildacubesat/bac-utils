@@ -12,7 +12,7 @@
 
 import marimo
 
-__generated_with = "0.24.2"
+__generated_with = "0.25.0"
 app = marimo.App(width="medium", auto_download=["html"])
 
 
@@ -24,9 +24,9 @@ def _(mo):
     # BAC Power Budget
 
     Estimate generation, consumption and battery charge over a shared orbit
-    timeline. Set the panels, battery, loads and payload schedule, or load a
-    mission profile. Link Budget and Optical Payload profiles supply compatible
-    settings.
+    timeline. Set the body, panels, battery, loads and payload schedule, or load
+    a mission profile. Link Budget, Optical Payload and Orbital Lifetime
+    profiles supply compatible settings.
 
     Compare the requested margin with the result after safe-mode load shedding.
     Pass and activation allowances are independent daily energy limits.
@@ -118,7 +118,7 @@ def _():
 
 @app.cell
 def _():
-    TOOL_VERSION = "0.5.9"
+    TOOL_VERSION = "0.6.0"
     R_EARTH_KM = 6371.0
     SOLAR_CONST_W_M2 = 1361.0  # AM0, mean Earth distance
 
@@ -292,7 +292,31 @@ def _():
         "Custom": None,
     }
 
-    CUBESAT_UNITS = {"1U": 1, "1.5U": 1.5, "2U": 2, "3U": 3}
+    # Body sizes X, Y, Z (cm), the orbital lifetime's table, and the units along
+    # each axis, which size a default panel. Custom takes the typed size for both.
+    FORM_FACTORS = {
+        "1U": ((10.0, 10.0, 11.35), (1, 1, 1)),
+        "1.5U": ((10.0, 10.0, 17.02), (1, 1, 1.5)),
+        "2U": ((10.0, 10.0, 22.7), (1, 1, 2)),
+        "3U": ((10.0, 10.0, 34.05), (1, 1, 3)),
+        "6U": ((10.0, 22.63, 36.6), (1, 2, 3)),
+        "12U": ((22.63, 22.63, 36.6), (2, 2, 3)),
+        "Custom": ((10.0, 10.0, 10.0), None),
+    }
+    FACES = ("xp", "xm", "yp", "ym", "zp", "zm")
+
+    def face_areas(x, y, z):
+        return {"xp": y * z, "xm": y * z, "yp": x * z, "ym": x * z, "zp": x * y, "zm": x * y}
+
+    # Pointing in the profile contract's letter form: what the named face looks at.
+    ATTITUDES = {
+        "Tumbling": "tumbling",
+        "Nadir-pointed, Zm down": "nadir_zm",
+        **{f"Sun-pointed, {_f.capitalize()} to the Sun": f"sun_{_f}" for _f in FACES},
+    }
+
+    # Panel table columns and their profile keys.
+    PANEL_KEYS = {"Panel": "name", "Face": "face", "Area (cm²)": "area_cm2", "Deployed": "deployed"}
 
     PAYLOAD_MODES = [
         "Over a location",
@@ -477,13 +501,16 @@ def _():
         return _s.replace(",", "'")
 
     return (
+        ATTITUDES,
         BATTERY_CELLS,
         BATTERY_KEYS,
-        CUBESAT_UNITS,
         DEFAULT_LOADS,
+        FACES,
+        FORM_FACTORS,
         LOAD_BLANK,
         LOAD_KEYS,
         OCV_SOC,
+        PANEL_KEYS,
         PAYLOAD_MODES,
         RAILS,
         R_EARTH_KM,
@@ -492,6 +519,7 @@ def _():
         SOLAR_KEYS,
         STATIONS,
         TOOL_VERSION,
+        face_areas,
         fmt_num,
     )
 
@@ -526,21 +554,50 @@ def _():
 
     [radio]
     consumer = "Radio node (SatNOGS-COMMS respin)"
+    tx_w = 6.0
+    rx_w = 0.4
+    downlink_share_pct = 80
+
+    [spacecraft]
+    form_factor = "1.5U"
+    size_x_cm = 10.0
+    size_y_cm = 10.0
+    size_z_cm = 17.02
 
     [generation]
     cell = "Anysolar SM141K10TF"
     module_series = 2
     module_parallel = 2
     module_u = 0.5
-    cubesat = "1.5U"
-    faces_x = true
-    faces_y = true
-    faces_z = false
-    modules_per_z_face = 0
     am0_factor = 0.9
     cell_temp_c = 50
     string_loss_pct = 5
-    attitude = "Tumbling"
+    attitude = "tumbling"
+
+    # One panel per side face, 10 cm wide and 1.5U long: three 0.5U modules each.
+    [[panels]]
+    name = "Side panel Xp"
+    face = "xp"
+    area_cm2 = 150
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Xm"
+    face = "xm"
+    area_cm2 = 150
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Yp"
+    face = "yp"
+    area_cm2 = 150
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Ym"
+    face = "ym"
+    area_cm2 = 150
+    deployed = false
 
     [storage]
     cell = "LG INR18650 MJ1"
@@ -554,10 +611,6 @@ def _():
     uvlo_v_per_cell = 3.5
     safe_enter_soc_pct = 40
     safe_exit_soc_pct = 60
-
-    tx_w = 6.0
-    rx_w = 0.4
-    downlink_share_pct = 80
 
     # The beacon ladder of 2026-09-14. Tier 0: CW on the radio node, in
     # commissioning and deep safe mode, 300 s cadence, 12 s at 6 W (both
@@ -612,24 +665,52 @@ def _():
 
     [radio]
     consumer = "UHF transceiver"
+    tx_w = 3.0
+    rx_w = 0.2
+
+    [spacecraft]
+    form_factor = "1U"
+    size_x_cm = 10.0
+    size_y_cm = 10.0
+    size_z_cm = 11.35
 
     [generation]
     cell = "AzurSpace 3G30C-Advanced"
     module_series = 2
     module_parallel = 1
     module_u = 1.0
-    cubesat = "1U"
     cell_temp_c = 50
-    attitude = "Tumbling"
+    attitude = "tumbling"
+
+    [[panels]]
+    name = "Side panel Xp"
+    face = "xp"
+    area_cm2 = 100
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Xm"
+    face = "xm"
+    area_cm2 = 100
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Yp"
+    face = "yp"
+    area_cm2 = 100
+    deployed = false
+
+    [[panels]]
+    name = "Side panel Ym"
+    face = "ym"
+    area_cm2 = 100
+    deployed = false
 
     [storage]
     cell = "Generic 18650, 2.6 Ah"
     series = 2
     parallel = 1
     dod_pct = 30
-
-    tx_w = 3.0
-    rx_w = 0.2
 
     [beacon]
     cw_cadence_s = 0
@@ -739,23 +820,54 @@ def _(tomllib, ui_profile):
         return isinstance(_v, dict) and key in _v
 
     profile_loads = [_r for _r in _doc.get("loads", []) if isinstance(_r, dict)]
+
+    # [[panels]] is this tool's; None says the profile has no such table, which
+    # is not the same as an empty one. [[deployables]] is the orbital
+    # lifetime's, read to match a deployed panel to its deployable by name.
+    def _tables(key):
+        _v = _doc.get(key)
+        return [_r for _r in _v if isinstance(_r, dict)] if isinstance(_v, list) else None
+
+    profile_panels = _tables("panels")
+
+    def _size(row, key):
+        try:
+            _f = float(row.get(key))
+        except (TypeError, ValueError):
+            return 0.0
+        return _f if 0 <= _f < float("inf") else 0.0
+
+    profile_deployables = {
+        str(_r.get("name", "")).strip().lower(): dict(
+            area_cm2=_size({"count": 1, **_r}, "count") * _size(_r, "width_cm") * _size(_r, "length_cm"),
+            deployed=_r.get("deployed", True) is True,
+        )
+        for _r in _tables("deployables") or []
+        if str(_r.get("name", "")).strip() and _r.get("shape", "panel") == "panel"
+    }
     # Which tool wrote the profile: its own key from the 0.7.0 generation on,
     # otherwise a signature table. The link budget has [[modes]], the optical
-    # payload [sensor], this tool [storage].
+    # payload [sensor], this tool [storage]; [spacecraft] is shared, so it only
+    # names the orbital lifetime when none of this tool's tables is there.
     _tool = _doc.get("tool")
     if not _tool:
-        _tool = (
-            "bac_link_budget"
-            if "modes" in _doc
-            else ("bac_optical_payload" if "sensor" in _doc else "bac_power_budget")
-        )
+        if "modes" in _doc:
+            _tool = "bac_link_budget"
+        elif "sensor" in _doc:
+            _tool = "bac_optical_payload"
+        elif "deployables" in _doc and not {"storage", "generation", "panels", "loads"} & set(_doc):
+            _tool = "bac_orbital_lifetime"
+        else:
+            _tool = "bac_power_budget"
     profile_tool = str(_tool)
     return (
         P,
         PH,
+        profile_deployables,
         profile_error,
         profile_loads,
         profile_name,
+        profile_panels,
         profile_tool,
         profile_warnings,
     )
@@ -774,6 +886,7 @@ def _(
     _foreign = {
         "bac_link_budget": "Link budget profile loaded: **{n}**. Its orbit, station, minimum elevation and downlink share are taken, and the LoRa backstop's time on air when it carries a LoRa row; everything else is this tool's default.",
         "bac_optical_payload": "Optical payload profile loaded: **{n}**. Its orbit, target, frames per day as activations and half its swath as the reach are taken; everything else is this tool's default.",
+        "bac_orbital_lifetime": "Orbital lifetime profile loaded: **{n}**. Its orbit and the body size are taken, with one solar panel per side face to match; a deployable counts as a solar panel only when a row in the panel table has its name. Everything else is this tool's default.",
     }
     if profile_error:
         _status = mo.callout(
@@ -835,9 +948,11 @@ def _(
 
 @app.cell
 def _(
+    ATTITUDES,
     BATTERY_CELLS,
-    CUBESAT_UNITS,
     DEFAULT_LOADS,
+    FACES,
+    FORM_FACTORS,
     LOAD_BLANK,
     LOAD_KEYS,
     P,
@@ -845,9 +960,13 @@ def _(
     PH,
     SOLAR_CELLS,
     STATIONS,
+    face_areas,
     mo,
     pd,
+    profile_deployables,
     profile_loads,
+    profile_panels,
+    profile_warnings,
 ):
     # Control panel elements. Every starting value comes through P(). A value a
     # profile puts outside an element's range is clamped rather than refused.
@@ -882,7 +1001,8 @@ def _(
     ui_ltdn = N(
         start=0, stop=24, step=0.25, value=P("orbit", "ltdn_hours", 22.5), label="Local Time of Descending Node (h)"
     )
-    ui_epoch = mo.ui.text(value=P("orbit", "epoch", "2027-06-21"), label="Epoch (YYYY-MM-DD)")
+    # The orbital lifetime writes a date with a time; only the date is used.
+    ui_epoch = mo.ui.text(value=str(P("orbit", "epoch", "2027-06-21")).strip()[:10], label="Epoch (YYYY-MM-DD)")
     # A sibling profile may carry a 30-day span; this tool integrates at most 7.
     ui_sim_days = S(
         start=1,
@@ -1022,6 +1142,27 @@ def _(
         start=0, stop=100, step=1, value=P("payload", "cap_per_orbit", 0), label="Cap per Orbit (0 = No Cap)"
     )
 
+    # Spacecraft: the shared [spacecraft] table, or [generation].cubesat in a
+    # profile from before 0.6.0.
+    _ff = P("spacecraft", "form_factor", None)
+    if _ff is None:
+        _ff = "Custom" if PH("spacecraft", "size_x_cm") else P("generation", "cubesat", "1.5U")
+    if _ff not in FORM_FACTORS:
+        profile_warnings.append(f"form factor {_ff!r}")
+        _ff = "Custom" if PH("spacecraft", "size_x_cm") else "1.5U"
+    _size, _units = FORM_FACTORS[_ff]
+    ui_form = mo.ui.dropdown(options=list(FORM_FACTORS), value=_ff, label="Form Factor")
+    ui_size_x, ui_size_y, ui_size_z = [
+        N(
+            start=1,
+            stop=100,
+            step=0.01,
+            value=P("spacecraft", f"size_{_a}_cm", _d),
+            label=f"{_a.upper()} (cm, Custom Only)",
+        )
+        for _a, _d in zip("xyz", _size, strict=True)
+    ]
+
     # Generation
     ui_cell = mo.ui.dropdown(
         options=list(SOLAR_CELLS) + ["Custom"], value=P("generation", "cell", "Anysolar SM141K10TF"), label="Solar Cell"
@@ -1075,15 +1216,37 @@ def _(
         value=_mod_u if _mod_u in _mod_u_options else "0.5U",
         label="Module Length Along the Face",
     )
-    ui_cubesat = mo.ui.dropdown(
-        options=list(CUBESAT_UNITS), value=P("generation", "cubesat", "1.5U"), label="CubeSat Size"
-    )
-    ui_faces_x = mo.ui.switch(value=P("generation", "faces_x", True), label="Modules on +X and –X")
-    ui_faces_y = mo.ui.switch(value=P("generation", "faces_y", True), label="Modules on +Y and –Y")
-    ui_faces_z = mo.ui.switch(value=P("generation", "faces_z", False), label="Modules on +Z and –Z")
-    ui_modules_z = N(
-        start=0, stop=8, step=1, value=P("generation", "modules_per_z_face", 0), label="Modules per Z Face"
-    )
+    _mod_cm2 = _mod_u_options.get(_mod_u, 0.5) * 100.0
+    # Panel rows a profile brings; None leaves one panel on each side face. An
+    # area of None is the nominal area of the face, whatever body is chosen.
+    panel_rows = None
+    if profile_panels is not None:
+        panel_rows = []
+        for _r in profile_panels:
+            _same = profile_deployables.get(str(_r.get("name", "")).strip().lower(), {})
+            panel_rows.append(
+                {
+                    "Panel": str(_r.get("name", "")),
+                    "Face": str(_r.get("face", "")),
+                    "Area (cm²)": _r.get("area_cm2", _same.get("area_cm2")),
+                    "Deployed": _r.get("deployed", _same.get("deployed", False)),
+                }
+            )
+    elif any(PH("generation", _k) for _k in ("faces_x", "faces_y", "faces_z", "modules_per_z_face")):
+        # Before 0.6.0: switches per pair of faces, and a module count for Z.
+        _z_cm2 = P("generation", "modules_per_z_face", 0) * _mod_cm2
+        panel_rows = [
+            {"Panel": f"Panel {_f.capitalize()}", "Face": _f.capitalize(), "Area (cm²)": _area, "Deployed": False}
+            for _f, _on, _area in (
+                ("xp", P("generation", "faces_x", True), None),
+                ("xm", P("generation", "faces_x", True), None),
+                ("yp", P("generation", "faces_y", True), None),
+                ("ym", P("generation", "faces_y", True), None),
+                ("zp", P("generation", "faces_z", False) and _z_cm2 > 0, _z_cm2),
+                ("zm", P("generation", "faces_z", False) and _z_cm2 > 0, _z_cm2),
+            )
+            if _on
+        ]
     ui_am0 = N(
         start=0.5,
         stop=1.2,
@@ -1097,10 +1260,23 @@ def _(
     ui_string_loss = N(
         start=0, stop=30, step=0.5, value=P("generation", "string_loss_pct", 5), label="Diode and Mismatch Loss (%)"
     )
+    _att = str(P("generation", "attitude", "tumbling")).strip().lower()
+    if _att == "nadir-pointed":
+        _att = "nadir_zm"
+    elif _att == "sun-pointed":
+        # Before 0.6.0 this meant the face with the most modules, the first of equals.
+        _nominal = face_areas(*(_size if _units is None else [10.0 * _x for _x in _units]))
+        _mods = dict.fromkeys(FACES, 0)
+        for _r in panel_rows if panel_rows is not None else [{"Face": _f, "Area (cm²)": None} for _f in FACES[:4]]:
+            _f, _area = _r["Face"].lower(), _r["Area (cm²)"]
+            if _f in _mods:
+                _mods[_f] += int((_nominal[_f] if _area is None else _area) / _mod_cm2 + 1e-9)
+        _att = "sun_" + max(FACES, key=_mods.get)
+    if _att not in ATTITUDES.values():
+        profile_warnings.append(f"generation.attitude = {_att!r}")
+        _att = "tumbling"
     ui_attitude = mo.ui.dropdown(
-        options=["Tumbling", "Nadir-pointed", "Sun-pointed"],
-        value=P("generation", "attitude", "Tumbling"),
-        label="Attitude",
+        options=ATTITUDES, value=next(_l for _l, _v in ATTITUDES.items() if _v == _att), label="Attitude"
     )
 
     # Storage
@@ -1244,6 +1420,7 @@ def _(
 
     ui_sidebar = mo.ui.switch(value=False, label="Controls in a Sidebar")
     return (
+        panel_rows,
         ui_altitude,
         ui_am0,
         ui_attitude,
@@ -1264,7 +1441,6 @@ def _(
         ui_cell_vmpp,
         ui_clock_end,
         ui_clock_start,
-        ui_cubesat,
         ui_cw_cad,
         ui_cw_s,
         ui_cw_w,
@@ -1274,9 +1450,7 @@ def _(
         ui_eff_5v,
         ui_eff_charge,
         ui_epoch,
-        ui_faces_x,
-        ui_faces_y,
-        ui_faces_z,
+        ui_form,
         ui_gate_lit,
         ui_gate_nopass,
         ui_hdrm_s,
@@ -1297,7 +1471,6 @@ def _(
         ui_mod_parallel,
         ui_mod_series,
         ui_mod_u,
-        ui_modules_z,
         ui_orbit_nth,
         ui_orbit_u0,
         ui_orbit_u1,
@@ -1318,6 +1491,9 @@ def _(
         ui_share,
         ui_sidebar,
         ui_sim_days,
+        ui_size_x,
+        ui_size_y,
+        ui_size_z,
         ui_soc0,
         ui_station,
         ui_string_loss,
@@ -1332,6 +1508,54 @@ def _(
         ui_uvlo,
         ui_window,
     )
+
+
+@app.cell
+def _(
+    FACES,
+    FORM_FACTORS,
+    PANEL_KEYS,
+    face_areas,
+    mo,
+    panel_rows,
+    pd,
+    ui_form,
+    ui_size_x,
+    ui_size_y,
+    ui_size_z,
+):
+    # The body and the panel table. Default panels follow the form factor, so
+    # the table is built here, apart from the elements it reads.
+    form_factor = ui_form.value
+    size_cm, _units = FORM_FACTORS[form_factor]
+    if form_factor == "Custom":
+        size_cm = (float(ui_size_x.value), float(ui_size_y.value), float(ui_size_z.value))
+    face_area_cm2 = face_areas(*size_cm)
+    _nominal = face_area_cm2 if _units is None else face_areas(*(10.0 * _x for _x in _units))
+    _rows = panel_rows
+    if _rows is None:
+        _rows = [
+            {"Panel": f"Side panel {_f.capitalize()}", "Face": _f, "Area (cm²)": None, "Deployed": False}
+            for _f in FACES[:4]
+        ]
+
+    def _row(r):
+        _face, _area = r["Face"].strip().lower(), r["Area (cm²)"]
+        if _area is None:
+            _area = _nominal.get(_face, 0.0)
+        try:
+            _area = float(_area)
+        except (TypeError, ValueError):
+            _area = float("nan")
+        return {
+            **r,
+            "Face": _face.capitalize(),
+            "Area (cm²)": round(_area, 2),
+            "Deployed": str(r["Deployed"]).strip().lower() in ("true", "yes", "1"),
+        }
+
+    ui_panels = mo.ui.data_editor(pd.DataFrame([_row(_r) for _r in _rows], columns=list(PANEL_KEYS)), label="")
+    return face_area_cm2, form_factor, size_cm, ui_panels
 
 
 @app.cell
@@ -1409,7 +1633,6 @@ def _(
     ui_cell_vmpp,
     ui_clock_end,
     ui_clock_start,
-    ui_cubesat,
     ui_cw_cad,
     ui_cw_s,
     ui_cw_w,
@@ -1419,9 +1642,7 @@ def _(
     ui_eff_5v,
     ui_eff_charge,
     ui_epoch,
-    ui_faces_x,
-    ui_faces_y,
-    ui_faces_z,
+    ui_form,
     ui_gate_lit,
     ui_gate_nopass,
     ui_hdrm_s,
@@ -1442,10 +1663,10 @@ def _(
     ui_mod_parallel,
     ui_mod_series,
     ui_mod_u,
-    ui_modules_z,
     ui_orbit_nth,
     ui_orbit_u0,
     ui_orbit_u1,
+    ui_panels,
     ui_parallel,
     ui_pass_after,
     ui_pass_offset,
@@ -1463,6 +1684,9 @@ def _(
     ui_series,
     ui_share,
     ui_sim_days,
+    ui_size_x,
+    ui_size_y,
+    ui_size_z,
     ui_soc0,
     ui_station,
     ui_string_loss,
@@ -1523,6 +1747,10 @@ def _(
             ui_ltdn,
             ui_epoch,
             ui_sim_days,
+            mo.md("**Spacecraft**"),
+            ui_form,
+            mo.accordion({"Custom Body Size": mo.vstack([ui_size_x, ui_size_y, ui_size_z])}),
+            ui_attitude,
             mo.md("**Generation**"),
             ui_cell,
             mo.accordion(
@@ -1533,17 +1761,11 @@ def _(
                 }
             ),
             mo.md(
-                "A module is S cells per string and P parallel strings behind one diode. Its length sets how many fit along a side face."
+                "A module is S cells per string and P parallel strings behind one diode, 10 cm wide. Its length sets how many fit on the panels in the table below."
             ),
             ui_mod_series,
             ui_mod_parallel,
             ui_mod_u,
-            ui_cubesat,
-            ui_faces_x,
-            ui_faces_y,
-            ui_faces_z,
-            ui_modules_z,
-            ui_attitude,
             mo.accordion({"Environment and Losses": mo.vstack([ui_am0, ui_cell_temp, ui_string_loss])}),
             mo.md("**Storage**"),
             ui_batt,
@@ -1617,6 +1839,14 @@ def _(
     knobs_wide = mo.hstack([_left, _right], justify="start", gap=2, wrap=True, widths="equal")
     knobs_tall = mo.vstack([_left, _right], gap=0.5)
 
+    panels_block = mo.vstack(
+        [
+            mo.md(
+                "**Solar Panels** – one row per panel. The face is the way the cells look: Xp, Xm, Yp, Ym, Zp or Zm. A panel holds as many whole modules as its area allows; a deployed one stands clear of the body and need not fit its face. Without panels in the profile, the rows follow the form factor and start again when it changes."
+            ),
+            ui_panels,
+        ]
+    )
     loads_block = mo.vstack(
         [
             mo.md(
@@ -1637,7 +1867,7 @@ def _(
             )
         }
     )
-    return knobs_tall, knobs_wide, library_block, loads_block
+    return knobs_tall, knobs_wide, library_block, loads_block, panels_block
 
 
 @app.cell
@@ -1647,7 +1877,15 @@ def _(knobs_tall, mo, ui_sidebar):
 
 
 @app.cell
-def _(knobs_wide, library_block, loads_block, mo, profile_block, ui_sidebar):
+def _(
+    knobs_wide,
+    library_block,
+    loads_block,
+    mo,
+    panels_block,
+    profile_block,
+    ui_sidebar,
+):
     mo.vstack(
         [
             mo.md("## Control Panel"),
@@ -1656,6 +1894,7 @@ def _(knobs_wide, library_block, loads_block, mo, profile_block, ui_sidebar):
             mo.md("The knobs are in the sidebar. Turn this off to bring them back here.")
             if ui_sidebar.value
             else knobs_wide,
+            panels_block,
             loads_block,
             library_block,
         ]
@@ -1666,11 +1905,13 @@ def _(knobs_wide, library_block, loads_block, mo, profile_block, ui_sidebar):
 @app.cell
 def _(
     BATTERY_CELLS,
-    CUBESAT_UNITS,
+    FACES,
     P,
     SOLAR_CELLS,
     SOLAR_CONST_W_M2,
     STATIONS,
+    face_area_cm2,
+    profile_deployables,
     ui_altitude,
     ui_am0,
     ui_batt,
@@ -1684,17 +1925,13 @@ def _(
     ui_cell_tc,
     ui_cell_temp,
     ui_cell_vmpp,
-    ui_cubesat,
     ui_dod,
-    ui_faces_x,
-    ui_faces_y,
-    ui_faces_z,
     ui_lat,
     ui_lon,
     ui_mod_parallel,
     ui_mod_series,
     ui_mod_u,
-    ui_modules_z,
+    ui_panels,
     ui_parallel,
     ui_series,
     ui_station,
@@ -1753,20 +1990,56 @@ def _(
     module_area_cm2 = module_u * 100.0  # 10 cm wide face × module length
     cells_area_cm2 = cells_per_module * cell["area_cm2"]
 
-    _u = CUBESAT_UNITS[ui_cubesat.value]
-    _side_modules = int(_u / module_u + 1e-9)
-    module_too_long = module_u > _u + 1e-9
-    z_face_overfull = ui_faces_z.value and int(ui_modules_z.value) * module_area_cm2 > 100.0 + 1e-9
-    # Face normals in the body frame with +Z zenith, +X along velocity when
-    # nadir-pointed. –Z carries the imager, +Z the boom root.
-    face_modules = {
-        "+X": _side_modules if ui_faces_x.value else 0,
-        "-X": _side_modules if ui_faces_x.value else 0,
-        "+Y": _side_modules if ui_faces_y.value else 0,
-        "-Y": _side_modules if ui_faces_y.value else 0,
-        "+Z": int(ui_modules_z.value) if ui_faces_z.value else 0,
-        "-Z": int(ui_modules_z.value) if ui_faces_z.value else 0,
-    }
+    # Panels from the table. The area decides the module count; the face is a
+    # body axis with Zp at zenith and Xp along velocity when nadir-pointed. Zm
+    # carries the imager, Zp the boom root.
+    def _cell(v):
+        return "" if v is None or v != v else str(v).strip()
+
+    panels = []
+    invalid_panels = []
+    for _i, _r in enumerate(ui_panels.value.to_dict("records"), 1):
+        _name, _face = _cell(_r["Panel"]), _cell(_r["Face"]).lower()
+        if not _name and not _face:
+            continue
+        _name = _name or f"row {_i}"
+        try:
+            _area = float(_r["Area (cm²)"])
+        except (TypeError, ValueError):
+            _area = float("nan")
+        if _face not in FACES:
+            invalid_panels.append(f"{_name}, face {_face or 'empty'}")
+        elif not 0 <= _area < float("inf"):
+            invalid_panels.append(f"{_name}, area")
+        else:
+            panels.append(
+                dict(
+                    name=_name,
+                    face=_face,
+                    area_cm2=_area,
+                    deployed=_cell(_r["Deployed"]).lower() in ("true", "yes", "1"),
+                    modules=int(_area / module_area_cm2 + 1e-9),
+                )
+            )
+    panels_too_small = [_p["name"] for _p in panels if _p["area_cm2"] > 0 and _p["modules"] == 0]
+    _on_body = {_f: sum(_p["area_cm2"] for _p in panels if _p["face"] == _f and not _p["deployed"]) for _f in FACES}
+    faces_overfull = {_f: _a for _f, _a in _on_body.items() if _a > face_area_cm2[_f] + 1e-6}
+    # A panel and a deployable with the same name are one object and must agree.
+    panel_mismatches = []
+    for _p in panels:
+        _d = profile_deployables.get(_p["name"].lower())
+        if _d is None:
+            continue
+        if _d["deployed"] != _p["deployed"]:
+            panel_mismatches.append(
+                f"{_p['name']} is {'deployed' if _p['deployed'] else 'not deployed'} here and "
+                f"{'deployed' if _d['deployed'] else 'not deployed'} in the profile's deployables"
+            )
+        if _p["area_cm2"] > _d["area_cm2"] + 1e-6:
+            panel_mismatches.append(
+                f"{_p['name']} has {_p['area_cm2']:g} cm² here and {_d['area_cm2']:g} cm² as a deployable"
+            )
+    face_modules = {_f: sum(_p["modules"] for _p in panels if _p["face"] == _f) for _f in FACES}
     face_normal_w = {_f: _n * module_w for _f, _n in face_modules.items()}
     total_normal_w = sum(face_normal_w.values())
     total_modules = sum(face_modules.values())
@@ -1800,19 +2073,22 @@ def _(
         cell_space_w,
         cells_area_cm2,
         cells_per_module,
-        face_modules,
         face_normal_w,
+        faces_overfull,
         float_v,
         h_km,
+        invalid_panels,
         mod_parallel,
         mod_series,
         module_area_cm2,
-        module_too_long,
         module_u,
         module_vmpp_hot,
         module_w,
         pack_v,
         pack_wh,
+        panel_mismatches,
+        panels,
+        panels_too_small,
         station_lat,
         station_lon,
         station_name,
@@ -1821,7 +2097,6 @@ def _(
         total_modules,
         total_normal_w,
         usable_wh,
-        z_face_overfull,
     )
 
 
@@ -1904,16 +2179,16 @@ def _(
 
     # Per-face illumination. Nadir-pointed: body Z = zenith, X = velocity,
     # Y completes. Tumbling: every face sees a quarter of the Sun on average.
-    # Sun-pointed: the largest populated face is held at the Sun.
+    # Sun-pointed: the named face is held at the Sun.
     _faces = list(face_normal_w)
-    _normals = {"+Z": r_hat, "-Z": -r_hat, "+X": v_hat, "-X": -v_hat}
+    _normals = {"zp": r_hat, "zm": -r_hat, "xp": v_hat, "xm": -v_hat}
     _y = np.cross(r_hat, v_hat)
-    _normals["+Y"], _normals["-Y"] = _y, -_y
-    if ui_attitude.value == "Nadir-pointed":
+    _normals["yp"], _normals["ym"] = _y, -_y
+    if ui_attitude.value == "nadir_zm":
         face_cos = {_f: np.clip(np.einsum("ij,ij->i", _normals[_f], sun), 0, None) for _f in _faces}
-    elif ui_attitude.value == "Sun-pointed":
-        _best = max(_faces, key=lambda _f: face_normal_w[_f])
-        face_cos = {_f: (np.ones(len(t_s)) if _f == _best else np.zeros(len(t_s))) for _f in _faces}
+    elif ui_attitude.value.startswith("sun_"):
+        _at_sun = ui_attitude.value.removeprefix("sun_")
+        face_cos = {_f: (np.ones(len(t_s)) if _f == _at_sun else np.zeros(len(t_s))) for _f in _faces}
     else:
         face_cos = {_f: np.full(len(t_s), 0.25) for _f in _faces}
     gen_w = sum(face_normal_w[_f] * face_cos[_f] for _f in _faces) * sunlit
@@ -2566,21 +2841,27 @@ def _(
     degraded_margin_w,
     eclipse_fraction,
     epoch_error,
+    face_area_cm2,
+    face_normal_w,
+    faces_overfull,
     float_v,
     fmt_num,
+    form_factor,
     frames_per_day_taken,
     gen_wh_day,
     hdrm_soc_pct,
     invalid_loads,
+    invalid_panels,
     listed_error,
     margin_w,
     min_soc,
     mo,
     module_area_cm2,
-    module_too_long,
     module_u,
     module_vmpp_hot,
     pack_wh,
+    panel_mismatches,
+    panels_too_small,
     passes_per_day,
     placeholder_loads,
     profile_warnings,
@@ -2594,12 +2875,11 @@ def _(
     sustainable_frames,
     sustainable_pass_min,
     threshold_error,
-    ui_cubesat,
-    ui_modules_z,
+    total_normal_w,
+    ui_attitude,
     ui_pay_mode,
     unknown_rails,
     usable_wh,
-    z_face_overfull,
 ):
     def _pm(x):
         return f"{'+' if x >= 0 else '–'}{fmt_num(abs(x), 2)} W"
@@ -2726,7 +3006,7 @@ def _(
         _callouts.append(
             mo.callout(
                 mo.md(
-                    "These profile values were not numbers and fell back to the defaults: "
+                    "These profile values could not be used and fell back to the defaults: "
                     + ", ".join(profile_warnings[:8])
                     + (" and more" if len(profile_warnings) > 8 else "")
                 ),
@@ -2734,26 +3014,65 @@ def _(
                 title="Profile Values Ignored",
             )
         )
-    if module_too_long:
+    if invalid_panels:
         _callouts.append(
             mo.callout(
                 mo.md(
-                    f"A {module_u:g}U module is longer than the {ui_cubesat.value} side face, so the side faces carry no modules."
+                    "A panel needs a face (Xp, Xm, Yp, Ym, Zp or Zm) and an area that is not negative; these rows were left out: "
+                    + ", ".join(invalid_panels[:8])
+                    + (" and more" if len(invalid_panels) > 8 else "")
                 ),
                 kind="warn",
-                title="Module Longer Than the Face",
+                title="Invalid Panels",
             )
         )
-    if z_face_overfull:
+    if panels_too_small:
         _callouts.append(
             mo.callout(
                 mo.md(
-                    f"{int(ui_modules_z.value)} modules of {fmt_num(module_area_cm2, 0)} cm² do not fit a 100 cm² Z face."
+                    f"A {module_u:g}U module needs {fmt_num(module_area_cm2, 0)} cm². These panels are smaller and carry none: "
+                    + ", ".join(panels_too_small)
+                    + "."
                 ),
                 kind="warn",
-                title="Z Face Overfull",
+                title="Module Larger Than the Panel",
             )
         )
+    if faces_overfull:
+        _callouts.append(
+            mo.callout(
+                mo.md(
+                    f"The panels on the {form_factor} body need more than the face has: "
+                    + ", ".join(
+                        f"{_f.capitalize()} {fmt_num(_a, 0)} of {fmt_num(face_area_cm2[_f], 0)} cm²"
+                        for _f, _a in faces_overfull.items()
+                    )
+                    + ". The generation figure assumes they fit. Mark a panel as deployed if it stands clear of the body."
+                ),
+                kind="warn",
+                title="Panels Larger Than the Face",
+            )
+        )
+    if panel_mismatches:
+        _callouts.append(
+            mo.callout(
+                mo.md("; ".join(panel_mismatches) + ". This run uses the panel table."),
+                kind="warn",
+                title="Panels Against the Deployables",
+            )
+        )
+    if ui_attitude.value.startswith("sun_") and total_normal_w > 0:
+        _at_sun = ui_attitude.value.removeprefix("sun_")
+        if face_normal_w[_at_sun] == 0:
+            _callouts.append(
+                mo.callout(
+                    mo.md(
+                        f"The attitude holds {_at_sun.capitalize()} at the Sun, and no panel there carries a module."
+                    ),
+                    kind="warn",
+                    title="No Panel at the Sun",
+                )
+            )
     if not radio_name:
         _callouts.append(
             mo.callout(
@@ -3004,14 +3323,13 @@ def _(
 
 @app.cell
 def _(
+    ATTITUDES,
     MODES,
     beacon_rows,
     cell,
     cell_space_w,
     eclipse_fraction,
     face_cos,
-    face_modules,
-    face_normal_w,
     fmt_num,
     gen_w,
     hdrm_wh,
@@ -3026,6 +3344,7 @@ def _(
     np,
     pack_v,
     pack_wh,
+    panels,
     pd,
     period_min,
     rail_eff,
@@ -3055,31 +3374,37 @@ def _(
     )
     _ledger = pd.DataFrame(_rows)
 
-    _faces = pd.DataFrame(
+    _panels = pd.DataFrame(
         [
             {
-                "Face": _f,
-                "Modules": face_modules[_f],
-                "Normal incidence (W)": round(face_normal_w[_f], 3),
+                "Panel": _p["name"],
+                "Face": _p["face"].capitalize(),
+                "Area (cm²)": round(_p["area_cm2"], 1),
+                "Mounting": "Deployed" if _p["deployed"] else "Body",
+                "Modules": _p["modules"],
+                "Normal incidence (W)": round(_p["modules"] * module_w, 3),
                 "Mean illumination in sunlight": round(
-                    float(np.mean(face_cos[_f][sunlit])) if sunlit.any() else 0.0, 3
+                    float(np.mean(face_cos[_p["face"]][sunlit])) if sunlit.any() else 0.0, 3
                 ),
-                "Orbit-average (W)": round(float(np.mean(face_normal_w[_f] * face_cos[_f] * sunlit)), 3),
+                "Orbit-average (W)": round(float(np.mean(_p["modules"] * module_w * face_cos[_p["face"]] * sunlit)), 3),
             }
-            for _f in face_normal_w
+            for _p in panels
         ]
     )
+    _attitude = next(_l for _l, _v in ATTITUDES.items() if _v == ui_attitude.value)
     _gen_text = (
         f"{cell['name']}: {fmt_num(cell['pmpp_w'] * 1000, 0)} mW rated, {fmt_num(cell_space_w * 1000, 0)} mW in space at the set temperature and losses; "
         f"{fmt_num(module_w, 2)} W per {mod_series}S{mod_parallel}P module of {module_u:g}U, {total_modules} modules, {fmt_num(total_normal_w, 1)} W with every module at normal incidence. "
-        f"{ui_attitude.value}: {fmt_num(float(gen_w.mean()), 2)} W orbit average at the panels; eclipse {eclipse_fraction * 100:.0f}% of the time, period {fmt_num(period_min, 1)} min."
+        f"{_attitude}: {fmt_num(float(gen_w.mean()), 2)} W orbit average at the panels; eclipse {eclipse_fraction * 100:.0f}% of the time, period {fmt_num(period_min, 1)} min."
     )
     _store_text = f"Pack {pack_v:.1f} V nominal, {fmt_num(pack_wh, 1)} Wh, {fmt_num(usable_wh, 1)} Wh usable; rails at {rail_eff['5V'] * 100:.0f}% (5V) and {rail_eff['3V3'] * 100:.0f}% (3V3); release pulse {fmt_num(hdrm_wh * 1000, 0)} mWh once."
     mo.vstack(
         [
             mo.md("## Power Budget Breakdown"),
             mo.md(_gen_text),
-            mo.ui.table(_faces, selection=None, show_column_summaries=False, pagination=False),
+            mo.ui.table(_panels, selection=None, show_column_summaries=False, pagination=False)
+            if panels
+            else mo.md("No solar panels."),
             mo.md(_store_text),
             mo.md(
                 f"Scheduled nominal-scenario load averages {fmt_num(float(load_sched_w.mean()), 2)} W at the battery. Per mode, with everyone in that mode at once:"
@@ -3149,8 +3474,10 @@ def _(
 def _(
     ACKNOWLEDGMENT_MD,
     ASSUMPTIONS_MD,
+    ATTITUDES,
     LOAD_KEYS,
     MODES,
+    PANEL_KEYS,
     TOOL_VERSION,
     active_min_per_day,
     batt,
@@ -3164,6 +3491,7 @@ def _(
     eclipse_fraction,
     end_soc,
     fmt_num,
+    form_factor,
     frames_per_day_taken,
     gen_wh_day,
     load_wh_day,
@@ -3173,6 +3501,7 @@ def _(
     mo,
     mode_total_w,
     pack_wh,
+    panels,
     passes_per_day,
     pd,
     profile_name,
@@ -3180,9 +3509,11 @@ def _(
     requested_margin_w,
     scenario,
     sched_wh_day,
+    size_cm,
     station_name,
     sustainable_frames,
     sustainable_pass_min,
+    total_modules,
     ui_altitude,
     ui_am0,
     ui_attitude,
@@ -3203,7 +3534,6 @@ def _(
     ui_cell_vmpp,
     ui_clock_end,
     ui_clock_start,
-    ui_cubesat,
     ui_cw_cad,
     ui_cw_s,
     ui_cw_w,
@@ -3213,9 +3543,6 @@ def _(
     ui_eff_5v,
     ui_eff_charge,
     ui_epoch,
-    ui_faces_x,
-    ui_faces_y,
-    ui_faces_z,
     ui_gate_lit,
     ui_gate_nopass,
     ui_hdrm_s,
@@ -3236,7 +3563,6 @@ def _(
     ui_mod_parallel,
     ui_mod_series,
     ui_mod_u,
-    ui_modules_z,
     ui_orbit_nth,
     ui_orbit_u0,
     ui_orbit_u1,
@@ -3277,6 +3603,7 @@ def _(
     def _fin(x, digits=1):
         return "unlimited" if x == float("inf") else fmt_num(x, digits)
 
+    _attitude = next(_l for _l, _v in ATTITUDES.items() if _v == ui_attitude.value)
     _head = [
         f"# BAC Power Budget – {scenario} scenario",
         "",
@@ -3285,7 +3612,7 @@ def _(
         + " Every value below is a planning input or a result derived from one; nothing here is measured.",
         "",
         f"Orbit {fmt_num(float(ui_altitude.value), 0)} km, inclination {ui_inclination.value:g}°, LTDN {ui_ltdn.value:g} h (LTAN {(ui_ltdn.value + 12) % 24:g} h), epoch {ui_epoch.value}, {ui_sim_days.value} day(s). "
-        f"Station {station_name}, {ui_min_el.value:g}° minimum elevation. {cell['name']} cells, {ui_cubesat.value}, {ui_attitude.value.lower()}. "
+        f"Station {station_name}, {ui_min_el.value:g}° minimum elevation. {cell['name']} cells, {total_modules} modules on {len(panels)} panel(s), {form_factor}, {_attitude[0].lower() + _attitude[1:]}. "
         f"Pack {ui_series.value}S{ui_parallel.value}P {batt['name']}, {fmt_num(pack_wh, 1)} Wh, {fmt_num(usable_wh, 1)} Wh usable.",
         "",
         "| Quantity | Value |",
@@ -3343,7 +3670,9 @@ def _(
         return "\n".join(_lines)
 
     _sections = [
-        f'# Saved from BAC Power Budget {TOOL_VERSION} on {_today}. Load it with the button at the\n# top of the notebook. Any key you leave out keeps the tool\'s default. [results.power_budget]\n# is what this tool hands to its siblings and is ignored when loaded back.\nname = "Saved settings, {_today}"\ntool = "bac_power_budget"\ntool_version = {_t(TOOL_VERSION)}',
+        f'# Saved from BAC Power Budget {TOOL_VERSION} on {_today}. Load it with the button at the\n# top of the notebook. Any key you leave out keeps the tool\'s default. [results.power_budget]\n# is what this tool hands to its siblings and is ignored when loaded back.\nname = "Saved settings, {_today}"\ntool = "bac_power_budget"\ntool_version = {_t(TOOL_VERSION)}'
+        # An empty [[panels]] cannot be written as tables; the key says it is meant.
+        + ("" if panels else "\npanels = []"),
         _section(
             "[orbit]",
             [
@@ -3394,6 +3723,15 @@ def _(
             ],
         ),
         _section(
+            "[spacecraft]",
+            [
+                ("form_factor", form_factor),
+                ("size_x_cm", size_cm[0]),
+                ("size_y_cm", size_cm[1]),
+                ("size_z_cm", size_cm[2]),
+            ],
+        ),
+        _section(
             "[generation]",
             [
                 ("cell", ui_cell.value),
@@ -3406,11 +3744,6 @@ def _(
                 ("module_series", ui_mod_series.value),
                 ("module_parallel", ui_mod_parallel.value),
                 ("module_u", ui_mod_u.value),
-                ("cubesat", ui_cubesat.value),
-                ("faces_x", ui_faces_x.value),
-                ("faces_y", ui_faces_y.value),
-                ("faces_z", ui_faces_z.value),
-                ("modules_per_z_face", ui_modules_z.value),
                 ("am0_factor", ui_am0.value),
                 ("cell_temp_c", ui_cell_temp.value),
                 ("string_loss_pct", ui_string_loss.value),
@@ -3464,6 +3797,8 @@ def _(
         _section("[oneshot]", [("hdrm_power_w", ui_hdrm_w.value), ("hdrm_duration_s", ui_hdrm_s.value)]),
         _section("[schedule]", [("scenario", ui_scenario.value)]),
     ]
+    for _p in panels:
+        _sections.append(_section("[[panels]]", [(_k, _p[_k]) for _k in PANEL_KEYS.values()]))
     for _, _r in ui_loads.value.iterrows():
         if str(_r["Consumer"]).strip():
             _sections.append(_section("[[loads]]", [(_k, _r[_c]) for _c, _k in LOAD_KEYS.items()]))
@@ -3558,16 +3893,20 @@ def _(mo):
     1'361 W/m² and multiplied by the AM0 spectral factor. Then a linear power
     loss per kelvin above 25°C at the set cell temperature, and a flat
     diode-and-mismatch loss. A module is S cells in series by P
-    [strings](https://cubesat-resources.space/references/glossary/#solar-string) in parallel behind one diode, sized in [U](https://cubesat-resources.space/references/glossary/#u-cubesat-unit) along the face;
-    a side face carries as many modules as fit in the CubeSat length. Every
-    module on a face sees the same Sun. Nothing is said about degradation
+    [strings](https://cubesat-resources.space/references/glossary/#solar-string) in parallel behind one diode, sized in [U](https://cubesat-resources.space/references/glossary/#u-cubesat-unit) along its length and
+    10 cm wide; a panel carries as many whole modules as its area allows, by
+    area alone, not by layout. Panels on the body are checked against the area
+    of their face, taken from the body size. A deployed panel stands clear of
+    the body, with its cells on one side looking along its face; no shadow of
+    the body or of another panel is modeled. Every module on a face sees the
+    same Sun. Nothing is said about degradation
     ([BOL/EOL](https://cubesat-resources.space/references/glossary/#bol-eol)), [albedo](https://cubesat-resources.space/references/glossary/#albedo) or [Earth infrared](https://cubesat-resources.space/references/glossary/#earth-ir).
 
     **Attitude.** [Tumbling](https://cubesat-resources.space/references/glossary/#tumbling) puts a quarter of the Sun on every face on average,
-    the isotropic result for flat faces. [Nadir](https://cubesat-resources.space/references/glossary/#nadir)-pointed holds +Z at zenith and
-    +X along velocity; –Z carries the imager, +Z the boom root, so the Z faces
-    carry no modules unless told otherwise. Sun-pointed holds the largest
-    populated face at the Sun.
+    the isotropic result for flat faces. [Nadir](https://cubesat-resources.space/references/glossary/#nadir)-pointed holds Zm at the Earth and
+    Xp along velocity; Zm carries the imager, Zp the boom root, so the Z faces
+    carry no panels unless told otherwise. Sun-pointed holds the named face at
+    the Sun.
 
     **Storage.** All generation goes through the charger at its set efficiency
     into the battery, and every load is drawn from the battery through its
@@ -3644,8 +3983,14 @@ def _(mo):
     pass statistics feed a callout against this run's single phase. An optical
     payload profile loads with its orbit, its target as the activation
     location, half its swath as the reach and its frames per day as the cap,
-    and its access count feeds a callout. Profile values outside a control's
-    range are clamped; values that are not numbers fall back to the default and
+    and its access count feeds a callout. An orbital lifetime profile loads
+    with its orbit and body size and gets one panel per side face; a panel with
+    the name of one of its deployables is the same object, takes the area and
+    the deployed state it does not give itself, and is reported when the two
+    disagree. Profiles from before 0.6.0 load with the same result: their
+    CubeSat size becomes the body and their face switches the panels. Profile
+    values outside a control's
+    range are clamped; values that cannot be used fall back to the default and
     are reported.
 
     ## Limitations
@@ -3688,6 +4033,7 @@ def _(mo):
 
     | Version | Date | Change |
     |---|---|---|
+    | 0.6.0 | 2026-12-30 | The body comes from the shared `[spacecraft]` table and the solar panels are a table of their own, `[[panels]]` with `name`, `face`, `area_cm2` and `deployed`, one row per panel in the control panel too; a panel holds as many whole modules as its area allows. Attitudes are written in letter form: `tumbling`, `nadir_zm`, and `sun_xp` to `sun_zm`, so Sun-pointed names its face. The form factors 6U, 12U and Custom join. An orbital lifetime profile loads with its orbit and body; a panel named like one of its deployables takes the missing area and state from it, and a disagreement is reported. Profiles from before 0.6.0 load as they did, with the same figures. The generic profile's radio draws (3.0 and 0.2 W) sat in the wrong table and were ignored; they count now, so its pass draw falls from 4.88 to 2.44 W. No figure of the BAC profile moves. |
     | 0.5.9 | 2026-12-27 | The BAC reference orbit is 525 km Sun-synchronous (was 500 km), one orbit for every BAC tool since 2026-12-16: the BAC profile and the panel default move to 525 km and 97.5°. The node is LTAN 10:30, as in the bac-software simulation, so `ltdn_hours` goes from 10.5 to 22.5: a plane 180° away, with the daylit pass on the ascending side. The export's orbit line names both local times. The reach over the location follows the optical payload's half swath at 525 km, 103 km; it still had the 88 km of 450 km. The altitude slider steps by 5 km. The generic profile stays at 500 km and LTDN 10:30. The regression figures are re-recorded. |
     | 0.5.8 | 2026-11-28 | Labels in Title Case – controls, stats, chart and axis titles, accordion names and download buttons; a unit or a file extension in parentheses stays as it is. American spelling in the copy. No figure moves. |
     | 0.5.7 | 2026-10-27 | Design 1.0: the style cell and the chart constants are written by bac-design-tokens from the shared tokens – body text in Nunito Sans (IBM Plex Mono stays for code and chart figures), headings at 500, the BAC Ground console's surfaces (#F9F9F9 light, #1F1E1D dark) and muted gray, and the series palette is the tokens' shared chart set (blue, gray, ochre, green, red), which reads on a light and a dark surface alike, instead of the nebula tints. The imaging bands take the palette's green, as before (index 4 is now red). No number changes. |
